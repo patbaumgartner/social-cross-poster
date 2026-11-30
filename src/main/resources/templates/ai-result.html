@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('AI suggestion')}"></head>
+<body>
+  <header th:replace="~{fragments/layout :: topbar}"></header>
+  <main class="content">
+    <h1>AI suggestion — <span th:text="${workspace.label}">Workspace</span></h1>
+    <p class="alert" role="alert" th:if="${error}" th:text="${error}">Error</p>
+    <section>
+      <h2 th:text="${outcome.action().label()}">Action</h2>
+      <p>Untrusted AI output — verify dates, names, URLs, mention tokens and factual anchors before use.
+        Acceptance into a new revision is a separate explicit step (UC-16 step 5); nothing was published or scheduled.</p>
+      <pre th:text="${outcome.suggestionText()}">suggestion</pre>
+    </section>
+    <section>
+      <h2>Provenance</h2>
+      <ul>
+        <li>Request #<span th:text="${outcome.requestId}">1</span>, created <span th:text="${outcome.createdAt}">ts</span></li>
+        <li>Model <code th:text="${outcome.model}">model</code>, prompt template <code th:text="${outcome.promptTemplateVersion}">v1</code></li>
+        <li th:if="${outcome.basePostId != null}">Base post #<span th:text="${outcome.basePostId}">1</span> version
+          <span th:text="${outcome.baseVersion}">0</span></li>
+        <li>Reserved <span th:text="${outcome.reservedCents}">0</span> cents, actual
+          <span th:text="${outcome.actualCents}">0</span> cents (assumption: 60 cents per 1k tokens, 2026-11-30 —
+          an estimate, not provider billing)</li>
+      </ul>
+    </section>
+    <p><a th:href="@{/w/{slug}/ai(slug=${workspace.slug})}">Run another</a> ·
+       <a th:href="@{/w/{slug}/dashboard(slug=${workspace.slug})}">&larr; Back to dashboard</a></p>
+  </main>
+</body>
+</html>

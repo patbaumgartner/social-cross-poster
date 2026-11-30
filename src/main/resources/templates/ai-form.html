@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('AI assistant')}"></head>
+<body>
+  <header th:replace="~{fragments/layout :: topbar}"></header>
+  <main class="content">
+    <h1>AI assistant — <span th:text="${workspace.label}">Workspace</span></h1>
+    <p class="alert" role="alert" th:if="${error}" th:text="${error}">Error</p>
+    <p th:if="${!aiEnabled}">AI assistance is <strong>disabled</strong> for this workspace — configure opt-in, model,
+      processing region, spending cap and API key on the
+      <a th:href="@{/w/{slug}/settings(slug=${workspace.slug})}">settings page</a> first (ADR-016).</p>
+    <form method="post" th:action="@{/w/{slug}/ai/run(slug=${workspace.slug})}">
+      <fieldset>
+        <legend>Assistant action (UC-16)</legend>
+        <label>Action
+          <select name="action">
+            <option value="" selected disabled>Choose…</option>
+            <option th:each="a : ${actions}" th:value="${a.name()}" th:text="${a.label()}">Action</option>
+          </select>
+        </label>
+        <label>Target language (default: first workspace language)
+          <input type="text" name="language" maxlength="12" placeholder="e.g. de">
+        </label>
+        <label>Selected text or brief — this is exactly what leaves the installation
+          (bounded, text-only; never secrets, connection metadata or other workspaces' data)
+          <textarea name="text" rows="10" maxlength="20000" required></textarea>
+        </label>
+        <label>Base post id (optional — the draft this request is computed against)
+          <input type="number" name="basePostId" min="1">
+        </label>
+        <label>Base version (optional — stored for the stale-base check at acceptance)
+          <input type="number" name="baseVersion" min="0">
+        </label>
+        <p>Requests are stateless (<code>store: false</code>) and bounded in size, duration and concurrency; the
+          estimated cost is reserved against the workspace spending cap before dispatch and reconciled from reported
+          usage afterwards — estimates are not provider billing. Provider abuse-monitoring and model policies still
+          apply; this is not a promise of zero retention. The result is untrusted text: reviews do not certify
+          factual correctness, and accepting edits into a new revision is a separate explicit step.</p>
+        <button type="submit">Run assistant</button>
+      </fieldset>
+    </form>
+    <p><a th:href="@{/w/{slug}/dashboard(slug=${workspace.slug})}">&larr; Back to dashboard</a></p>
+  </main>
+</body>
+</html>

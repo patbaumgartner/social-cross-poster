@@ -73,6 +73,15 @@ app:
     ttl-minutes: ${APP_IMPORT_GRANTS_TTL_MINUTES:30}
     max-fetches-per-window: ${APP_IMPORT_GRANTS_MAX_FETCHES_PER_WINDOW:10}
     window-seconds: ${APP_IMPORT_GRANTS_WINDOW_SECONDS:600}
+  ai:
+    # UC-16 second slice: AI provider dispatch (ADR-014). The endpoint is
+    # operator-configured ONLY (never user/workspace input — arc42 section 8), so no
+    # SSRF surface is introduced; APP_AI_REGION pins the provider's data-residency
+    # region and a workspace configured for a different region fails closed (ADR-016).
+    endpoint: ${APP_AI_ENDPOINT:https://api.openai.com}
+    region: ${APP_AI_REGION:}
+    timeout-ms: ${APP_AI_TIMEOUT_MS:30000}
+    max-output-tokens: ${APP_AI_MAX_OUTPUT_TOKENS:4096}
   notify:
     # UC-12 second + third slices: external webhook and SMTP notification channels
     # (arc42 section 8 SSRF rules apply to both). APP_NOTIFY_WORKER_ENABLED=false
