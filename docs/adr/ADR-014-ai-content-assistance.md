@@ -1,6 +1,6 @@
 # ADR-014 — Optional AI assistance before human publication approval
 
-- **Status:** Accepted as integration design; the first slice (per-workspace AI configuration — opt-in/model/processing region/spending cap/sealed key via Flyway V20, fail-closed, export-redacted, archive-blocked) is implemented 2026-11-30 (UC-16 first slice); provider dispatch, suggestions and acceptance into revisions remain planned; no model or account access certified
+- **Status:** Accepted as integration design; the first slice (per-workspace AI configuration — opt-in/model/processing region/spending cap/sealed key via Flyway V20, fail-closed, export-redacted, archive-blocked) is implemented 2026-11-30 (UC-16 first slice); the dispatch core is implemented 2026-11-30 (UC-16 second slice: `AiDispatchService` + `AiProvider` port with the initial Responses implementation, V21 `ai_request` provenance/budget rows, reserve → stateless `store:false` dispatch → reconcile, fail-closed and budget-capped); the suggestion/diff display and acceptance into revisions remain planned; no model or account access certified
 - **Date:** 2026-11-13
 
 ## Context
