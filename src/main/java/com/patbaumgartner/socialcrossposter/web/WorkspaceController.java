@@ -19,6 +19,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.patbaumgartner.socialcrossposter.ai.AiException;
+import com.patbaumgartner.socialcrossposter.ai.AiSettingsService;
 import com.patbaumgartner.socialcrossposter.archive.ArchiveReport;
 import com.patbaumgartner.socialcrossposter.archive.WorkspaceArchiveException;
 import com.patbaumgartner.socialcrossposter.archive.WorkspaceArchiveService;
@@ -47,7 +49,9 @@ import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
  * secret-free content export as a ZIP (ADR-007). UC-15 step 6: /w/{slug}/archive shows
  * what archiving would cancel/acknowledge, POST archives the workspace (cancels unclaimed
  * work, acknowledges unresolved deliveries, blocks new work), POST reopens it — history
- * and media are retained throughout.
+ * and media are retained throughout. UC-16 first slice: /w/{slug}/settings/ai stores the
+ * workspace AI configuration (opt-in, model, processing region, spending cap, sealed API
+ * key; ADR-014/ADR-016) — fail-closed, and blocked on archived workspaces.
  */
 @Controller
 public class WorkspaceController {
@@ -64,15 +68,19 @@ public class WorkspaceController {
 
 	private final WorkspaceArchiveService archiveService;
 
+	private final AiSettingsService aiSettings;
+
 	public WorkspaceController(WorkspaceService workspaces, NotificationService notifications,
 			NotificationChannelService channels, NotificationDeliveryService deliveries,
-			WorkspaceExportService exportService, WorkspaceArchiveService archiveService) {
+			WorkspaceExportService exportService, WorkspaceArchiveService archiveService,
+			AiSettingsService aiSettings) {
 		this.workspaces = workspaces;
 		this.notifications = notifications;
 		this.channels = channels;
 		this.deliveries = deliveries;
 		this.exportService = exportService;
 		this.archiveService = archiveService;
+		this.aiSettings = aiSettings;
 	}
 
 	@GetMapping("/")
@@ -111,6 +119,10 @@ public class WorkspaceController {
 	public String settingsForm(@PathVariable String slug, Model model) {
 		return this.workspaces.findBySlug(slug).map((workspace) -> {
 			model.addAttribute("workspace", workspace);
+			// UC-16: the settings page shows whether a sealed AI key is stored, never the
+			// key.
+			model.addAttribute("aiKeyStored", workspace.aiSecretCipher() != null);
+			model.addAttribute("aiEnabled", AiSettingsService.isEnabled(workspace));
 			return "workspace-settings";
 		}).orElse("redirect:/");
 	}
@@ -162,6 +174,37 @@ public class WorkspaceController {
 			return "redirect:/w/" + updated.slug() + "/dashboard";
 		}
 		catch (WorkspaceException ex) {
+			redirect.addFlashAttribute("error", ex.getMessage());
+			return "redirect:/w/" + slug + "/settings";
+		}
+	}
+
+	/**
+	 * UC-16 first slice (UC-15 step 2 deviation): saves the workspace AI configuration
+	 * (opt-in checkbox, model, processing region, spending cap in cents, API key). A
+	 * blank API key keeps the stored sealed key. Validation failures and archived
+	 * workspaces flash a sanitized error and the stored row is left unchanged; an unknown
+	 * slug returns to the picker. The key itself is never rendered back.
+	 */
+	@PostMapping("/w/{slug}/settings/ai")
+	public String updateAiSettings(@PathVariable String slug, @RequestParam(required = false) String enabled,
+			@RequestParam(required = false) String model, @RequestParam(required = false) String region,
+			@RequestParam(required = false) String budgetCents, @RequestParam(required = false) String apiKey,
+			RedirectAttributes redirect) {
+		if (this.workspaces.findBySlug(slug).isEmpty()) {
+			return "redirect:/";
+		}
+		try {
+			boolean optedIn = "on".equalsIgnoreCase(enabled) || "true".equalsIgnoreCase(enabled);
+			Workspace updated = this.aiSettings.update(slug, optedIn, model, region, budgetCents, apiKey);
+			redirect.addFlashAttribute("notice",
+					"AI settings for '"
+							+ updated.label() + "' saved — AI assistance is " + (AiSettingsService.isEnabled(updated)
+									? "enabled" : "still disabled until opt-in, model, region, cap and key are all set")
+							+ ".");
+			return "redirect:/w/" + updated.slug() + "/settings";
+		}
+		catch (AiException | WorkspaceException ex) {
 			redirect.addFlashAttribute("error", ex.getMessage());
 			return "redirect:/w/" + slug + "/settings";
 		}

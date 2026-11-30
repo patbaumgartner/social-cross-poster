@@ -54,6 +54,39 @@
         <button type="submit">Save notification defaults</button>
       </fieldset>
     </form>
+    <form method="post" th:action="@{/w/{slug}/settings/ai(slug=${workspace.slug})}" class="workspace-ai">
+      <fieldset>
+        <legend>AI assistance (UC-16)</legend>
+        <p th:if="${aiEnabled}">AI assistance is <strong>enabled</strong> for this workspace
+          <span th:if="${aiKeyStored}">(an API key is stored sealed)</span>.</p>
+        <p th:if="${!aiEnabled}">AI assistance is <strong>disabled</strong> — it stays disabled until opt-in, model,
+          processing region, spending cap and API key are all configured
+          <span th:if="${aiKeyStored}">(an API key is stored sealed)</span><span th:if="${!aiKeyStored}">(no API key stored)</span>.</p>
+        <label>
+          <input type="checkbox" name="enabled" value="on" th:checked="${workspace.aiEnabled}">
+          Enable AI assistance for this workspace
+        </label>
+        <label>Model id (stored per workspace, never hard-coded)
+          <input type="text" name="model" maxlength="120" th:value="${workspace.aiModel}" placeholder="e.g. gpt-5.1">
+        </label>
+        <label>Processing region (must match the provider's data-residency setting)
+          <input type="text" name="region" maxlength="60" th:value="${workspace.aiRegion}" placeholder="e.g. eu-central">
+        </label>
+        <label>Spending cap (whole cents of the billing currency; estimated usage is reserved before every request)
+          <input type="number" name="budgetCents" min="1" max="100000000" th:value="${workspace.aiBudgetCents}">
+        </label>
+        <label>API key (stored sealed server-side and never shown again; blank = keep the stored key)
+          <input type="password" name="apiKey" maxlength="4096" autocomplete="off"
+                 th:placeholder="${aiKeyStored} ? 'A key is stored — enter a new one to replace it' : 'Provider API key'">
+        </label>
+        <p>Requests are stateless (<code>store: false</code>) and send only the content you select — never secrets,
+          connection metadata or other workspaces' data. This is not a promise of zero retention: provider
+          abuse-monitoring and model policies still apply. Usage estimates are reserved before dispatch and
+          reconciled afterwards; estimates are not provider billing. Archived workspaces cannot change these
+          settings, and queued/scheduled publications never invoke AI.</p>
+        <button type="submit">Save AI settings</button>
+      </fieldset>
+    </form>
     <p><a th:href="@{/w/{slug}/export(slug=${workspace.slug})}">Download secret-free content export (ZIP)</a> — tables with secrets redacted, private media, checksum manifest; excludes credentials and is not a recovery backup.</p>
     <section class="workspace-archive" th:if="${workspace.archived}">
       <p class="alert" role="status"><strong>This workspace is archived</strong> (since

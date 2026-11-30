@@ -99,7 +99,9 @@ public class WorkspaceService {
 		return this.repository.save(new Workspace(existing.id(), existing.slug(), validateLabel(label),
 				validateColor(color), validateTimezone(timezone), existing.createdAt(), validateLanguages(languages),
 				validateBrandVoice(brandVoice), validateEventFacts(eventFacts), validateEventLinks(eventLinks),
-				existing.notifySnippets(), existing.archived(), existing.archivedAt()));
+				existing.notifySnippets(), existing.archived(), existing.archivedAt(), existing.aiEnabled(),
+				existing.aiModel(), existing.aiRegion(), existing.aiBudgetCents(), existing.aiSecretCipher(),
+				existing.aiSecretNonce(), existing.aiSecretKeyId()));
 	}
 
 	/**
@@ -116,7 +118,9 @@ public class WorkspaceService {
 		return this.repository
 			.save(new Workspace(existing.id(), existing.slug(), existing.label(), existing.color(), existing.timezone(),
 					existing.createdAt(), existing.languages(), existing.brandVoice(), existing.eventFacts(),
-					existing.eventLinks(), notifySnippets, existing.archived(), existing.archivedAt()));
+					existing.eventLinks(), notifySnippets, existing.archived(), existing.archivedAt(),
+					existing.aiEnabled(), existing.aiModel(), existing.aiRegion(), existing.aiBudgetCents(),
+					existing.aiSecretCipher(), existing.aiSecretNonce(), existing.aiSecretKeyId()));
 	}
 
 	/**
@@ -130,10 +134,12 @@ public class WorkspaceService {
 		String normalizedSlug = slug == null ? "" : slug.trim();
 		Workspace existing = this.repository.findBySlug(normalizedSlug)
 			.orElseThrow(() -> new WorkspaceException("Unknown workspace."));
-		return this.repository.save(new Workspace(existing.id(), existing.slug(), existing.label(), existing.color(),
-				existing.timezone(), existing.createdAt(), existing.languages(), existing.brandVoice(),
-				existing.eventFacts(), existing.eventLinks(), existing.notifySnippets(), archived,
-				archived ? OffsetDateTime.now() : null));
+		return this.repository
+			.save(new Workspace(existing.id(), existing.slug(), existing.label(), existing.color(), existing.timezone(),
+					existing.createdAt(), existing.languages(), existing.brandVoice(), existing.eventFacts(),
+					existing.eventLinks(), existing.notifySnippets(), archived, archived ? OffsetDateTime.now() : null,
+					existing.aiEnabled(), existing.aiModel(), existing.aiRegion(), existing.aiBudgetCents(),
+					existing.aiSecretCipher(), existing.aiSecretNonce(), existing.aiSecretKeyId()));
 	}
 
 	/**
