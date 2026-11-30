@@ -24,6 +24,7 @@
           an estimate, not provider billing)</li>
       </ul>
     </section>
+    <p th:if="${outcome.suggestionId != null}"><a th:href="@{/w/{slug}/ai/suggestions/{id}(slug=${workspace.slug},id=${outcome.suggestionId})}">Review with diff and accept/reject</a></p>
     <p><a th:href="@{/w/{slug}/ai(slug=${workspace.slug})}">Run another</a> ·
        <a th:href="@{/w/{slug}/dashboard(slug=${workspace.slug})}">&larr; Back to dashboard</a></p>
   </main>

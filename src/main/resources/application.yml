@@ -82,6 +82,8 @@ app:
     region: ${APP_AI_REGION:}
     timeout-ms: ${APP_AI_TIMEOUT_MS:30000}
     max-output-tokens: ${APP_AI_MAX_OUTPUT_TOKENS:4096}
+    # UC-16 third slice: unaccepted AI suggestions expire after this TTL (ADR-014 default 7 days).
+    suggestion-ttl-days: ${APP_AI_SUGGESTION_TTL_DAYS:7}
   notify:
     # UC-12 second + third slices: external webhook and SMTP notification channels
     # (arc42 section 8 SSRF rules apply to both). APP_NOTIFY_WORKER_ENABLED=false

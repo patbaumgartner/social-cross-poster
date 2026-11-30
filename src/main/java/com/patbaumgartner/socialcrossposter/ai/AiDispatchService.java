@@ -57,8 +57,11 @@ public class AiDispatchService {
 
 	private final AiProperties properties;
 
+	private final AiSuggestionService suggestions;
+
 	public AiDispatchService(WorkspaceRepository workspaces, AiRequestRepository aiRequests, PostRepository posts,
-			SecretCipher secrets, AiProvider provider, AiPricing pricing, AiProperties properties) {
+			SecretCipher secrets, AiProvider provider, AiPricing pricing, AiProperties properties,
+			AiSuggestionService suggestions) {
 		this.workspaces = workspaces;
 		this.aiRequests = aiRequests;
 		this.posts = posts;
@@ -66,6 +69,7 @@ public class AiDispatchService {
 		this.provider = provider;
 		this.pricing = pricing;
 		this.properties = properties;
+		this.suggestions = suggestions;
 	}
 
 	/**
@@ -131,8 +135,13 @@ public class AiDispatchService {
 			AiRequest done = this.aiRequests.save(new AiRequest(reserved.id(), reserved.workspaceId(),
 					reserved.action(), reserved.basePostId(), reserved.baseVersion(), reserved.promptTemplateVersion(),
 					reserved.model(), "COMPLETED", estimate, actual, reserved.createdAt(), OffsetDateTime.now()));
+			// UC-16 third slice: persist the suggestion (PENDING, TTL) for the
+			// diff/accept flow
+			AiSuggestion stored = this.suggestions.store(workspace, done.id(),
+					new AiDispatchOutcome(done.id(), action, workspace.aiModel(), action.promptTemplateVersion(),
+							result.text(), estimate, actual, done.createdAt(), postId, baseVersion, null));
 			return new AiDispatchOutcome(done.id(), action, workspace.aiModel(), action.promptTemplateVersion(),
-					result.text(), estimate, actual, done.createdAt(), postId, baseVersion);
+					result.text(), estimate, actual, done.createdAt(), postId, baseVersion, stored.id());
 		}
 		catch (AiProviderException ex) {
 			boolean rejected = ex.kind() == AiProviderException.Kind.REJECTED;
