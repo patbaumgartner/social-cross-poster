@@ -11,6 +11,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * is rejected fail-closed (ADR-016). Empty means not pinned.
  */
 @ConfigurationProperties(prefix = "app.ai")
-public record AiProperties(String endpoint, String region, int timeoutMs, int maxOutputTokens) {
+public record AiProperties(String endpoint, String region, int timeoutMs, int maxOutputTokens, int suggestionTtlDays) {
 
 }

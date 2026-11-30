@@ -11,5 +11,5 @@ import java.time.OffsetDateTime;
  */
 public record AiDispatchOutcome(Long requestId, AiAction action, String model, String promptTemplateVersion,
 		String suggestionText, int reservedCents, int actualCents, OffsetDateTime createdAt, Long basePostId,
-		Long baseVersion) {
+		Long baseVersion, Long suggestionId) {
 }
