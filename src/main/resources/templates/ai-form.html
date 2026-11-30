@@ -39,6 +39,17 @@
         <button type="submit">Run assistant</button>
       </fieldset>
     </form>
+    <section class="card" th:if="${!suggestions.isEmpty()}">
+      <h2>Pending suggestions</h2>
+      <ul>
+        <li th:each="s : ${suggestions}">
+          <a th:href="@{/w/{slug}/ai/suggestions/{id}(slug=${workspace.slug},id=${s.id})}" th:text="'#' + ${s.id} + ' · ' + ${s.action()} + ' · ' + ${s.suggestionText().length()} + ' chars'">suggestion</a>
+          <span th:if="${s.basePostId() != null}"> · base post #<a th:href="@{/w/{slug}/posts/{id}(slug=${workspace.slug},id=${s.basePostId()})}" th:text="${s.basePostId()}">post</a> v<span th:text="${s.baseVersion()}">1</span></span>
+          · expires <span th:text="${s.expiresAt()}">later</span>
+        </li>
+      </ul>
+      <p th:if="${postFilter != null}"><a th:href="@{/w/{slug}/ai(slug=${workspace.slug})}">Show all workspaces' suggestions</a></p>
+    </section>
     <p><a th:href="@{/w/{slug}/dashboard(slug=${workspace.slug})}">&larr; Back to dashboard</a></p>
   </main>
 </body>
