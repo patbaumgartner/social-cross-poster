@@ -417,7 +417,7 @@ class WorkspaceFlowTest {
 		assertThat(entries).containsKeys("manifest.json", "tables/workspace.json", "tables/connection.json",
 				"tables/post.json");
 		String manifest = new String(entries.get("manifest.json"), StandardCharsets.UTF_8);
-		assertThat(manifest).contains("\"slug\":\"acme\"").contains("\"schemaVersion\":\"19\"");
+		assertThat(manifest).contains("\"slug\":\"acme\"").contains("\"schemaVersion\":\"20\"");
 		assertThat(new String(entries.get("tables/workspace.json"), StandardCharsets.UTF_8)).contains("acme");
 	}
 
@@ -492,6 +492,121 @@ class WorkspaceFlowTest {
 		this.mockMvc.perform(get("/w/acme/settings").session(session))
 			.andExpect(status().isOk())
 			.andExpect(content().string(containsString("Archive this workspace")));
+	}
+
+	@Test
+	void aiSettingsRequiresLoginAndCsrfAndKnownSlug() throws Exception {
+		// unauthenticated POST with a CSRF token still redirects to the login page
+		this.mockMvc
+			.perform(post("/w/private/settings/ai").with(csrf()).param("enabled", "on").param("model", "gpt-5.1"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/login"));
+		MockHttpSession session = login();
+		// logged in but without the CSRF token: 403, nothing persisted
+		this.mockMvc.perform(post("/w/private/settings/ai").session(session).param("enabled", "on"))
+			.andExpect(status().isForbidden());
+		// unknown slug returns to the picker without touching anything
+		this.mockMvc
+			.perform(post("/w/ghost/settings/ai").with(csrf())
+				.session(session)
+				.param("enabled", "on")
+				.param("model", "gpt-5.1"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/"));
+		Workspace seed = this.workspaces.findBySlug("private").orElseThrow();
+		assertThat(seed.aiEnabled()).isFalse();
+		assertThat(seed.aiSecretCipher()).isNull();
+	}
+
+	@Test
+	void aiSettingsFlowEnablesShowsKeyStoredAndBlocksArchivedWorkspace() throws Exception {
+		MockHttpSession session = login();
+		this.mockMvc
+			.perform(post("/workspaces").with(csrf()).session(session).param("slug", "acme").param("label", "Acme"))
+			.andExpect(status().is3xxRedirection());
+
+		// fresh workspace: the settings page shows AI disabled with no stored key
+		this.mockMvc.perform(get("/w/acme/settings").session(session))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("AI assistance is")))
+			.andExpect(content().string(containsString("disabled")))
+			.andExpect(content().string(containsString("no API key stored")));
+
+		// enabling without the required pieces fails closed with a flash error
+		this.mockMvc
+			.perform(post("/w/acme/settings/ai").with(csrf())
+				.session(session)
+				.param("enabled", "on")
+				.param("model", "gpt-5.1"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/w/acme/settings"))
+			.andExpect(flash().attribute("error", containsString("disabled until")));
+		Workspace stillOff = this.workspaces.findBySlug("acme").orElseThrow();
+		assertThat(stillOff.aiEnabled()).isFalse();
+		assertThat(stillOff.aiSecretCipher()).isNull();
+
+		// full configuration enables AI and seals the key (never rendered back)
+		this.mockMvc
+			.perform(post("/w/acme/settings/ai").with(csrf())
+				.session(session)
+				.param("enabled", "on")
+				.param("model", "gpt-5.1")
+				.param("region", "eu-central")
+				.param("budgetCents", "5000")
+				.param("apiKey", "sk-flow-test-key-1"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/w/acme/settings"))
+			.andExpect(flash().attribute("notice", containsString("AI assistance is enabled")));
+		Workspace enabled = this.workspaces.findBySlug("acme").orElseThrow();
+		assertThat(enabled.aiEnabled()).isTrue();
+		assertThat(enabled.aiModel()).isEqualTo("gpt-5.1");
+		assertThat(enabled.aiRegion()).isEqualTo("eu-central");
+		assertThat(enabled.aiBudgetCents()).isEqualTo(5000);
+		assertThat(enabled.aiSecretCipher()).isNotBlank();
+		assertThat(enabled.aiSecretNonce()).isNotBlank();
+		assertThat(enabled.aiSecretKeyId()).isNotBlank();
+
+		// the settings page shows the enabled state + key-stored indicator, never the key
+		this.mockMvc.perform(get("/w/acme/settings").session(session))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("enabled")))
+			.andExpect(content().string(containsString("an API key is stored sealed")))
+			.andExpect(content().string(org.hamcrest.Matchers.not(containsString("sk-flow-test-key-1"))));
+
+		// blank API key keeps the stored sealed key
+		this.mockMvc
+			.perform(post("/w/acme/settings/ai").with(csrf())
+				.session(session)
+				.param("enabled", "on")
+				.param("model", "gpt-5.1")
+				.param("region", "eu-central")
+				.param("budgetCents", "6000"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/w/acme/settings"));
+		Workspace kept = this.workspaces.findBySlug("acme").orElseThrow();
+		assertThat(kept.aiBudgetCents()).isEqualTo(6000);
+		assertThat(kept.aiSecretCipher()).isEqualTo(enabled.aiSecretCipher());
+
+		// an archived workspace cannot change AI settings (UC-15 step 6 guard)
+		this.mockMvc.perform(post("/w/acme/archive").with(csrf()).session(session))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/w/acme/settings"));
+		this.mockMvc
+			.perform(post("/w/acme/settings/ai").with(csrf())
+				.session(session)
+				.param("enabled", "on")
+				.param("model", "gpt-5.2")
+				.param("region", "eu-central")
+				.param("budgetCents", "7000")
+				.param("apiKey", "sk-flow-test-key-2"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/w/acme/settings"))
+			.andExpect(flash().attribute("error", containsString("archived")));
+		Workspace blocked = this.workspaces.findBySlug("acme").orElseThrow();
+		assertThat(blocked.archived()).isTrue();
+		assertThat(blocked.aiModel()).isEqualTo("gpt-5.1");
+		assertThat(blocked.aiBudgetCents()).isEqualTo(6000);
+		assertThat(blocked.aiSecretCipher()).isEqualTo(enabled.aiSecretCipher());
 	}
 
 	private MockHttpSession login() throws Exception {
