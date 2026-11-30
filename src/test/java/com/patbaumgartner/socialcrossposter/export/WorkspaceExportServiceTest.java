@@ -53,7 +53,9 @@ class WorkspaceExportServiceTest {
 		ds.setURL("jdbc:h2:mem:export" + System.nanoTime()
 				+ ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1");
 		this.jdbc = new JdbcTemplate(ds);
-		this.jdbc.execute("CREATE TABLE workspace (id BIGINT PRIMARY KEY, slug VARCHAR(64), label VARCHAR(120))");
+		this.jdbc.execute("CREATE TABLE workspace (id BIGINT PRIMARY KEY, slug VARCHAR(64), label VARCHAR(120),"
+				+ " ai_enabled BOOLEAN, ai_model VARCHAR(120), ai_region VARCHAR(60), ai_budget_cents INTEGER,"
+				+ " ai_secret_cipher TEXT, ai_secret_nonce VARCHAR(64), ai_secret_key_id VARCHAR(32))");
 		for (String table : WorkspaceExportService.WORKSPACE_TABLES) {
 			this.jdbc.execute("CREATE TABLE " + table + " (id BIGINT PRIMARY KEY, workspace_id BIGINT)");
 		}
@@ -69,7 +71,9 @@ class WorkspaceExportServiceTest {
 		this.jdbc.execute("ALTER TABLE post ADD COLUMN title VARCHAR(200)");
 		this.jdbc.execute("CREATE TABLE flyway_schema_history (installed_rank INT PRIMARY KEY, version VARCHAR(50))");
 		this.jdbc.update("INSERT INTO flyway_schema_history (installed_rank, version) VALUES (18, '18')");
-		this.jdbc.update("INSERT INTO workspace (id, slug, label) VALUES (1, 'private', 'Private')");
+		this.jdbc.update("INSERT INTO workspace (id, slug, label, ai_enabled, ai_model, ai_region, ai_budget_cents,"
+				+ " ai_secret_cipher, ai_secret_nonce, ai_secret_key_id) VALUES (1, 'private', 'Private', TRUE, 'gpt-5.1',"
+				+ " 'eu-central', 5000, 'TOPSECRET-AICIPHER', 'TOPSECRET-AINONCE', 'TOPSECRET-AIKEYID')");
 		this.jdbc.update("INSERT INTO connection (id, workspace_id, label, secret_cipher, secret_nonce, secret_key_id)"
 				+ " VALUES (10, 1, 'mastodon', 'TOPSECRET-CIPHER', 'TOPSECRET-NONCE', 'v1')");
 		this.jdbc.update("INSERT INTO contact_handle (id, workspace_id, token) VALUES (20, 1, 'TOPSECRET-TOKEN')");
@@ -134,6 +138,13 @@ class WorkspaceExportServiceTest {
 		assertThat(text(entries, "tables/media_import_grant.json")).contains(WorkspaceExportService.REDACTED)
 			.doesNotContain("TOPSECRET-KEYID");
 		assertThat(text(entries, "tables/notification_channel.json")).doesNotContain("TOPSECRET-WEBHOOK");
+		// UC-16 (V20): the sealed AI key columns on the workspace row are redacted by
+		// name too
+		assertThat(text(entries, "tables/workspace.json")).contains("gpt-5.1")
+			.contains(WorkspaceExportService.REDACTED)
+			.doesNotContain("TOPSECRET-AICIPHER")
+			.doesNotContain("TOPSECRET-AINONCE")
+			.doesNotContain("TOPSECRET-AIKEYID");
 
 		// no secret value appears in any archive entry (checked decompressed)
 		String all = entries.values()

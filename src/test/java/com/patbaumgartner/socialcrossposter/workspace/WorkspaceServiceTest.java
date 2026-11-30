@@ -138,6 +138,30 @@ class WorkspaceServiceTest {
 	}
 
 	@Test
+	void updateSettingsPreservesTheAiConfigurationFields() {
+		// UC-16 (V20): the existing row carries a full AI configuration via the 20-arg
+		// ctor
+		OffsetDateTime createdAt = OffsetDateTime.parse("2026-11-30T10:00:00Z");
+		Workspace existing = new Workspace(7L, "acme", "Acme", "#3b82f6", "Europe/Zurich", createdAt, "de", "Calm.",
+				null, null, true, false, null, true, "gpt-5.1", "eu-central", 5000, "CIPHER", "NONCE", "key-v1");
+		given(this.repository.findBySlug("acme")).willReturn(Optional.of(existing));
+
+		Workspace updated = this.service.updateSettings("acme", "Acme AG", "#A1B2C3", null, null, null, null, null);
+
+		ArgumentCaptor<Workspace> captor = ArgumentCaptor.forClass(Workspace.class);
+		verify(this.repository).save(captor.capture());
+		Workspace saved = captor.getValue();
+		assertThat(saved.aiEnabled()).isTrue();
+		assertThat(saved.aiModel()).isEqualTo("gpt-5.1");
+		assertThat(saved.aiRegion()).isEqualTo("eu-central");
+		assertThat(saved.aiBudgetCents()).isEqualTo(5000);
+		assertThat(saved.aiSecretCipher()).isEqualTo("CIPHER");
+		assertThat(saved.aiSecretNonce()).isEqualTo("NONCE");
+		assertThat(saved.aiSecretKeyId()).isEqualTo("key-v1");
+		assertThat(updated).isSameAs(saved);
+	}
+
+	@Test
 	void updateSettingsAppliesDefaultsWhenColorAndTimezoneOmitted() {
 		given(this.repository.findBySlug("acme"))
 			.willReturn(Optional.of(new Workspace(7L, "acme", "Acme", "#3b82f6", "Europe/Zurich", null)));
