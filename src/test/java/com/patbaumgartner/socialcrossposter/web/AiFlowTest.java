@@ -19,6 +19,14 @@ import com.patbaumgartner.socialcrossposter.ai.AiProvider;
 import com.patbaumgartner.socialcrossposter.ai.AiProviderException;
 import com.patbaumgartner.socialcrossposter.ai.AiRequest;
 import com.patbaumgartner.socialcrossposter.ai.AiRequestRepository;
+import com.patbaumgartner.socialcrossposter.ai.AiSuggestion;
+import com.patbaumgartner.socialcrossposter.ai.AiSuggestionRepository;
+import com.patbaumgartner.socialcrossposter.content.Post;
+import com.patbaumgartner.socialcrossposter.content.PostRepository;
+import com.patbaumgartner.socialcrossposter.content.PostRevision;
+import com.patbaumgartner.socialcrossposter.content.PostRevisionRepository;
+import com.patbaumgartner.socialcrossposter.content.RevisionDestinationRepository;
+import com.patbaumgartner.socialcrossposter.content.RevisionOverrideRepository;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -61,13 +69,36 @@ class AiFlowTest {
 	@Autowired
 	AiRequestRepository aiRequests;
 
+	@Autowired
+	AiSuggestionRepository aiSuggestions;
+
+	@Autowired
+	PostRepository posts;
+
+	@Autowired
+	PostRevisionRepository postRevisions;
+
+	@Autowired
+	RevisionDestinationRepository destinations;
+
+	@Autowired
+	RevisionOverrideRepository overrides;
+
 	@MockitoBean
 	AiProvider provider;
 
 	@BeforeEach
 	@AfterEach
 	void resetState() {
+		// FK-safe order: suggestions/requests, then revision links, then posts, then the
+		// workspace
+		this.aiSuggestions.deleteByWorkspaceSlug("acme");
 		this.aiRequests.deleteByWorkspaceSlug("acme");
+		this.overrides.deleteAll();
+		this.destinations.deleteAll();
+		this.posts.clearCurrentRevisionPointers();
+		this.postRevisions.deleteAll();
+		this.posts.deleteAll();
 		this.workspaces.deleteBySlug("acme");
 	}
 
@@ -187,6 +218,158 @@ class AiFlowTest {
 			.andExpect(flash().attribute("error", containsString("archived")));
 		verify(this.provider, never()).dispatch(anyString(), anyString(), anyString(), any(AiCall.class));
 		assertThat(rowsOf("acme")).isEmpty();
+	}
+
+	@Test
+	void runWithBasePostPersistsSuggestionAndAcceptCreatesNewRevision() throws Exception {
+		MockHttpSession session = login();
+		createWorkspace(session, "acme");
+		enableAi(session, "acme");
+		long postId = createPost(session, "acme", "Draft text with https://a.example 2026-12-05");
+		given(this.provider.dispatch(anyString(), eq("sk-flow-key-1"), eq("gpt-5.1"), any(AiCall.class)))
+			.willReturn(new AiProvider.AiProviderResult("Improved text https://a.example 2026-12-05.", 1000, 500));
+
+		MvcResult run = this.mockMvc
+			.perform(post("/w/acme/ai/run").with(csrf())
+				.session(session)
+				.param("action", "REVIEW")
+				.param("text", "Draft text with https://a.example 2026-12-05")
+				.param("basePostId", String.valueOf(postId))
+				.param("baseVersion", "1"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("Improved text")))
+			.andReturn();
+
+		// suggestion persisted as PENDING with the base post/version
+		List<AiSuggestion> suggestions = suggestionsOf("acme");
+		assertThat(suggestions).hasSize(1);
+		AiSuggestion s = suggestions.get(0);
+		assertThat(s.status()).isEqualTo("PENDING");
+		assertThat(s.basePostId()).isEqualTo(postId);
+		assertThat(s.baseVersion()).isEqualTo(1L);
+		assertThat(run.getResponse().getContentAsString()).contains("/w/acme/ai/suggestions/" + s.id());
+
+		// preview page: diff + provenance, never the key
+		this.mockMvc.perform(get("/w/acme/ai/suggestions/" + s.id()).session(session))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("Improved text")))
+			.andExpect(content().string(containsString("Diff against the base revision")))
+			.andExpect(content().string(containsString("Untrusted AI output")))
+			.andExpect(content().string(not(containsString("sk-flow-key-1"))));
+
+		// accept -> new immutable revision, redirect to the post
+		this.mockMvc.perform(post("/w/acme/ai/suggestions/" + s.id() + "/accept").with(csrf()).session(session))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/w/acme/posts/" + postId))
+			.andExpect(flash().attribute("notice", containsString("new immutable revision")));
+
+		Post updated = this.posts.findByIdAndWorkspaceId(postId, workspaceId("acme")).orElseThrow();
+		assertThat(updated.version()).isEqualTo(2L);
+		PostRevision rev2 = this.postRevisions.findByPostIdAndRevisionNo(postId, 2).orElseThrow();
+		assertThat(rev2.defaultText()).isEqualTo("Improved text https://a.example 2026-12-05.");
+		assertThat(suggestionsOf("acme").get(0).status()).isEqualTo("ACCEPTED");
+		assertThat(suggestionsOf("acme").get(0).newRevisionId()).isEqualTo(rev2.id());
+	}
+
+	@Test
+	void acceptWithStaleBaseIsRejectedAndAppliesNothing() throws Exception {
+		MockHttpSession session = login();
+		createWorkspace(session, "acme");
+		enableAi(session, "acme");
+		long postId = createPost(session, "acme", "Original draft");
+		given(this.provider.dispatch(anyString(), anyString(), anyString(), any(AiCall.class)))
+			.willReturn(new AiProvider.AiProviderResult("AI text.", 1000, 500));
+		this.mockMvc
+			.perform(post("/w/acme/ai/run").with(csrf())
+				.session(session)
+				.param("action", "REVIEW")
+				.param("text", "Original draft")
+				.param("basePostId", String.valueOf(postId))
+				.param("baseVersion", "1"))
+			.andExpect(status().isOk());
+		long suggestionId = suggestionsOf("acme").get(0).id();
+
+		// someone saves the post meanwhile -> version moves to 2
+		this.mockMvc
+			.perform(post("/w/acme/posts/" + postId).with(csrf())
+				.session(session)
+				.param("text", "Human edit meanwhile")
+				.param("expectedVersion", "1"))
+			.andExpect(status().is3xxRedirection());
+
+		this.mockMvc.perform(post("/w/acme/ai/suggestions/" + suggestionId + "/accept").with(csrf()).session(session))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/w/acme/ai/suggestions/" + suggestionId))
+			.andExpect(flash().attribute("error", containsString("Stale base")))
+			.andExpect(flash().attribute("error", containsString("NOT applied")));
+
+		// nothing was applied: still 2 revisions, revision 2 keeps the human edit
+		Post post = this.posts.findByIdAndWorkspaceId(postId, workspaceId("acme")).orElseThrow();
+		assertThat(post.version()).isEqualTo(2L);
+		assertThat(this.postRevisions.findByPostIdAndRevisionNo(postId, 2).orElseThrow().defaultText())
+			.isEqualTo("Human edit meanwhile");
+		assertThat(suggestionsOf("acme").get(0).status()).isEqualTo("PENDING");
+	}
+
+	@Test
+	void rejectDiscardsTheSuggestionWithoutTouchingTheDraft() throws Exception {
+		MockHttpSession session = login();
+		createWorkspace(session, "acme");
+		enableAi(session, "acme");
+		long postId = createPost(session, "acme", "Original draft");
+		given(this.provider.dispatch(anyString(), anyString(), anyString(), any(AiCall.class)))
+			.willReturn(new AiProvider.AiProviderResult("AI text.", 1000, 500));
+		this.mockMvc
+			.perform(post("/w/acme/ai/run").with(csrf())
+				.session(session)
+				.param("action", "REVIEW")
+				.param("text", "Original draft")
+				.param("basePostId", String.valueOf(postId))
+				.param("baseVersion", "1"))
+			.andExpect(status().isOk());
+		long suggestionId = suggestionsOf("acme").get(0).id();
+
+		this.mockMvc.perform(post("/w/acme/ai/suggestions/" + suggestionId + "/reject").with(csrf()).session(session))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(flash().attribute("notice", containsString("draft is unchanged")));
+		assertThat(suggestionsOf("acme").get(0).status()).isEqualTo("REJECTED");
+		assertThat(this.posts.findByIdAndWorkspaceId(postId, workspaceId("acme")).orElseThrow().version())
+			.isEqualTo(1L);
+	}
+
+	@Test
+	void suggestionRoutesRequireLoginAndCsrf() throws Exception {
+		this.mockMvc.perform(get("/w/private/ai/suggestions/1"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/login"));
+		MockHttpSession session = login();
+		this.mockMvc.perform(post("/w/private/ai/suggestions/1/accept").session(session))
+			.andExpect(status().isForbidden());
+		this.mockMvc.perform(get("/w/ghost/ai/suggestions/1").session(session))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/"));
+	}
+
+	private long createPost(MockHttpSession session, String slug, String text) throws Exception {
+		MvcResult result = this.mockMvc
+			.perform(post("/w/" + slug + "/compose").with(csrf())
+				.session(session)
+				.param("title", "Acme post")
+				.param("text", text))
+			.andExpect(status().is3xxRedirection())
+			.andReturn();
+		String url = result.getResponse().getRedirectedUrl();
+		return Long.parseLong(url.substring(url.lastIndexOf('/') + 1));
+	}
+
+	private long workspaceId(String slug) {
+		return this.workspaces.findBySlug(slug).orElseThrow().id();
+	}
+
+	private List<AiSuggestion> suggestionsOf(String slug) {
+		return this.workspaces.findBySlug(slug)
+			.map((w) -> this.aiSuggestions.findAllByWorkspaceId(w.id()))
+			.orElse(List.of());
 	}
 
 	private void createWorkspace(MockHttpSession session, String slug) throws Exception {
