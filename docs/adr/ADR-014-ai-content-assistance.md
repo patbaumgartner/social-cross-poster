@@ -1,6 +1,6 @@
 # ADR-014 — Optional AI assistance before human publication approval
 
-- **Status:** Accepted as integration design; no model or account access certified
+- **Status:** Accepted as integration design; the first slice (per-workspace AI configuration — opt-in/model/processing region/spending cap/sealed key via Flyway V20, fail-closed, export-redacted, archive-blocked) is implemented 2026-11-30 (UC-16 first slice); provider dispatch, suggestions and acceptance into revisions remain planned; no model or account access certified
 - **Date:** 2026-11-13
 
 ## Context
