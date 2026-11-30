@@ -48,11 +48,11 @@ public class WorkspaceExportService {
 	 * Whitelisted workspace-scoped tables (each carries {@code workspace_id}) — nothing
 	 * else is read.
 	 */
-	static final List<String> WORKSPACE_TABLES = List.of("account", "connection", "contact", "contact_handle",
-			"delivery", "delivery_attempt", "delivery_job", "delivery_media", "media_asset", "media_import_grant",
-			"notification_channel", "notification_delivery", "notification_event", "post", "post_revision",
-			"publication", "publication_schedule", "remote_action", "remote_action_attempt", "revision_destination",
-			"revision_media", "revision_override");
+	static final List<String> WORKSPACE_TABLES = List.of("account", "ai_request", "connection", "contact",
+			"contact_handle", "delivery", "delivery_attempt", "delivery_job", "delivery_media", "media_asset",
+			"media_import_grant", "notification_channel", "notification_delivery", "notification_event", "post",
+			"post_revision", "publication", "publication_schedule", "remote_action", "remote_action_attempt",
+			"revision_destination", "revision_media", "revision_override");
 
 	/** Lowercase column-name substrings whose values are never exported (ADR-007). */
 	static final List<String> REDACTED_SUBSTRINGS = List.of("cipher", "nonce", "key_id", "secret", "password", "token");

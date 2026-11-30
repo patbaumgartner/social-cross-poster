@@ -1,0 +1,72 @@
+package com.patbaumgartner.socialcrossposter.web;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import com.patbaumgartner.socialcrossposter.ai.AiAction;
+import com.patbaumgartner.socialcrossposter.ai.AiDispatchOutcome;
+import com.patbaumgartner.socialcrossposter.ai.AiDispatchService;
+import com.patbaumgartner.socialcrossposter.ai.AiException;
+import com.patbaumgartner.socialcrossposter.ai.AiSettingsService;
+import com.patbaumgartner.socialcrossposter.workspace.WorkspaceException;
+import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
+
+/**
+ * UC-16 second slice: the assistant page of one workspace. Every route carries the
+ * explicit workspace slug; an unknown slug returns to the picker. {@code GET
+ * /w/{slug}/ai} shows the action form (what will leave the installation is the selected
+ * text only — ADR-014 editing contract step 1-2); {@code POST /w/{slug}/ai/run}
+ * dispatches a bounded request behind the owner login + CSRF and renders the suggestion
+ * as untrusted text with its provenance (model, prompt-template version, base
+ * post/version, reserved/actual cents — estimates are not provider billing). Any failure
+ * flashes a sanitized error and the draft is untouched; acceptance into a revision is a
+ * later slice. All behind owner login + CSRF (ADR-005).
+ */
+@Controller
+public class AiController {
+
+	private final WorkspaceService workspaces;
+
+	private final AiDispatchService ai;
+
+	public AiController(WorkspaceService workspaces, AiDispatchService ai) {
+		this.workspaces = workspaces;
+		this.ai = ai;
+	}
+
+	@GetMapping("/w/{slug}/ai")
+	public String form(@PathVariable String slug, Model model) {
+		return this.workspaces.findBySlug(slug).map((workspace) -> {
+			model.addAttribute("workspace", workspace);
+			model.addAttribute("actions", AiAction.values());
+			model.addAttribute("aiEnabled", AiSettingsService.isEnabled(workspace));
+			return "ai-form";
+		}).orElse("redirect:/");
+	}
+
+	@PostMapping("/w/{slug}/ai/run")
+	public String run(@PathVariable String slug, @RequestParam String action,
+			@RequestParam(required = false) String language, @RequestParam String text,
+			@RequestParam(required = false) Long basePostId, @RequestParam(required = false) Long baseVersion,
+			Model model, RedirectAttributes redirect) {
+		if (this.workspaces.findBySlug(slug).isEmpty()) {
+			return "redirect:/";
+		}
+		try {
+			AiDispatchOutcome outcome = this.ai.dispatch(slug, action, text, language, basePostId, baseVersion);
+			model.addAttribute("workspace", this.workspaces.findBySlug(slug).orElseThrow());
+			model.addAttribute("outcome", outcome);
+			return "ai-result";
+		}
+		catch (AiException | WorkspaceException ex) {
+			redirect.addFlashAttribute("error", ex.getMessage());
+			return "redirect:/w/" + slug + "/ai";
+		}
+	}
+
+}
