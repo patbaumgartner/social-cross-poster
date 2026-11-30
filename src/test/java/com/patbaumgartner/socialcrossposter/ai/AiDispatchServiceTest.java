@@ -43,7 +43,7 @@ class AiDispatchServiceTest {
 
 	private static final OffsetDateTime NOW = OffsetDateTime.parse("2026-11-30T10:00:00Z");
 
-	private static final AiProperties PROPS = new AiProperties("https://ai.test", "", 30_000, 512);
+	private static final AiProperties PROPS = new AiProperties("https://ai.test", "", 30_000, 512, 7);
 
 	private WorkspaceRepository workspaces;
 
@@ -54,6 +54,8 @@ class AiDispatchServiceTest {
 	private SecretCipher secrets;
 
 	private AiProvider provider;
+
+	private AiSuggestionService suggestions;
 
 	private AiDispatchService service;
 
@@ -66,8 +68,12 @@ class AiDispatchServiceTest {
 		this.posts = mock(PostRepository.class);
 		this.secrets = new SecretCipher(new SecretsProperties(TEST_KEY, "test-v1"));
 		this.provider = mock(AiProvider.class);
+		this.suggestions = mock(AiSuggestionService.class);
+		given(this.suggestions.store(any(Workspace.class), anyLong(), any(AiDispatchOutcome.class)))
+			.willAnswer((inv) -> new AiSuggestion(7L, WS_ID, inv.getArgument(1), null, null, "REVIEW",
+					"Suggested text.", "PENDING", NOW, NOW.plusDays(7), null, null));
 		this.service = new AiDispatchService(this.workspaces, this.aiRequests, this.posts, this.secrets, this.provider,
-				new AiPricing(), PROPS);
+				new AiPricing(), PROPS, this.suggestions);
 		var sealed = this.secrets.seal(SecretCipher.associatedData("private", "ai", AiSettingsService.SECRET_PURPOSE),
 				"sk-test-key-123");
 		this.enabled = new Workspace(WS_ID, "private", "Private", "#3b82f6", "Europe/Zurich", NOW, "de,en", "Friendly.",
@@ -96,6 +102,9 @@ class AiDispatchServiceTest {
 		assertThat(outcome.reservedCents()).isEqualTo(31);
 		assertThat(outcome.actualCents()).isEqualTo(90);
 		assertThat(outcome.requestId()).isEqualTo(99L);
+		// UC-16 third slice: the suggestion is persisted for the diff/accept flow
+		assertThat(outcome.suggestionId()).isEqualTo(7L);
+		verify(this.suggestions).store(eq(this.enabled), eq(99L), any(AiDispatchOutcome.class));
 		// the sealed key was opened with the right AAD and used only for the provider
 		// call
 		ArgumentCaptor<AiCall> callCaptor = ArgumentCaptor.forClass(AiCall.class);
@@ -195,7 +204,8 @@ class AiDispatchServiceTest {
 	@Test
 	void deploymentPinnedRegionMustMatchTheWorkspaceRegion() {
 		AiDispatchService pinned = new AiDispatchService(this.workspaces, this.aiRequests, this.posts, this.secrets,
-				this.provider, new AiPricing(), new AiProperties("https://ai.test", "eu-central", 30_000, 512));
+				this.provider, new AiPricing(), new AiProperties("https://ai.test", "eu-central", 30_000, 512, 7),
+				this.suggestions);
 		Workspace usEast = withAi(this.enabled, true, "us-east");
 		given(this.workspaces.findBySlug("private")).willReturn(Optional.of(usEast));
 

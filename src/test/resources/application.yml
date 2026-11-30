@@ -50,6 +50,7 @@ app:
     region: ""
     timeout-ms: 2000
     max-output-tokens: 512
+    suggestion-ttl-days: 7
   # UC-12 second slice: the webhook outbox worker is off in tests (runDue is
   # driven manually), and 127.0.0.1 is allow-listed so tests can run a local
   # HttpServer as a webhook receiver (plain http only for allow-listed hosts).

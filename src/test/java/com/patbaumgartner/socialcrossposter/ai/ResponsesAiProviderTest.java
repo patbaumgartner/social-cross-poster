@@ -61,7 +61,7 @@ class ResponsesAiProviderTest {
 		this.server.start();
 		this.port = this.server.getAddress().getPort();
 		this.provider = new ResponsesAiProvider(RestClient.builder(),
-				new AiProperties("http://127.0.0.1:" + this.port, "", 5000, 512));
+				new AiProperties("http://127.0.0.1:" + this.port, "", 5000, 512, 7));
 	}
 
 	@AfterEach
