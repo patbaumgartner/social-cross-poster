@@ -42,6 +42,14 @@ app:
     signing-key: ${app.secrets.key}
     signing-key-id: ${app.secrets.key-id}
     max-fetches-per-window: 3
+  # UC-16 second slice: the AI provider endpoint is never called in the Spring
+  # context tests (AiProvider is @MockitoBean); the values keep the real
+  # ResponsesAiProvider bean constructible and the estimate math predictable.
+  ai:
+    endpoint: http://127.0.0.1:9
+    region: ""
+    timeout-ms: 2000
+    max-output-tokens: 512
   # UC-12 second slice: the webhook outbox worker is off in tests (runDue is
   # driven manually), and 127.0.0.1 is allow-listed so tests can run a local
   # HttpServer as a webhook receiver (plain http only for allow-listed hosts).
