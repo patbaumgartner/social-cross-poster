@@ -173,6 +173,60 @@ class ScheduleServiceTest {
 		assertThat(result.publicationId()).isEqualTo(77L);
 	}
 
+	@Test
+	void editMovesPendingScheduleTimeWithRenewedApproval() {
+		PublicationSchedule pending = schedule(SCHEDULE_ID, ScheduleService.S_PENDING);
+		LocalDateTime newLocal = LocalDateTime.of(2030, 6, 15, 10, 0);
+		OffsetDateTime newInstant = OffsetDateTime.parse("2030-06-15T08:00:00Z");
+		PublicationSchedule edited = new PublicationSchedule(SCHEDULE_ID, WS, 2L, 3L, "sched-" + SCHEDULE_ID, "hash",
+				newLocal, "Europe/Zurich", newInstant, ScheduleService.S_PENDING, null, NOW, NOW);
+		given(this.workspaces.findById(WS)).willReturn(Optional.of(active()));
+		given(this.schedules.findByIdAndWorkspaceId(SCHEDULE_ID, WS)).willReturn(Optional.of(pending),
+				Optional.of(edited));
+		given(this.schedules.editTime(eq(SCHEDULE_ID), eq(WS), eq(ScheduleService.S_PENDING), any(LocalDateTime.class),
+				eq("Europe/Zurich"), any(OffsetDateTime.class), any(OffsetDateTime.class)))
+			.willReturn(1);
+
+		PublicationSchedule result = this.service.edit(WS, SCHEDULE_ID, "2030-06-15T10:00", "Europe/Zurich", null);
+
+		assertThat(result.state()).isEqualTo(ScheduleService.S_PENDING);
+		assertThat(result.scheduledAt()).isEqualTo(newInstant);
+		assertThat(result.localDateTime()).isEqualTo(newLocal);
+		verify(this.schedules).editTime(eq(SCHEDULE_ID), eq(WS), eq(ScheduleService.S_PENDING), eq(newLocal),
+				eq("Europe/Zurich"), eq(newInstant), any(OffsetDateTime.class));
+		// no publication was created — the payload hash is untouched
+		verifyNoInteractions(this.publications, this.jobs);
+	}
+
+	@Test
+	void editRejectsNonPendingPastTimeDstGapAndClaimRace() {
+		PublicationSchedule canceled = schedule(SCHEDULE_ID, ScheduleService.S_CANCELED);
+		given(this.workspaces.findById(WS)).willReturn(Optional.of(active()));
+		given(this.schedules.findByIdAndWorkspaceId(SCHEDULE_ID, WS)).willReturn(Optional.of(canceled));
+		assertThatThrownBy(() -> this.service.edit(WS, SCHEDULE_ID, "2030-06-15T10:00", "Europe/Zurich", null))
+			.isInstanceOf(ScheduleException.class)
+			.hasMessageContaining("only PENDING");
+
+		PublicationSchedule pending = schedule(SCHEDULE_ID, ScheduleService.S_PENDING);
+		given(this.schedules.findByIdAndWorkspaceId(SCHEDULE_ID, WS)).willReturn(Optional.of(pending));
+		// past time is rejected (renewed approval needs a future time)
+		assertThatThrownBy(() -> this.service.edit(WS, SCHEDULE_ID, "2020-01-01T10:00", "Europe/Zurich", null))
+			.isInstanceOf(ScheduleException.class)
+			.hasMessageContaining("must be in the future");
+		// DST gap is rejected, never shifted (ADR-016)
+		assertThatThrownBy(() -> this.service.edit(WS, SCHEDULE_ID, "2030-03-31T02:30", "Europe/Zurich", null))
+			.isInstanceOf(ScheduleException.class)
+			.hasMessageContaining("DST gap");
+		// worker won the claim race: the conditional update matched nothing
+		given(this.schedules.editTime(eq(SCHEDULE_ID), eq(WS), eq(ScheduleService.S_PENDING), any(LocalDateTime.class),
+				any(String.class), any(OffsetDateTime.class), any(OffsetDateTime.class)))
+			.willReturn(0);
+		assertThatThrownBy(() -> this.service.edit(WS, SCHEDULE_ID, "2030-06-15T10:00", "Europe/Zurich", null))
+			.isInstanceOf(ScheduleException.class)
+			.hasMessageContaining("already dispatched");
+		verifyNoInteractions(this.publications, this.jobs);
+	}
+
 	private Workspace active() {
 		return new Workspace(WS, "private", "Private", "#3b82f6", "Europe/Zurich", NOW, null, null, null, null, false,
 				false, NOW);
