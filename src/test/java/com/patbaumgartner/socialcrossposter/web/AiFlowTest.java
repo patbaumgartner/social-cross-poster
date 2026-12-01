@@ -1,5 +1,6 @@
 package com.patbaumgartner.socialcrossposter.web;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -19,6 +20,11 @@ import com.patbaumgartner.socialcrossposter.ai.AiProvider;
 import com.patbaumgartner.socialcrossposter.ai.AiProviderException;
 import com.patbaumgartner.socialcrossposter.ai.AiRequest;
 import com.patbaumgartner.socialcrossposter.ai.AiRequestRepository;
+import com.patbaumgartner.socialcrossposter.accounts.AccountDestination;
+import com.patbaumgartner.socialcrossposter.accounts.AccountRepository;
+import com.patbaumgartner.socialcrossposter.accounts.Connection;
+import com.patbaumgartner.socialcrossposter.accounts.ConnectionRepository;
+import com.patbaumgartner.socialcrossposter.accounts.SecretCipher;
 import com.patbaumgartner.socialcrossposter.ai.AiSuggestion;
 import com.patbaumgartner.socialcrossposter.ai.AiSuggestionRepository;
 import com.patbaumgartner.socialcrossposter.content.Post;
@@ -84,14 +90,23 @@ class AiFlowTest {
 	@Autowired
 	RevisionOverrideRepository overrides;
 
+	@Autowired
+	SecretCipher secrets;
+
+	@Autowired
+	ConnectionRepository connections;
+
+	@Autowired
+	AccountRepository accounts;
+
 	@MockitoBean
 	AiProvider provider;
 
 	@BeforeEach
 	@AfterEach
 	void resetState() {
-		// FK-safe order: suggestions/requests, then revision links, then posts, then the
-		// workspace
+		// FK-safe order: suggestions/requests, then revision links, then posts, then
+		// destinations/connections, then the workspace
 		this.aiSuggestions.deleteByWorkspaceSlug("acme");
 		this.aiRequests.deleteByWorkspaceSlug("acme");
 		this.overrides.deleteAll();
@@ -99,6 +114,8 @@ class AiFlowTest {
 		this.posts.clearCurrentRevisionPointers();
 		this.postRevisions.deleteAll();
 		this.posts.deleteAll();
+		this.accounts.deleteAll();
+		this.connections.deleteAll();
 		this.workspaces.deleteBySlug("acme");
 	}
 
@@ -225,7 +242,8 @@ class AiFlowTest {
 		MockHttpSession session = login();
 		createWorkspace(session, "acme");
 		enableAi(session, "acme");
-		long postId = createPost(session, "acme", "Draft text with https://a.example 2026-12-05");
+		long destinationId = seedDestination("acme");
+		long postId = createPost(session, "acme", "Draft text with https://a.example 2026-12-05", destinationId);
 		given(this.provider.dispatch(anyString(), eq("sk-flow-key-1"), eq("gpt-5.1"), any(AiCall.class)))
 			.willReturn(new AiProvider.AiProviderResult("Improved text https://a.example 2026-12-05.", 1000, 500));
 
@@ -257,10 +275,11 @@ class AiFlowTest {
 			.andExpect(content().string(containsString("Untrusted AI output")))
 			.andExpect(content().string(not(containsString("sk-flow-key-1"))));
 
-		// accept -> new immutable revision, redirect to the post
+		// accept -> new immutable revision, redirect to the post page with aiAccepted
+		// (UC-16 step 6)
 		this.mockMvc.perform(post("/w/acme/ai/suggestions/" + s.id() + "/accept").with(csrf()).session(session))
 			.andExpect(status().is3xxRedirection())
-			.andExpect(redirectedUrl("/w/acme/posts/" + postId))
+			.andExpect(redirectedUrl("/w/acme/posts/" + postId + "?aiAccepted=" + s.id()))
 			.andExpect(flash().attribute("notice", containsString("new immutable revision")));
 
 		Post updated = this.posts.findByIdAndWorkspaceId(postId, workspaceId("acme")).orElseThrow();
@@ -269,6 +288,19 @@ class AiFlowTest {
 		assertThat(rev2.defaultText()).isEqualTo("Improved text https://a.example 2026-12-05.");
 		assertThat(suggestionsOf("acme").get(0).status()).isEqualTo("ACCEPTED");
 		assertThat(suggestionsOf("acme").get(0).newRevisionId()).isEqualTo(rev2.id());
+
+		// UC-16 step 6: the post page re-runs the destination previews for the new
+		// revision
+		// and shows the explicit notice; without aiAccepted no notice is shown
+		this.mockMvc
+			.perform(get("/w/acme/posts/" + postId).session(session).param("aiAccepted", String.valueOf(s.id())))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("destination previews re-run for revision #2")))
+			.andExpect(content().string(containsString("separate human confirmation")))
+			.andExpect(content().string(containsString("Improved text https://a.example 2026-12-05.")));
+		this.mockMvc.perform(get("/w/acme/posts/" + postId).session(session))
+			.andExpect(status().isOk())
+			.andExpect(content().string(not(containsString("destination previews re-run"))));
 	}
 
 	@Test
@@ -351,15 +383,34 @@ class AiFlowTest {
 	}
 
 	private long createPost(MockHttpSession session, String slug, String text) throws Exception {
-		MvcResult result = this.mockMvc
-			.perform(post("/w/" + slug + "/compose").with(csrf())
-				.session(session)
-				.param("title", "Acme post")
-				.param("text", text))
-			.andExpect(status().is3xxRedirection())
-			.andReturn();
+		return createPost(session, slug, text, null);
+	}
+
+	private long createPost(MockHttpSession session, String slug, String text, Long destinationId) throws Exception {
+		var request = post("/w/" + slug + "/compose").with(csrf())
+			.session(session)
+			.param("title", "Acme post")
+			.param("text", text);
+		if (destinationId != null) {
+			request = request.param("accountIds", String.valueOf(destinationId));
+		}
+		MvcResult result = this.mockMvc.perform(request).andExpect(status().is3xxRedirection()).andReturn();
 		String url = result.getResponse().getRedirectedUrl();
 		return Long.parseLong(url.substring(url.lastIndexOf('/') + 1));
+	}
+
+	/** Seeds one pasted telegram destination (same pattern as PublishFlowTest). */
+	private long seedDestination(String slug) {
+		long workspaceId = workspaceId(slug);
+		OffsetDateTime now = OffsetDateTime.now();
+		var sealed = this.secrets.seal(SecretCipher.associatedData(slug, "telegram", "@testbot"), "good-token");
+		Connection connection = this.connections
+			.save(new Connection(null, workspaceId, "telegram", "pasted", "@testbot", "Main bot", sealed.ciphertext(),
+					sealed.nonce(), sealed.keyId(), "OK", now, true, now, now));
+		return this.accounts
+			.save(new AccountDestination(null, workspaceId, connection.id(), "telegram", "channel", "-1001234567890",
+					null, "Main channel", true, false, now, now))
+			.id();
 	}
 
 	private long workspaceId(String slug) {
