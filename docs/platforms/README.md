@@ -7,7 +7,7 @@
 | Platform / destination kind | Planned approach | Delivery / constraints to verify |
 |---|---|---|
 | Bluesky | AT Protocol, app-password or supported OAuth | P1; binary images, rich-text facets/DID mentions, current limits |
-| Mastodon | Instance REST API and instance-specific authorization — **connect + read-only probe wired 2026-12-01 (UC-02 second slice: pasted `<instance-host> <access-token>`, `verify_credentials`, SSRF-validated instance host via the shared host rules; publishing/mentions not yet wired, destinations fail closed at publish)** | P1; instance capabilities; account identity includes instance |
+| Mastodon | Instance REST API and instance-specific authorization — **connect + read-only probe wired 2026-12-01 (UC-02 second slice: pasted `<instance-host> <access-token>`, `verify_credentials`, SSRF-validated instance host via the shared host rules); text publishing + native `@user@instance` mentions wired 2026-12-01 (UC-05 continuation: `POST /api/v1/statuses` with `Idempotency-Key`, 500-char conservative limit; media NOT yet wired — media deliveries stop at NEEDS_REVIEW)** | P1; instance capabilities; account identity includes instance |
 | Telegram channel/group | Bot API, bot connection plus separate chat destinations | P1; message/caption/album limits, bot rights, verified edit/delete |
 | LinkedIn personal | Posts API with approved member permissions | P1 required; member author identity/access, direct image upload and posting |
 | LinkedIn organization page | Posts API and permitted organization discovery | P1 required; app approval/page role, distinct page authors and direct image uploads; several pages can share one local connection |
