@@ -86,9 +86,11 @@ public class AiController {
 			AiSuggestion accepted = this.suggestions.accept(slug, id);
 			redirect.addFlashAttribute("notice",
 					"Suggestion accepted — saved as a new immutable revision (id #" + accepted.newRevisionId()
-							+ ") of the post. Publishing or scheduling still needs separate "
-							+ "human confirmation (UC-05/UC-10).");
-			return "redirect:/w/" + slug + "/posts/" + accepted.basePostId();
+							+ ") of the post. Destination previews are re-run below; publishing or "
+							+ "scheduling still needs separate human confirmation (UC-05/UC-10).");
+			// UC-16 step 6: land on the post page with aiAccepted set — the destination
+			// previews there are recomputed for the new current revision.
+			return "redirect:/w/" + slug + "/posts/" + accepted.basePostId() + "?aiAccepted=" + id;
 		}
 		catch (AiException | WorkspaceException ex) {
 			redirect.addFlashAttribute("error", ex.getMessage());

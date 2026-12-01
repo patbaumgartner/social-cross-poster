@@ -52,6 +52,7 @@
 
     <section class="card">
       <h2>Destination previews <small>(revision <span th:text="${revision.revisionNo}">1</span>)</small></h2>
+      <p class="notice" role="status" th:if="${aiNotice}" th:text="${aiNotice}">AI acceptance notice</p>
       <div id="previews" th:replace="~{fragments/post-previews :: previews}"></div>
     </section>
 
