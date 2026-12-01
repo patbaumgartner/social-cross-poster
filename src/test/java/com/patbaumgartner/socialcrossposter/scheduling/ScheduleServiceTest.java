@@ -2,6 +2,7 @@ package com.patbaumgartner.socialcrossposter.scheduling;
 
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -10,11 +11,13 @@ import org.junit.jupiter.api.Test;
 import com.patbaumgartner.socialcrossposter.content.PostService;
 import com.patbaumgartner.socialcrossposter.notify.NotificationService;
 import com.patbaumgartner.socialcrossposter.publish.DeliveryJobService;
+import com.patbaumgartner.socialcrossposter.publish.Publication;
 import com.patbaumgartner.socialcrossposter.publish.PublicationService;
 import com.patbaumgartner.socialcrossposter.workspace.Workspace;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceException;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceRepository;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -25,10 +28,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 /**
- * Unit tests for the UC-15 step 6 archive guards in {@link ScheduleService} (ADR-013):
- * scheduling on an archived workspace fails closed before any post/schedule interaction,
- * and a due PENDING schedule of an archived workspace is canceled instead of dispatched.
- * Mocked collaborators, no Spring context.
+ * Unit tests for the UC-15 step 6 archive guards and the UC-10 run-now dispatch in
+ * {@link ScheduleService} (ADR-013/ADR-016): scheduling on an archived workspace fails
+ * closed before any post/schedule interaction, a due PENDING schedule of an archived
+ * workspace is canceled instead of dispatched, and run-now dispatches a PENDING schedule
+ * immediately (bypassing the +15 min cutoff, since run-now is the renewed approval),
+ * rejects non-PENDING states, marks a changed payload NEEDS_REVIEW, and resolves a worker
+ * claim race to the CREATED schedule. Mocked collaborators, no Spring context.
  */
 class ScheduleServiceTest {
 
@@ -87,6 +93,89 @@ class ScheduleServiceTest {
 		verify(this.schedules).transition(eq(SCHEDULE_ID), eq(WS), eq(ScheduleService.S_PENDING),
 				eq(ScheduleService.S_CANCELED), any(OffsetDateTime.class));
 		verifyNoInteractions(this.publications, this.jobs, this.notifications);
+	}
+
+	@Test
+	void runNowDispatchesPendingScheduleAndBypassesTheCutoff() {
+		// scheduled 30 min ago — beyond the +15 min cutoff, but still PENDING because
+		// the worker never ticked; run-now is the owner's renewed approval (ADR-016)
+		PublicationSchedule late = new PublicationSchedule(SCHEDULE_ID, WS, 2L, 3L, "sched-x", "hash",
+				LocalDateTime.now(), "UTC", NOW.minusMinutes(30), ScheduleService.S_PENDING, null, NOW, NOW);
+		PublicationSchedule created = new PublicationSchedule(SCHEDULE_ID, WS, 2L, 3L, "sched-x", "hash",
+				LocalDateTime.now(), "UTC", NOW.minusMinutes(30), ScheduleService.S_CREATED, 99L, NOW, NOW);
+		given(this.schedules.findByIdAndWorkspaceId(SCHEDULE_ID, WS)).willReturn(Optional.of(late),
+				Optional.of(created));
+		given(this.schedules.findById(SCHEDULE_ID)).willReturn(Optional.of(late));
+		given(this.workspaces.findById(WS)).willReturn(Optional.of(active()));
+		given(this.publications.payloadHashFor(WS, 3L)).willReturn("hash");
+		Publication pub = new Publication(99L, WS, 2L, 3L, "sched-x", "IN_PROGRESS", "hash", NOW, NOW);
+		given(this.publications.create(WS, "private", 2L, 3L, "sched-x")).willReturn(pub);
+		given(this.schedules.claim(eq(SCHEDULE_ID), eq(WS), eq(99L), any(OffsetDateTime.class))).willReturn(1);
+		given(this.publications.deliveriesOf(WS, 99L)).willReturn(List.of());
+
+		PublicationSchedule result = this.service.runNow(WS, SCHEDULE_ID);
+
+		assertThat(result.state()).isEqualTo(ScheduleService.S_CREATED);
+		assertThat(result.publicationId()).isEqualTo(99L);
+		// dispatched — never EXPIRED (the cutoff does not apply to run-now)
+		verify(this.schedules, never()).transition(eq(SCHEDULE_ID), eq(WS), eq(ScheduleService.S_PENDING),
+				eq(ScheduleService.S_EXPIRED), any(OffsetDateTime.class));
+		verify(this.schedules).claim(eq(SCHEDULE_ID), eq(WS), eq(99L), any(OffsetDateTime.class));
+		verify(this.publications).create(WS, "private", 2L, 3L, "sched-x");
+	}
+
+	@Test
+	void runNowRejectsNonPendingSchedulesWithoutDispatching() {
+		for (String state : List.of(ScheduleService.S_CANCELED, ScheduleService.S_EXPIRED, ScheduleService.S_CREATED,
+				ScheduleService.S_NEEDS_REVIEW)) {
+			PublicationSchedule s = schedule(SCHEDULE_ID, state);
+			given(this.schedules.findByIdAndWorkspaceId(SCHEDULE_ID, WS)).willReturn(Optional.of(s));
+
+			assertThatThrownBy(() -> this.service.runNow(WS, SCHEDULE_ID)).isInstanceOf(ScheduleException.class)
+				.hasMessageContaining("only PENDING");
+		}
+		verifyNoInteractions(this.publications, this.jobs);
+	}
+
+	@Test
+	void runNowWithChangedPayloadHashMarksNeedsReviewInsteadOfDispatching() {
+		PublicationSchedule pending = schedule(SCHEDULE_ID, ScheduleService.S_PENDING);
+		given(this.schedules.findByIdAndWorkspaceId(SCHEDULE_ID, WS)).willReturn(Optional.of(pending));
+		given(this.schedules.findById(SCHEDULE_ID)).willReturn(Optional.of(pending));
+		given(this.workspaces.findById(WS)).willReturn(Optional.of(active()));
+		given(this.publications.payloadHashFor(WS, 3L)).willReturn("different-hash");
+
+		this.service.runNow(WS, SCHEDULE_ID);
+
+		verify(this.schedules).transition(eq(SCHEDULE_ID), eq(WS), eq(ScheduleService.S_PENDING),
+				eq(ScheduleService.S_NEEDS_REVIEW), any(OffsetDateTime.class));
+		verify(this.publications, never()).create(any(), any(), any(), any(), any());
+	}
+
+	@Test
+	void runNowLosingTheClaimRaceReturnsTheCreatedSchedule() {
+		PublicationSchedule pending = schedule(SCHEDULE_ID, ScheduleService.S_PENDING);
+		PublicationSchedule created = new PublicationSchedule(SCHEDULE_ID, WS, 2L, 3L, "sched-" + SCHEDULE_ID, "hash",
+				LocalDateTime.now(), "Europe/Zurich", NOW, ScheduleService.S_CREATED, 77L, NOW, NOW);
+		given(this.schedules.findByIdAndWorkspaceId(SCHEDULE_ID, WS)).willReturn(Optional.of(pending),
+				Optional.of(created), Optional.of(created));
+		given(this.schedules.findById(SCHEDULE_ID)).willReturn(Optional.of(pending));
+		given(this.workspaces.findById(WS)).willReturn(Optional.of(active()));
+		given(this.publications.payloadHashFor(WS, 3L)).willReturn("hash");
+		Publication pub = new Publication(77L, WS, 2L, 3L, "sched-" + SCHEDULE_ID, "IN_PROGRESS", "hash", NOW, NOW);
+		given(this.publications.create(WS, "private", 2L, 3L, "sched-" + SCHEDULE_ID)).willReturn(pub);
+		// the worker claimed first
+		given(this.schedules.claim(eq(SCHEDULE_ID), eq(WS), eq(77L), any(OffsetDateTime.class))).willReturn(0);
+
+		PublicationSchedule result = this.service.runNow(WS, SCHEDULE_ID);
+
+		assertThat(result.state()).isEqualTo(ScheduleService.S_CREATED);
+		assertThat(result.publicationId()).isEqualTo(77L);
+	}
+
+	private Workspace active() {
+		return new Workspace(WS, "private", "Private", "#3b82f6", "Europe/Zurich", NOW, null, null, null, null, false,
+				false, NOW);
 	}
 
 	private Workspace archived() {
