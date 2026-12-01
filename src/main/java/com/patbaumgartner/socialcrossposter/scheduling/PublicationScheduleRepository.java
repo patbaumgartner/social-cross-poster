@@ -52,4 +52,17 @@ public interface PublicationScheduleRepository extends CrudRepository<Publicatio
 	int claim(@Param("id") Long id, @Param("workspaceId") Long workspaceId, @Param("publicationId") Long publicationId,
 			@Param("now") OffsetDateTime now);
 
+	/**
+	 * Edits the time of a PENDING schedule (UC-10 alternative flow 2, renewed approval):
+	 * guarded by the current state, so a schedule the worker already claimed is never
+	 * moved. Returns 1 when the update matched, 0 when another actor won the race.
+	 */
+	@Transactional
+	@Modifying
+	@Query("UPDATE publication_schedule SET local_date_time = :local, timezone = :zone, scheduled_at = :instant, "
+			+ "updated_at = :now WHERE id = :id AND workspace_id = :workspaceId AND state = :from")
+	int editTime(@Param("id") Long id, @Param("workspaceId") Long workspaceId, @Param("from") String from,
+			@Param("local") java.time.LocalDateTime local, @Param("zone") String zone,
+			@Param("instant") OffsetDateTime instant, @Param("now") OffsetDateTime now);
+
 }
