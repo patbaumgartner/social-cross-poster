@@ -188,6 +188,36 @@ public class ScheduleService {
 	}
 
 	/**
+	 * Run-now (UC-10 alternative flow 1): the owner explicitly dispatches a PENDING
+	 * schedule immediately. Run-now IS the renewed time approval ADR-016 requires, so the
+	 * scheduled-instant-plus-{@link #DISPATCH_CUTOFF} cutoff is NOT enforced here (it
+	 * still applies to automatic worker dispatch). Only PENDING schedules can run now —
+	 * CANCELED/EXPIRED need a new schedule, CREATED already published (stays in history),
+	 * NEEDS_REVIEW needs owner review. The conditional claim in {@link #processDue}
+	 * resolves races with the worker: if the worker claimed first, the reloaded CREATED
+	 * schedule is returned instead of throwing.
+	 */
+	public PublicationSchedule runNow(Long workspaceId, Long scheduleId) {
+		PublicationSchedule schedule = requireSchedule(workspaceId, scheduleId);
+		if (!S_PENDING.equals(schedule.state())) {
+			throw new ScheduleException("Schedule #" + scheduleId + " is " + schedule.state()
+					+ " — only PENDING schedules can run now; a created publication stays in history.");
+		}
+		try {
+			processDue(schedule, OffsetDateTime.now(), false);
+		}
+		catch (ScheduleException ex) {
+			// lost the claim race with the worker — the publication already exists
+			PublicationSchedule current = requireSchedule(workspaceId, scheduleId);
+			if (S_CREATED.equals(current.state())) {
+				return current;
+			}
+			throw ex;
+		}
+		return requireSchedule(workspaceId, scheduleId);
+	}
+
+	/**
 	 * One worker tick (UC-10 step 4): processes every PENDING schedule whose UTC instant
 	 * has been reached. A schedule that throws is logged and skipped so one bad schedule
 	 * cannot block the queue.
@@ -195,7 +225,7 @@ public class ScheduleService {
 	public void runDueSchedules(OffsetDateTime now) {
 		for (PublicationSchedule schedule : this.schedules.findDuePending(now)) {
 			try {
-				processDue(schedule, now);
+				processDue(schedule, now, true);
 			}
 			catch (RuntimeException ex) {
 				log.warn("Schedule #{} could not be processed: {}", schedule.id(), ex.getMessage());
@@ -204,20 +234,25 @@ public class ScheduleService {
 	}
 
 	/**
-	 * Dispatches one due schedule. ADR-016 cutoff first: beyond scheduled instant +
-	 * {@link #DISPATCH_CUTOFF} the schedule becomes EXPIRED (renewed approval required,
-	 * never an automatic resend). Then UC-10 step 5: if the recomputed semantic payload
-	 * hash differs from the approved one, the schedule becomes NEEDS_REVIEW. Otherwise
-	 * the frozen revision is published via the UC-05 path under the schedule's submission
-	 * key (idempotent), the conditional claim links the publication, and every delivery
-	 * is executed and settled through UC-07.
+	 * Dispatches one due schedule. ADR-016 cutoff first (automatic dispatch only —
+	 * {@code enforceCutoff}): beyond scheduled instant + {@link #DISPATCH_CUTOFF} the
+	 * schedule becomes EXPIRED (renewed approval required, never an automatic resend).
+	 * Then UC-10 step 5: if the recomputed semantic payload hash differs from the
+	 * approved one, the schedule becomes NEEDS_REVIEW. Otherwise the frozen revision is
+	 * published via the UC-05 path under the schedule's submission key (idempotent), the
+	 * conditional claim links the publication, and every delivery is executed and settled
+	 * through UC-07.
 	 */
 	public void processDue(PublicationSchedule schedule, OffsetDateTime now) {
+		processDue(schedule, now, true);
+	}
+
+	private void processDue(PublicationSchedule schedule, OffsetDateTime now, boolean enforceCutoff) {
 		PublicationSchedule current = this.schedules.findById(schedule.id()).orElseThrow();
 		if (!S_PENDING.equals(current.state())) {
 			return;
 		}
-		if (now.isAfter(current.scheduledAt().plus(DISPATCH_CUTOFF))) {
+		if (enforceCutoff && now.isAfter(current.scheduledAt().plus(DISPATCH_CUTOFF))) {
 			this.schedules.transition(current.id(), current.workspaceId(), S_PENDING, S_EXPIRED, now);
 			this.notifications.notifyScheduleExpired(current.workspaceId(), current);
 			return;
