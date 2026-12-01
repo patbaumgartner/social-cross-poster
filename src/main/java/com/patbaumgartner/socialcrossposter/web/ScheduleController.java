@@ -17,9 +17,9 @@ import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 /**
  * One-time schedule endpoints (UC-10, ADR-013, ADR-016): approve a schedule for a post's
  * current revision with an explicit local time + IANA timezone (DST gap/overlap resolved
- * explicitly by the owner), and cancel a pending schedule. All routes are
- * workspace-scoped and fail closed for foreign ids — errors are sanitized and never leak
- * another workspace's data.
+ * explicitly by the owner), and cancel a pending schedule or run a pending one now. All
+ * routes are workspace-scoped and fail closed for foreign ids — errors are sanitized and
+ * never leak another workspace's data.
  */
 @Controller
 public class ScheduleController {
@@ -54,6 +54,35 @@ public class ScheduleController {
 				redirect.addFlashAttribute("error", ex.getMessage());
 			}
 			return "redirect:/w/" + slug + "/posts/" + id;
+		});
+	}
+
+	/**
+	 * Run-now (UC-10 alternative flow 1): the owner explicitly dispatches a PENDING
+	 * schedule immediately — this counts as the renewed time approval ADR-016 requires,
+	 * so the scheduled-instant-plus-15-minutes cutoff is not enforced. Only PENDING
+	 * schedules run now; other states are rejected with a sanitized error (ADR-013). On
+	 * dispatch the owner is sent to history where the created publication and its
+	 * delivery outcomes are shown (UC-10 step 6).
+	 */
+	@PostMapping("/w/{slug}/schedules/{scheduleId}/run-now")
+	public String runNow(@PathVariable String slug, @PathVariable Long scheduleId, RedirectAttributes redirect) {
+		return withWorkspace(slug, (workspace) -> {
+			try {
+				PublicationSchedule s = this.schedules.runNow(workspace.id(), scheduleId);
+				if (ScheduleService.S_CREATED.equals(s.state())) {
+					redirect.addFlashAttribute("notice", "Schedule #" + scheduleId + " dispatched now — publication #"
+							+ s.publicationId() + " created (see history).");
+					return "redirect:/w/" + slug + "/history";
+				}
+				redirect.addFlashAttribute("notice",
+						"Schedule #" + scheduleId + " did not dispatch — now " + s.state() + " (see the post page).");
+				return "redirect:/w/" + slug + "/posts/" + s.postId();
+			}
+			catch (ScheduleException | WorkspaceException ex) {
+				redirect.addFlashAttribute("error", ex.getMessage());
+				return "redirect:/w/" + slug + "/posts";
+			}
 		});
 	}
 
