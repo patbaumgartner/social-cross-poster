@@ -14,8 +14,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import com.patbaumgartner.socialcrossposter.TestImages;
 import com.patbaumgartner.socialcrossposter.notify.NotificationChannelRepository;
 import com.patbaumgartner.socialcrossposter.notify.NotificationDeliveryRepository;
 import com.patbaumgartner.socialcrossposter.notify.NotificationEventRepository;
@@ -47,6 +49,7 @@ import com.patbaumgartner.socialcrossposter.publish.DeliveryAttemptRepository;
 import com.patbaumgartner.socialcrossposter.publish.DeliveryMediaRepository;
 import com.patbaumgartner.socialcrossposter.publish.DeliveryJob;
 import com.patbaumgartner.socialcrossposter.publish.DeliveryJobRepository;
+import com.patbaumgartner.socialcrossposter.publish.PublicationService;
 import com.patbaumgartner.socialcrossposter.publish.RemoteActionAttemptRepository;
 import com.patbaumgartner.socialcrossposter.publish.RemoteActionRepository;
 import com.patbaumgartner.socialcrossposter.publish.DeliveryRepository;
@@ -64,6 +67,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
@@ -155,6 +159,9 @@ class PublishFlowTest {
 	@Autowired
 	DeliveryMediaRepository deliveryMedia;
 
+	@Autowired
+	PublicationService publicationService;
+
 	@MockitoBean
 	TelegramPublisher telegramPublisher;
 
@@ -201,6 +208,8 @@ class PublishFlowTest {
 		// UC-05 Mastodon slice: publisher mocked; real HTTP behavior is covered by
 		// MastodonPublisherTest.
 		given(this.mastodonPublisher.platform()).willReturn("mastodon");
+		// UC-13 Mastodon media slice: direct upload is supported now
+		given(this.mastodonPublisher.supportsMediaUpload()).willReturn(true);
 		given(this.mastodonPublisher.publish(any(PublishContext.class)))
 			.willReturn(PublishResult.success("mastodon:status:123"));
 	}
@@ -242,6 +251,58 @@ class PublishFlowTest {
 		assertThat(captor.getValue().targetId()).isEqualTo("alice@mastodon.social");
 		assertThat(captor.getValue().text()).isEqualTo("thanks @alice@mastodon.social");
 		assertThat(captor.getValue().idempotencyKey()).isEqualTo(pubs.get(0).id() + ":" + ds.get(0).id());
+	}
+
+	@Test
+	void publishToMastodonDestinationWithAttachedImagePassesMediaToPublisher() throws Exception {
+		MockHttpSession session = login();
+		Long accountId = seedMastodonDestination("private");
+		Long workspaceId = workspaceId("private");
+		Long postId = createPost(session, "private", "With image", "look at this", accountId);
+
+		byte[] png = TestImages.pngWithGpsText();
+		this.mockMvc
+			.perform(multipart("/w/private/posts/" + postId + "/media/upload")
+				.file(new MockMultipartFile("file", "chart.png", "image/png", png))
+				.with(csrf())
+				.session(session))
+			.andExpect(status().is3xxRedirection());
+		Long assetId = this.mediaAssets.findAllByWorkspaceIdOrderByIdDesc(workspaceId).get(0).id();
+		this.mockMvc
+			.perform(post("/w/private/posts/" + postId + "/media/attach").with(csrf())
+				.session(session)
+				.param("mediaId", assetId.toString())
+				.param("altText", "Sales chart Q3"))
+			.andExpect(status().is3xxRedirection());
+
+		// mastodon now supports direct upload — no media blocker
+		Long revisionId = this.posts.findById(postId).orElseThrow().currentRevisionId();
+		assertThat(this.publicationService.blockersOf(workspaceId, revisionId)).isEmpty();
+
+		this.mockMvc
+			.perform(post("/w/private/posts/" + postId + "/publish").with(csrf())
+				.session(session)
+				.param("submissionKey", "key-masto-media"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(flash().attribute("notice", containsString("PUBLISHED")));
+
+		List<Publication> pubs = publicationsOf(workspaceId);
+		assertThat(pubs).hasSize(1);
+		assertThat(pubs.get(0).state()).isEqualTo("PUBLISHED");
+		ArgumentCaptor<PublishContext> captor = ArgumentCaptor.forClass(PublishContext.class);
+		verify(this.mastodonPublisher).publish(captor.capture());
+		PublishContext ctx = captor.getValue();
+		assertThat(ctx.text()).isEqualTo("look at this");
+		assertThat(ctx.media()).hasSize(1);
+		assertThat(ctx.media().get(0).filename()).isEqualTo("chart.png");
+		assertThat(ctx.media().get(0).contentType()).isEqualTo("image/png");
+		assertThat(ctx.media().get(0).altText()).isEqualTo("Sales chart Q3");
+		// ADR-016: only the metadata-stripped outgoing derivative is ever published —
+		// the GPS text embedded in the private original must not leave the library
+		assertThat(new String(ctx.media().get(0).bytes(), java.nio.charset.StandardCharsets.ISO_8859_1))
+			.doesNotContain("GPS")
+			.isNotEqualTo(new String(png, java.nio.charset.StandardCharsets.ISO_8859_1));
+		assertThat(ctx.importSources()).isEmpty();
 	}
 
 	private Long seedMastodonDestination(String slug) {
