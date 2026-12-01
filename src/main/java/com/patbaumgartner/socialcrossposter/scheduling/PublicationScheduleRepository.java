@@ -23,6 +23,11 @@ public interface PublicationScheduleRepository extends CrudRepository<Publicatio
 	List<PublicationSchedule> findAllByWorkspaceIdAndStateOrderByScheduledAtAsc(Long workspaceId, String state);
 
 	/**
+	 * All schedules of one workspace, newest scheduled instant first (UC-10 step 6 view).
+	 */
+	List<PublicationSchedule> findAllByWorkspaceIdOrderByScheduledAtDesc(Long workspaceId);
+
+	/**
 	 * Schedules due now (UC-10 step 4): PENDING with the resolved UTC instant reached.
 	 */
 	@Query("SELECT * FROM publication_schedule WHERE state = 'PENDING' AND scheduled_at <= :now "
