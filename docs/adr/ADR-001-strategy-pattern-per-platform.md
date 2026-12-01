@@ -1,6 +1,6 @@
 # ADR-001 — Stateless platform strategies with explicit destination context
 
-- **Status:** Accepted; amended during the pre-implementation review; the publisher half is implemented 2026-11-14 (UC-05 first slice: stateless `PlatformPublisher` per platform with explicit `PublishContext(credential, targetId, text, idempotencyKey)`, `PublisherRegistry`, and `TelegramPublisher` using Bot API `sendMessage` with SUCCESS/FAILED/UNKNOWN classification; the probe half is implemented since the UC-02 first slice via `PlatformProbe`)
+- **Status:** Accepted; amended during the pre-implementation review; the publisher half is implemented 2026-11-14 (UC-05 first slice: stateless `PlatformPublisher` per platform with explicit `PublishContext(credential, targetId, text, idempotencyKey)`, `PublisherRegistry`, and `TelegramPublisher` using Bot API `sendMessage` with SUCCESS/FAILED/UNKNOWN classification; the probe half is implemented since the UC-02 first slice via `PlatformProbe` — telegram since 2026-11-14, mastodon (pasted, `verify_credentials`, SSRF-validated instance host) since 2026-12-01, publishing for mastodon still unwired and fail-closed)
 - **Date:** 2026-11-13
 
 ## Context
