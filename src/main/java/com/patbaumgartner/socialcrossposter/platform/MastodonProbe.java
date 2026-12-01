@@ -1,12 +1,7 @@
 package com.patbaumgartner.socialcrossposter.platform;
 
-import java.net.InetAddress;
-import java.net.URI;
-import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 import org.springframework.boot.json.JsonParser;
 import org.springframework.boot.json.JsonParserFactory;
@@ -16,17 +11,14 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
-import com.patbaumgartner.socialcrossposter.notify.NotificationException;
-import com.patbaumgartner.socialcrossposter.notify.SsrfHostRules;
-
 /**
  * Mastodon probe (UC-02 second slice, ADR-001/ADR-006): validates a pasted
  * {@code <instance-host> <access-token>} pair through the documented read-only
  * {@code GET /api/v1/accounts/verify_credentials} endpoint of that instance and returns
  * the verified principal as the full {@code acct} ({@code user@instance}). The instance
- * host is user input, so it is validated with the shared {@link SsrfHostRules} (same
- * policy as the outbound webhook guard, arc42 section 8): no userinfo/path, hard-denied
- * metadata names, fresh DNS resolution checked before the call (DNS-rebinding safe), and
+ * host is user input, so it is validated with the shared SsrfHostRules (same policy as
+ * the outbound webhook guard, arc42 section 8): no userinfo/path, hard-denied metadata
+ * names, fresh DNS resolution checked before the call (DNS-rebinding safe), and
  * private/loopback/link-local/CGNAT addresses denied unless the host is on the operator
  * allow-list {@code app.platforms.allowed-internal-hosts} (https only outside it). The
  * token travels solely in the Authorization header of this one call, is never logged or
@@ -38,8 +30,6 @@ import com.patbaumgartner.socialcrossposter.notify.SsrfHostRules;
 public class MastodonProbe implements PlatformProbe {
 
 	public static final String PLATFORM = "mastodon";
-
-	private static final Pattern HOST_PORT = Pattern.compile("[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?(:\\d{1,5})?");
 
 	private final RestClient.Builder restClientBuilder;
 
@@ -64,30 +54,20 @@ public class MastodonProbe implements PlatformProbe {
 
 	@Override
 	public ProbeResult probe(String mode, String credential) {
-		if (!"pasted".equals(mode) || credential == null || credential.isBlank()) {
+		if (!"pasted".equals(mode)) {
 			throw new ProbeException("Mastodon credentials are pasted as '<instance-host> <access-token>'.");
 		}
-		String[] parts = credential.trim().split("\\s+");
-		if (parts.length != 2) {
-			throw new ProbeException(
-					"Mastodon credentials must be '<instance-host> <access-token>' (exactly two parts, space-separated).");
-		}
-		String hostPart = normalizeHostPart(parts[0]);
-		String token = parts[1];
-		String hostLower = hostOf(hostPart);
-		boolean allowListed = SsrfHostRules.isAllowListed(this.properties.allowedInternalHosts() == null ? List.of()
-				: this.properties.allowedInternalHosts().stream().map((h) -> h.toLowerCase(Locale.ROOT)).toList(),
-				hostLower);
-		// validate the host name and resolve fresh — checked again right before the call
-		assertHostAllowed(hostLower, allowListed);
-		String scheme = allowListed ? "http" : "https";
-		String baseUrl = scheme + "://" + hostPart;
+		// shared parser: format + SSRF host validation with fresh DNS resolution
+		MastodonCredentials.Parsed parsed = MastodonCredentials.parse(credential,
+				this.properties.allowedInternalHosts());
+		String token = parsed.token();
+		String hostLower = parsed.hostLower();
 		try {
 			String json = this.restClientBuilder.clone()
 				.requestFactory(requestFactory())
 				.build()
 				.get()
-				.uri(baseUrl + "/api/v1/accounts/verify_credentials")
+				.uri(parsed.baseUrl() + "/api/v1/accounts/verify_credentials")
 				.header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
 				.retrieve()
 				.body(String.class);
@@ -115,53 +95,8 @@ public class MastodonProbe implements PlatformProbe {
 		catch (ResourceAccessException ex) {
 			throw new ProbeException("Mastodon instance was unreachable or timed out.", ex);
 		}
-		catch (NotificationException ex) {
-			throw new ProbeException(ex.getMessage(), ex);
-		}
 		catch (RuntimeException ex) {
 			throw new ProbeException("Mastodon instance returned an unreadable identity response.", ex);
-		}
-	}
-
-	private static String normalizeHostPart(String raw) {
-		String hostPart = raw.trim();
-		if (hostPart.contains("://")) {
-			try {
-				URI uri = URI.create(hostPart);
-				if (uri.getUserInfo() != null || uri.getPath() != null && !uri.getPath().isBlank()
-						|| uri.getQuery() != null || uri.getFragment() != null) {
-					throw new ProbeException(
-							"Instance host must be a bare host[:port] — no credentials, path or query.");
-				}
-				String host = uri.getHost();
-				hostPart = uri.getPort() > 0 ? host + ":" + uri.getPort() : host;
-			}
-			catch (IllegalArgumentException ex) {
-				throw new ProbeException("Instance host is not a valid host[:port].", ex);
-			}
-		}
-		if (!HOST_PORT.matcher(hostPart).matches()) {
-			throw new ProbeException("Instance host is not a valid host[:port].");
-		}
-		return hostPart;
-	}
-
-	private static String hostOf(String hostPart) {
-		int colon = hostPart.lastIndexOf(':');
-		return (colon > 0 ? hostPart.substring(0, colon) : hostPart).toLowerCase(Locale.ROOT);
-	}
-
-	/**
-	 * Host-name rules plus a fresh DNS resolution with address checks (SSRF, arc42 §8).
-	 */
-	private static void assertHostAllowed(String hostLower, boolean allowListed) {
-		try {
-			SsrfHostRules.assertHostNameAllowed(hostLower);
-			InetAddress[] addresses = SsrfHostRules.resolve(hostLower);
-			SsrfHostRules.assertAddressesAllowed(addresses, allowListed);
-		}
-		catch (NotificationException ex) {
-			throw new ProbeException(ex.getMessage(), ex);
 		}
 	}
 
