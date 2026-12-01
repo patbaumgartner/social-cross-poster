@@ -522,6 +522,43 @@ class PublicationServiceTest {
 	}
 
 	@Test
+	void reconcilePassesFrozenMediaToTheReconcilerAndFailsClosedWhenASourceIsGone() {
+		byte[] outgoing = { 9, 8, 7 };
+		String sha = "e".repeat(64);
+		given(this.deliveries.findByIdAndWorkspaceId(DELIVERY, WS))
+			.willReturn(Optional.of(deliveryWithState(PublicationService.D_UNKNOWN, "mastodon")));
+		given(this.attempts.findTopByDeliveryIdOrderByAttemptNoDesc(DELIVERY)).willReturn(Optional.empty());
+		given(this.deliveryMedia.findAllByDeliveryIdOrderByPositionAsc(DELIVERY))
+			.willReturn(List.of(new DeliveryMedia(50L, WS, DELIVERY, 1, sha, "Chart", NOW)));
+		given(this.media.findBySha(WS, sha))
+			.willReturn(Optional.of(new MediaAsset(60L, WS, "chart.png", "image/png", 3L, sha, NOW)));
+		given(this.media.outgoingBytes(WS, sha)).willReturn(outgoing);
+		given(this.reconcilers.find("mastodon")).willReturn(Optional.of(this.reconciler));
+		given(this.reconciler.reconcile(any(ReconcileContext.class)))
+			.willReturn(ReconcileResult.confirmed("mastodon:status:42"));
+
+		Delivery result = this.service.reconcileDelivery(WS, "private", DELIVERY);
+
+		assertThat(result.state()).isEqualTo(PublicationService.D_SUCCESS);
+		assertThat(result.externalRef()).isEqualTo("mastodon:status:42");
+		ArgumentCaptor<ReconcileContext> captor = ArgumentCaptor.forClass(ReconcileContext.class);
+		verify(this.reconciler).reconcile(captor.capture());
+		// UC-07 Mastodon slice: the frozen payload includes the approved stripped image,
+		// so an idempotent replay resends exactly it
+		assertThat(captor.getValue().idempotencyKey()).isEqualTo(PUB + ":" + DELIVERY);
+		assertThat(captor.getValue().media()).hasSize(1);
+		assertThat(captor.getValue().media().get(0).bytes()).isEqualTo(outgoing);
+		assertThat(captor.getValue().media().get(0).altText()).isEqualTo("Chart");
+
+		// a vanished source fails closed to NEEDS_REVIEW without calling the reconciler
+		given(this.media.findBySha(WS, sha)).willReturn(Optional.empty());
+		Delivery review = this.service.reconcileDelivery(WS, "private", DELIVERY);
+		assertThat(review.state()).isEqualTo(PublicationService.D_NEEDS_REVIEW);
+		verify(this.reconciler).reconcile(any(ReconcileContext.class)); // still exactly
+																		// one call
+	}
+
+	@Test
 	void reconcileSkipsNonUncertainDeliveries() {
 		Delivery done = deliveryWithState(PublicationService.D_SUCCESS);
 		given(this.deliveries.findByIdAndWorkspaceId(DELIVERY, WS)).willReturn(Optional.of(done));
