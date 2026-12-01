@@ -127,30 +127,7 @@ public class ScheduleService {
 		}
 		LocalDateTime local = parseLocalDateTime(localDateTime);
 		ZoneId zone = parseZone(timezone);
-		List<ZoneOffset> validOffsets = zone.getRules().getValidOffsets(local);
-		OffsetDateTime instant;
-		if (validOffsets.isEmpty()) {
-			throw new ScheduleException(local + " is not a valid local time in " + zone.getId()
-					+ " (DST gap) — choose a valid time; the time is never shifted automatically (ADR-016).");
-		}
-		if (validOffsets.size() > 1) {
-			if (offsetChoice == null || offsetChoice.isBlank()) {
-				throw new ScheduleException(
-						local + " occurs twice in " + zone.getId() + " (DST overlap) — choose one offset explicitly: "
-								+ formatOffsets(validOffsets) + " (resubmit with the offset parameter).");
-			}
-			ZoneOffset chosen = parseOffset(offsetChoice);
-			if (!validOffsets.contains(chosen)) {
-				throw new ScheduleException("Offset " + chosen.getId() + " is not valid for " + local + " in "
-						+ zone.getId() + " — choose " + formatOffsets(validOffsets) + ".");
-			}
-			instant = local.atOffset(chosen);
-		}
-		else {
-			instant = local.atOffset(validOffsets.get(0));
-		}
-		// persist and display the resolved instant normalized to UTC
-		instant = instant.withOffsetSameInstant(ZoneOffset.UTC);
+		OffsetDateTime instant = resolveInstant(local, zone, offsetChoice);
 		OffsetDateTime now = OffsetDateTime.now();
 		if (!instant.isAfter(now)) {
 			throw new ScheduleException("The scheduled time must be in the future (UTC " + instant + ").");
@@ -170,6 +147,41 @@ public class ScheduleService {
 	public List<PublicationSchedule> schedulesOfPost(Long workspaceId, Long postId) {
 		this.posts.requirePost(workspaceId, postId);
 		return this.schedules.findAllByWorkspaceIdAndPostIdOrderByScheduledAtAsc(workspaceId, postId);
+	}
+
+	/**
+	 * Edits the time of a PENDING schedule (UC-10 alternative flow 2 — renewed approval:
+	 * the owner resubmits an explicit local time + IANA timezone, DST resolved exactly as
+	 * at approval; content/targets are never editable here, a changed revision changes
+	 * the payload hash and turns the schedule NEEDS_REVIEW at dispatch). The conditional
+	 * update is guarded by state = PENDING, so a schedule the worker already claimed is
+	 * never moved — the race reports "already dispatched" and the publication stays in
+	 * history. The new time must be in the future.
+	 */
+	@Transactional
+	public PublicationSchedule edit(Long workspaceId, Long scheduleId, String localDateTime, String timezone,
+			String offsetChoice) {
+		// UC-15 step 6: an archived workspace blocks scheduling changes too
+		WorkspaceService.assertActive(
+				this.workspaces.findById(workspaceId).orElseThrow(() -> new ScheduleException("Unknown workspace.")));
+		PublicationSchedule schedule = requireSchedule(workspaceId, scheduleId);
+		if (!S_PENDING.equals(schedule.state())) {
+			throw new ScheduleException("Schedule #" + scheduleId + " is " + schedule.state()
+					+ " — only PENDING schedules can be edited; a created publication stays in history.");
+		}
+		LocalDateTime local = parseLocalDateTime(localDateTime);
+		ZoneId zone = parseZone(timezone);
+		OffsetDateTime instant = resolveInstant(local, zone, offsetChoice);
+		OffsetDateTime now = OffsetDateTime.now();
+		if (!instant.isAfter(now)) {
+			throw new ScheduleException("The scheduled time must be in the future (UTC " + instant + ").");
+		}
+		int rows = this.schedules.editTime(scheduleId, workspaceId, S_PENDING, local, zone.getId(), instant, now);
+		if (rows == 0) {
+			throw new ScheduleException("Schedule #" + scheduleId
+					+ " was already dispatched by the worker — the publication stays in history.");
+		}
+		return requireSchedule(workspaceId, scheduleId);
 	}
 
 	/**
@@ -280,6 +292,38 @@ public class ScheduleService {
 			this.jobs.executeInitialAndSettle(current.workspaceId(), workspace.slug(), delivery.id());
 		}
 		this.publications.refreshAggregate(current.workspaceId(), publication.id());
+	}
+
+	/**
+	 * Resolves an explicit local time + IANA zone to a UTC-normalized instant: DST gaps
+	 * are rejected and overlaps require the explicit {@code offsetChoice} — the time is
+	 * never shifted and the offset never picked automatically (ADR-016).
+	 */
+	private OffsetDateTime resolveInstant(LocalDateTime local, ZoneId zone, String offsetChoice) {
+		List<ZoneOffset> validOffsets = zone.getRules().getValidOffsets(local);
+		if (validOffsets.isEmpty()) {
+			throw new ScheduleException(local + " is not a valid local time in " + zone.getId()
+					+ " (DST gap) — choose a valid time; the time is never shifted automatically (ADR-016).");
+		}
+		OffsetDateTime instant;
+		if (validOffsets.size() > 1) {
+			if (offsetChoice == null || offsetChoice.isBlank()) {
+				throw new ScheduleException(
+						local + " occurs twice in " + zone.getId() + " (DST overlap) — choose one offset explicitly: "
+								+ formatOffsets(validOffsets) + " (resubmit with the offset parameter).");
+			}
+			ZoneOffset chosen = parseOffset(offsetChoice);
+			if (!validOffsets.contains(chosen)) {
+				throw new ScheduleException("Offset " + chosen.getId() + " is not valid for " + local + " in "
+						+ zone.getId() + " — choose " + formatOffsets(validOffsets) + ".");
+			}
+			instant = local.atOffset(chosen);
+		}
+		else {
+			instant = local.atOffset(validOffsets.get(0));
+		}
+		// persist and display the resolved instant normalized to UTC
+		return instant.withOffsetSameInstant(ZoneOffset.UTC);
 	}
 
 	private LocalDateTime parseLocalDateTime(String value) {

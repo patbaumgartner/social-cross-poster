@@ -178,6 +178,15 @@
                 th:action="@{/w/{slug}/schedules/{sid}/run-now(slug=${workspace.slug},sid=${s.id})}">
             <button type="submit">Run now</button>
           </form>
+          <details th:if="${s.state == 'PENDING'}" style="display:inline">
+            <summary>Edit time…</summary>
+            <form method="post" th:action="@{/w/{slug}/schedules/{sid}/edit(slug=${workspace.slug},sid=${s.id})}">
+              <input name="localDateTime" type="datetime-local" required>
+              <input name="timezone" type="text" th:value="${workspace.timezone}" required>
+              <input name="offset" type="text" placeholder="+02:00 (DST overlap only)">
+              <button type="submit">Save new time</button>
+            </form>
+          </details>
           <form th:if="${s.state == 'PENDING'}" method="post" style="display:inline"
                 th:action="@{/w/{slug}/schedules/{sid}/cancel(slug=${workspace.slug},sid=${s.id})}">
             <button type="submit">Cancel</button>

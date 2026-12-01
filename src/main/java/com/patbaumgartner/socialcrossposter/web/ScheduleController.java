@@ -87,6 +87,31 @@ public class ScheduleController {
 	}
 
 	/**
+	 * Edits the time of a PENDING schedule (UC-10 alternative flow 2 — renewed approval):
+	 * explicit local time + IANA timezone + optional DST-overlap offset, resolved exactly
+	 * as at approval; the new time must be in the future. Only PENDING schedules are
+	 * editable; a worker-claimed schedule is rejected and its publication stays in
+	 * history (ADR-013/ADR-016).
+	 */
+	@PostMapping("/w/{slug}/schedules/{scheduleId}/edit")
+	public String edit(@PathVariable String slug, @PathVariable Long scheduleId, @RequestParam String localDateTime,
+			@RequestParam String timezone, @RequestParam(required = false) String offset, RedirectAttributes redirect) {
+		return withWorkspace(slug, (workspace) -> {
+			try {
+				PublicationSchedule s = this.schedules.edit(workspace.id(), scheduleId, localDateTime, timezone,
+						offset);
+				redirect.addFlashAttribute("notice", "Schedule #" + scheduleId + " moved to " + s.localDateTime() + " "
+						+ s.timezone() + " = " + s.scheduledAt() + " UTC (still PENDING).");
+				return "redirect:/w/" + slug + "/posts/" + s.postId();
+			}
+			catch (ScheduleException | WorkspaceException ex) {
+				redirect.addFlashAttribute("error", ex.getMessage());
+				return "redirect:/w/" + slug + "/posts";
+			}
+		});
+	}
+
+	/**
 	 * Cancels a PENDING schedule (UC-10 alternative flow 1). A schedule that already
 	 * created its publication is rejected — the publication stays in history.
 	 */
