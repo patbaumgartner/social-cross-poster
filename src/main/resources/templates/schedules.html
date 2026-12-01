@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${workspace.label} + ' · Schedules')}"></head>
+<body>
+  <header th:replace="~{fragments/layout :: topbar}"></header>
+  <main class="content">
+    <h1 th:text="${workspace.label} + ' — schedules'">Schedules</h1>
+    <p><a th:href="@{/w/{slug}/dashboard(slug=${workspace.slug})}">&larr; Dashboard</a></p>
+
+    <p class="alert" role="alert" th:if="${error}" th:text="${error}">Error</p>
+    <p class="notice" role="status" th:if="${notice}" th:text="${notice}">Notice</p>
+
+    <section class="card">
+      <h2>One-time schedules (UC-10)</h2>
+      <p><em>Dispatch is best-effort: remote post-create is allowed until 15 minutes after the scheduled
+        instant; later it needs renewed approval (ADR-016). Manage each schedule on its post page.</em></p>
+      <p th:if="${rows.isEmpty()}"><em>No schedules yet — schedule a post from its page.</em></p>
+      <table th:if="${!rows.isEmpty()}">
+        <thead>
+          <tr>
+            <th>Post</th>
+            <th>State</th>
+            <th>Scheduled (local &rarr; UTC)</th>
+            <th>Publication</th>
+            <th>Dispatched at / delay</th>
+            <th>Delivery outcomes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="r : ${rows}">
+            <td><a th:href="@{/w/{slug}/posts/{id}(slug=${workspace.slug},id=${r.schedule.postId})}"
+                   th:text="${r.postTitle}">post</a></td>
+            <td><span class="badge" th:text="${r.schedule.state}">PENDING</span></td>
+            <td>
+              <span th:text="${r.schedule.localDateTime}">2030-01-15T18:30</span>
+              <code th:text="${r.schedule.timezone}">Europe/Zurich</code>
+              &rarr; <span th:text="${r.schedule.scheduledAt}">2030-01-15T17:30Z</span> UTC
+            </td>
+            <td>
+              <span th:if="${r.publication != null}">
+                <a th:href="@{/w/{slug}/history/{id}(slug=${workspace.slug},id=${r.publication.id})}"
+                   th:text="'#' + ${r.publication.id}">#7</a>
+                <span class="badge" th:text="${r.publication.state}">PUBLISHED</span>
+              </span>
+              <span th:if="${r.publication == null}">—</span>
+            </td>
+            <td>
+              <span th:if="${r.publication != null}">
+                <span th:text="${r.publication.createdAt}">2030-01-15T17:30:05Z</span>
+                · delay <span th:text="${r.delaySeconds}">5</span>s
+              </span>
+              <span th:if="${r.publication == null}">—</span>
+            </td>
+            <td>
+              <span th:if="${!r.deliveries.isEmpty()}">
+                <span th:each="d,iter : ${r.deliveries}">
+                  <span th:text="${d.destinationLabel}">News channel</span>:
+                  <span class="badge" th:text="${d.state}">SUCCESS</span><span th:if="${!iter.last}">, </span>
+                </span>
+              </span>
+              <span th:if="${r.deliveries.isEmpty()}">—</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

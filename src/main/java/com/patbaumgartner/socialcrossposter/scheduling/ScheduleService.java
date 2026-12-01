@@ -164,6 +164,13 @@ public class ScheduleService {
 	}
 
 	/**
+	 * All schedules of one workspace, newest scheduled instant first (UC-10 step 6 view).
+	 */
+	public List<PublicationSchedule> schedulesOfWorkspace(Long workspaceId) {
+		return this.schedules.findAllByWorkspaceIdOrderByScheduledAtDesc(workspaceId);
+	}
+
+	/**
 	 * Edits the time of a PENDING schedule (UC-10 alternative flow 2 — renewed approval:
 	 * the owner resubmits an explicit local time + IANA timezone, DST resolved exactly as
 	 * at approval; content/targets are never editable here, a changed revision changes

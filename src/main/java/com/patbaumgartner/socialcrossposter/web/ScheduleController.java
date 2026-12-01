@@ -1,12 +1,23 @@
 package com.patbaumgartner.socialcrossposter.web;
 
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+
 import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.patbaumgartner.socialcrossposter.content.Post;
 import com.patbaumgartner.socialcrossposter.content.PostException;
+import com.patbaumgartner.socialcrossposter.content.PostRepository;
+import com.patbaumgartner.socialcrossposter.publish.Delivery;
+import com.patbaumgartner.socialcrossposter.publish.DeliveryRepository;
+import com.patbaumgartner.socialcrossposter.publish.Publication;
+import com.patbaumgartner.socialcrossposter.publish.PublicationRepository;
 import com.patbaumgartner.socialcrossposter.scheduling.PublicationSchedule;
 import com.patbaumgartner.socialcrossposter.scheduling.ScheduleException;
 import com.patbaumgartner.socialcrossposter.scheduling.ScheduleService;
@@ -17,9 +28,9 @@ import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 /**
  * One-time schedule endpoints (UC-10, ADR-013, ADR-016): approve a schedule for a post's
  * current revision with an explicit local time + IANA timezone (DST gap/overlap resolved
- * explicitly by the owner), and cancel a pending schedule or run a pending one now. All
- * routes are workspace-scoped and fail closed for foreign ids — errors are sanitized and
- * never leak another workspace's data.
+ * explicitly by the owner), cancel a pending schedule, run a pending one now, and show
+ * the workspace-wide schedules view. All routes are workspace-scoped and fail closed for
+ * foreign ids — errors are sanitized and never leak another workspace's data.
  */
 @Controller
 public class ScheduleController {
@@ -28,9 +39,57 @@ public class ScheduleController {
 
 	private final ScheduleService schedules;
 
-	public ScheduleController(WorkspaceService workspaces, ScheduleService schedules) {
+	private final PostRepository posts;
+
+	private final PublicationRepository publications;
+
+	private final DeliveryRepository deliveries;
+
+	public ScheduleController(WorkspaceService workspaces, ScheduleService schedules, PostRepository posts,
+			PublicationRepository publications, DeliveryRepository deliveries) {
 		this.workspaces = workspaces;
 		this.schedules = schedules;
+		this.posts = posts;
+		this.publications = publications;
+		this.deliveries = deliveries;
+	}
+
+	/**
+	 * One row of the workspace-wide schedules view (UC-10 step 6): the schedule with its
+	 * resolved UTC instant, the owning post, and — once dispatched — the linked
+	 * publication with its state, actual execution time, delay against the scheduled
+	 * instant, and the individual delivery outcomes.
+	 */
+	public record ScheduleRow(PublicationSchedule schedule, String postTitle, Publication publication,
+			Long delaySeconds, List<Delivery> deliveries) {
+	}
+
+	/**
+	 * Workspace-wide schedules view (UC-10 step 6): every schedule of the workspace with
+	 * state, time (local + UTC), and — for CREATED schedules — the linked publication,
+	 * actual execution time, delay and per-delivery outcomes (fail-closed per workspace,
+	 * ADR-013).
+	 */
+	@GetMapping("/w/{slug}/schedules")
+	public String list(@PathVariable String slug, org.springframework.ui.Model model) {
+		return withWorkspace(slug, (workspace) -> {
+			List<ScheduleRow> rows = new ArrayList<>();
+			for (PublicationSchedule s : this.schedules.schedulesOfWorkspace(workspace.id())) {
+				String title = this.posts.findByIdAndWorkspaceId(s.postId(), workspace.id())
+					.map(Post::title)
+					.orElse("(post #" + s.postId() + ")");
+				Publication publication = s.publicationId() == null ? null
+						: this.publications.findByIdAndWorkspaceId(s.publicationId(), workspace.id()).orElse(null);
+				Long delay = publication == null ? null
+						: Duration.between(s.scheduledAt(), publication.createdAt()).getSeconds();
+				List<Delivery> ds = publication == null ? List.of() : this.deliveries
+					.findAllByWorkspaceIdAndPublicationIdOrderByIdAsc(workspace.id(), publication.id());
+				rows.add(new ScheduleRow(s, title, publication, delay, ds));
+			}
+			model.addAttribute("rows", rows);
+			model.addAttribute("workspace", workspace);
+			return "schedules";
+		});
 	}
 
 	/**
