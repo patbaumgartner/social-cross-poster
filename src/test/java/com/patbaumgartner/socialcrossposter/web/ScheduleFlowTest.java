@@ -227,6 +227,61 @@ class ScheduleFlowTest {
 		this.mockMvc.perform(post("/w/private/schedules/1/cancel").with(csrf()))
 			.andExpect(status().is3xxRedirection())
 			.andExpect(redirectedUrl("/login"));
+		this.mockMvc.perform(post("/w/private/schedules/1/run-now").with(csrf()))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/login"));
+	}
+
+	@Test
+	void runNowDispatchesPendingScheduleImmediatelyBypassingTheCutoff() throws Exception {
+		MockHttpSession session = login();
+		Long workspaceId = workspaceId("private");
+		Long accountId = seedDestination("private", "News channel");
+		PostSeed seed = seedPost(workspaceId, accountId, "Launch", "hello run-now");
+		String hash = this.publicationService.payloadHashFor(workspaceId, seed.revisionId());
+		OffsetDateTime now = OffsetDateTime.now();
+		// 20 min in the past: beyond the scheduled instant + 15 min cutoff, but run-now
+		// is the owner's explicit renewed approval (ADR-016) — dispatch anyway
+		PublicationSchedule s = insertSchedule(workspaceId, seed.postId(), seed.revisionId(), "sched-rnow", hash,
+				LocalDateTime.now().minusMinutes(20), "UTC", now.minusMinutes(20), ScheduleService.S_PENDING);
+
+		this.mockMvc.perform(post("/w/private/schedules/" + s.id() + "/run-now").with(csrf()).session(session))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/w/private/history"))
+			.andExpect(flash().attribute("notice", containsString("dispatched now")));
+
+		PublicationSchedule after = this.scheduleRepo.findById(s.id()).orElseThrow();
+		assertThat(after.state()).isEqualTo(ScheduleService.S_CREATED);
+		List<Publication> pubs = publicationsOf(workspaceId);
+		assertThat(pubs).hasSize(1);
+		assertThat(pubs.get(0).submissionKey()).isEqualTo("sched-rnow");
+		assertThat(pubs.get(0).state()).isEqualTo("PUBLISHED");
+		List<Delivery> ds = this.deliveries.findAllByWorkspaceIdAndPublicationIdOrderByIdAsc(workspaceId,
+				pubs.get(0).id());
+		assertThat(ds).hasSize(1);
+		assertThat(ds.get(0).state()).isEqualTo("SUCCESS");
+		assertThat(ds.get(0).payloadText()).isEqualTo("hello run-now");
+
+		// a second run-now is rejected — only PENDING schedules can run now, and the
+		// created publication stays in history (no duplicate dispatch, ADR-015)
+		this.mockMvc.perform(post("/w/private/schedules/" + s.id() + "/run-now").with(csrf()).session(session))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(flash().attribute("error", containsString("only PENDING")));
+		assertThat(publicationsOf(workspaceId)).hasSize(1);
+		verify(this.telegramPublisher, times(1)).publish(any(PublishContext.class));
+	}
+
+	@Test
+	void runNowOnUnknownScheduleIdFailsClosed() throws Exception {
+		MockHttpSession session = login();
+		Long workspaceId = workspaceId("private");
+		seedDestination("private", "News channel");
+
+		this.mockMvc.perform(post("/w/private/schedules/999999/run-now").with(csrf()).session(session))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/w/private/posts"))
+			.andExpect(flash().attribute("error", containsString("Unknown schedule")));
+		assertThat(publicationsOf(workspaceId)).isEmpty();
 	}
 
 	@Test
