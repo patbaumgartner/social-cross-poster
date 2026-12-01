@@ -425,9 +425,21 @@ public class PublicationService {
 					"No reconciler wired for platform '" + delivery.platform() + "' — review required.", null, now);
 			return saveDeliveryState(delivery, D_NEEDS_REVIEW, null, now);
 		}
+		// UC-07 Mastodon slice: the frozen payload includes the approved images, so an
+		// idempotent replay can resend exactly it — fail closed when a source is gone.
+		List<MediaAttachment> reconcileMedia = List.of();
+		if (!this.deliveryMedia.findAllByDeliveryIdOrderByPositionAsc(delivery.id()).isEmpty()) {
+			reconcileMedia = mediaAttachmentsOf(workspaceId, delivery);
+			if (reconcileMedia == null) {
+				recordAttempt(workspaceId, delivery.id(), attemptNo, "reconcile", "FAILED",
+						"An attached image is no longer available in the private library — review required.", null,
+						now);
+				return saveDeliveryState(delivery, D_NEEDS_REVIEW, null, now);
+			}
+		}
 		ReconcileResult result = reconcilerOpt.get()
 			.reconcile(new ReconcileContext(credential, delivery.providerAccountId(), delivery.payloadText(),
-					delivery.publicationId() + ":" + delivery.id()));
+					delivery.publicationId() + ":" + delivery.id(), reconcileMedia));
 		recordAttempt(workspaceId, delivery.id(), attemptNo, "reconcile", result.outcome().name(), result.detail(),
 				result.externalRef(), now);
 		String state = switch (result.outcome()) {
