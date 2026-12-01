@@ -606,6 +606,31 @@ class ScheduleFlowTest {
 	}
 
 	@Test
+	void dueScheduleWithDisabledConnectionBecomesNeedsReviewWithoutDispatch() {
+		Long workspaceId = workspaceId("private");
+		Long accountId = seedDestination("private", "News channel");
+		PostSeed seed = seedPost(workspaceId, accountId, "Launch", "hello cap");
+		String hash = this.publicationService.payloadHashFor(workspaceId, seed.revisionId());
+		OffsetDateTime now = OffsetDateTime.now();
+		PublicationSchedule s = insertSchedule(workspaceId, seed.postId(), seed.revisionId(), "sched-cap", hash,
+				LocalDateTime.now().minusMinutes(1), "UTC", now.minusMinutes(1), ScheduleService.S_PENDING);
+
+		// UC-10 step 5: the owner disabled the connection after approval — rights
+		// changed, so dispatch must stop at NEEDS_REVIEW instead of publishing
+		Connection conn = this.connections.findAllByWorkspaceIdOrderByPlatformAscProviderPrincipalAsc(workspaceId)
+			.get(0);
+		this.connections.save(new Connection(conn.id(), conn.workspaceId(), conn.platform(), conn.mode(),
+				conn.providerPrincipal(), conn.label(), conn.secretCipher(), conn.secretNonce(), conn.secretKeyId(),
+				conn.healthState(), conn.lastHealthAt(), false, conn.createdAt(), conn.updatedAt()));
+
+		this.schedules.runDueSchedules(now);
+
+		assertThat(this.scheduleRepo.findById(s.id()).orElseThrow().state()).isEqualTo(ScheduleService.S_NEEDS_REVIEW);
+		assertThat(publicationsOf(workspaceId)).isEmpty();
+		verify(this.telegramPublisher, times(0)).publish(any(PublishContext.class));
+	}
+
+	@Test
 	void scheduleBeyondCutoffExpiresWithoutPublishing() {
 		Long workspaceId = workspaceId("private");
 		Long accountId = seedDestination("private", "News channel");

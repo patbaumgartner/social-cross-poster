@@ -8,7 +8,12 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.patbaumgartner.socialcrossposter.accounts.AccountDestination;
+import com.patbaumgartner.socialcrossposter.accounts.AccountRepository;
+import com.patbaumgartner.socialcrossposter.accounts.Connection;
+import com.patbaumgartner.socialcrossposter.accounts.ConnectionRepository;
 import com.patbaumgartner.socialcrossposter.content.PostService;
+import com.patbaumgartner.socialcrossposter.content.RevisionDestination;
 import com.patbaumgartner.socialcrossposter.notify.NotificationService;
 import com.patbaumgartner.socialcrossposter.publish.DeliveryJobService;
 import com.patbaumgartner.socialcrossposter.publish.Publication;
@@ -56,6 +61,10 @@ class ScheduleServiceTest {
 
 	private NotificationService notifications;
 
+	private AccountRepository accounts;
+
+	private ConnectionRepository connections;
+
 	private ScheduleService service;
 
 	@BeforeEach
@@ -66,8 +75,19 @@ class ScheduleServiceTest {
 		this.publications = mock(PublicationService.class);
 		this.jobs = mock(DeliveryJobService.class);
 		this.notifications = mock(NotificationService.class);
+		this.accounts = mock(AccountRepository.class);
+		this.connections = mock(ConnectionRepository.class);
 		this.service = new ScheduleService(this.schedules, this.posts, this.workspaces, this.publications, this.jobs,
-				this.notifications);
+				this.notifications, this.accounts, this.connections);
+	}
+
+	/** One healthy approved destination on revision 3 (account 60, connection 70). */
+	private void stubHealthyDestination() {
+		given(this.posts.destinationsOf(3L)).willReturn(List.of(new RevisionDestination(50L, WS, 3L, 60L)));
+		given(this.accounts.findByIdAndWorkspaceId(60L, WS)).willReturn(Optional.of(new AccountDestination(60L, WS, 70L,
+				"telegram", "channel", "@testbot", "", "Main", true, false, NOW, NOW)));
+		given(this.connections.findByIdAndWorkspaceId(70L, WS)).willReturn(Optional.of(new Connection(70L, WS,
+				"telegram", "pasted", "@testbot", "Main bot", "cipher", "nonce", "v1", "OK", NOW, true, NOW, NOW)));
 	}
 
 	@Test
@@ -108,6 +128,7 @@ class ScheduleServiceTest {
 		given(this.schedules.findById(SCHEDULE_ID)).willReturn(Optional.of(late));
 		given(this.workspaces.findById(WS)).willReturn(Optional.of(active()));
 		given(this.publications.payloadHashFor(WS, 3L)).willReturn("hash");
+		stubHealthyDestination();
 		Publication pub = new Publication(99L, WS, 2L, 3L, "sched-x", "IN_PROGRESS", "hash", NOW, NOW);
 		given(this.publications.create(WS, "private", 2L, 3L, "sched-x")).willReturn(pub);
 		given(this.schedules.claim(eq(SCHEDULE_ID), eq(WS), eq(99L), any(OffsetDateTime.class))).willReturn(1);
@@ -162,6 +183,7 @@ class ScheduleServiceTest {
 		given(this.schedules.findById(SCHEDULE_ID)).willReturn(Optional.of(pending));
 		given(this.workspaces.findById(WS)).willReturn(Optional.of(active()));
 		given(this.publications.payloadHashFor(WS, 3L)).willReturn("hash");
+		stubHealthyDestination();
 		Publication pub = new Publication(77L, WS, 2L, 3L, "sched-" + SCHEDULE_ID, "IN_PROGRESS", "hash", NOW, NOW);
 		given(this.publications.create(WS, "private", 2L, 3L, "sched-" + SCHEDULE_ID)).willReturn(pub);
 		// the worker claimed first
@@ -225,6 +247,72 @@ class ScheduleServiceTest {
 			.isInstanceOf(ScheduleException.class)
 			.hasMessageContaining("already dispatched");
 		verifyNoInteractions(this.publications, this.jobs);
+	}
+
+	@Test
+	void processDueMarksNeedsReviewWhenADestinationLostCapabilitySinceApproval() {
+		PublicationSchedule pending = schedule(SCHEDULE_ID, ScheduleService.S_PENDING);
+		given(this.schedules.findById(SCHEDULE_ID)).willReturn(Optional.of(pending));
+		given(this.workspaces.findById(WS)).willReturn(Optional.of(active()));
+		given(this.publications.payloadHashFor(WS, 3L)).willReturn("hash");
+		// the connection was disabled after approval — rights changed → NEEDS_REVIEW
+		given(this.posts.destinationsOf(3L)).willReturn(List.of(new RevisionDestination(50L, WS, 3L, 60L)));
+		given(this.accounts.findByIdAndWorkspaceId(60L, WS)).willReturn(Optional.of(new AccountDestination(60L, WS, 70L,
+				"telegram", "channel", "@testbot", "", "Main", true, false, NOW, NOW)));
+		given(this.connections.findByIdAndWorkspaceId(70L, WS)).willReturn(Optional.of(new Connection(70L, WS,
+				"telegram", "pasted", "@testbot", "Main bot", "cipher", "nonce", "v1", "OK", NOW, false, NOW, NOW)));
+
+		this.service.processDue(pending, NOW);
+
+		verify(this.schedules).transition(eq(SCHEDULE_ID), eq(WS), eq(ScheduleService.S_PENDING),
+				eq(ScheduleService.S_NEEDS_REVIEW), any(OffsetDateTime.class));
+		verify(this.notifications).notifyScheduleNeedsReview(eq(WS), any(PublicationSchedule.class));
+		// never dispatched
+		verify(this.publications, never()).create(any(), any(), any(), any(), any());
+		verifyNoInteractions(this.jobs);
+	}
+
+	@Test
+	void processDueMarksNeedsReviewWhenADestinationIsDisabledOrMissing() {
+		PublicationSchedule pending = schedule(SCHEDULE_ID, ScheduleService.S_PENDING);
+		given(this.schedules.findById(SCHEDULE_ID)).willReturn(Optional.of(pending));
+		given(this.workspaces.findById(WS)).willReturn(Optional.of(active()));
+		given(this.publications.payloadHashFor(WS, 3L)).willReturn("hash");
+		// destination archived since approval
+		given(this.posts.destinationsOf(3L)).willReturn(List.of(new RevisionDestination(50L, WS, 3L, 60L)));
+		given(this.accounts.findByIdAndWorkspaceId(60L, WS)).willReturn(Optional.of(new AccountDestination(60L, WS, 70L,
+				"telegram", "channel", "@testbot", "", "Main", true, true, NOW, NOW)));
+
+		this.service.processDue(pending, NOW);
+
+		verify(this.schedules).transition(eq(SCHEDULE_ID), eq(WS), eq(ScheduleService.S_PENDING),
+				eq(ScheduleService.S_NEEDS_REVIEW), any(OffsetDateTime.class));
+		verify(this.publications, never()).create(any(), any(), any(), any(), any());
+
+		// destination gone entirely
+		given(this.accounts.findByIdAndWorkspaceId(60L, WS)).willReturn(Optional.empty());
+		this.service.processDue(pending, NOW);
+		verify(this.schedules, org.mockito.Mockito.times(2)).transition(eq(SCHEDULE_ID), eq(WS),
+				eq(ScheduleService.S_PENDING), eq(ScheduleService.S_NEEDS_REVIEW), any(OffsetDateTime.class));
+	}
+
+	@Test
+	void processDueDispatchesWhenAllCapabilitiesAreIntact() {
+		PublicationSchedule pending = schedule(SCHEDULE_ID, ScheduleService.S_PENDING);
+		given(this.schedules.findById(SCHEDULE_ID)).willReturn(Optional.of(pending));
+		given(this.workspaces.findById(WS)).willReturn(Optional.of(active()));
+		given(this.publications.payloadHashFor(WS, 3L)).willReturn("hash");
+		stubHealthyDestination();
+		Publication pub = new Publication(99L, WS, 2L, 3L, "sched-" + SCHEDULE_ID, "IN_PROGRESS", "hash", NOW, NOW);
+		given(this.publications.create(WS, "private", 2L, 3L, "sched-" + SCHEDULE_ID)).willReturn(pub);
+		given(this.schedules.claim(eq(SCHEDULE_ID), eq(WS), eq(99L), any(OffsetDateTime.class))).willReturn(1);
+		given(this.publications.deliveriesOf(WS, 99L)).willReturn(List.of());
+
+		this.service.processDue(pending, NOW);
+
+		verify(this.schedules, never()).transition(eq(SCHEDULE_ID), eq(WS), eq(ScheduleService.S_PENDING),
+				eq(ScheduleService.S_NEEDS_REVIEW), any(OffsetDateTime.class));
+		verify(this.publications).create(WS, "private", 2L, 3L, "sched-" + SCHEDULE_ID);
 	}
 
 	private Workspace active() {
