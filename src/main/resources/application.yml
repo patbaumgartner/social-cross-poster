@@ -106,6 +106,12 @@ app:
     # http webhooks and unencrypted SMTP (port 25 / TLS NONE) are only accepted
     # for allow-listed hosts.
     allowed-internal-hosts: ${APP_NOTIFY_ALLOWED_INTERNAL_HOSTS:}
+  platforms:
+    # UC-02 second slice: operator allow-list for instance-based platform probes
+    # (Mastodon). Plain http instance hosts are accepted only for these; every other
+    # host must be https and is checked against the shared SSRF host rules (arc42 §8).
+    allowed-internal-hosts: ${APP_PLATFORMS_ALLOWED_INTERNAL_HOSTS:}
+    probe-timeout-ms: ${APP_PLATFORMS_PROBE_TIMEOUT_MS:15000}
   experimental:
     # UC-14 / ADR-010: personal WhatsApp Status and Signal are feasibility-gated
     # experiments, off by default — the core release has no bridge dependency.
