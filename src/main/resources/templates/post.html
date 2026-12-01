@@ -175,6 +175,10 @@
           · revision #<span th:text="${s.revisionId}">1</span>
           <span th:if="${s.publicationId != null}">· publication #<span th:text="${s.publicationId}">7</span></span>
           <form th:if="${s.state == 'PENDING'}" method="post" style="display:inline"
+                th:action="@{/w/{slug}/schedules/{sid}/run-now(slug=${workspace.slug},sid=${s.id})}">
+            <button type="submit">Run now</button>
+          </form>
+          <form th:if="${s.state == 'PENDING'}" method="post" style="display:inline"
                 th:action="@{/w/{slug}/schedules/{sid}/cancel(slug=${workspace.slug},sid=${s.id})}">
             <button type="submit">Cancel</button>
           </form>
