@@ -75,6 +75,10 @@
           <label for="credential">Secret (write-only, never shown again)</label>
           <input id="credential" name="credential" type="password" required autocomplete="off">
         </div>
+        <p><small>Instance-based platforms (mastodon): paste <code>&lt;instance-host&gt; &lt;access-token&gt;</code>,
+          e.g. <code>mastodon.social moken…</code> — verified against that instance's read-only
+          <code>verify_credentials</code> endpoint. Instance hosts are validated with the same SSRF rules as
+          outbound webhooks (arc42 §8).</small></p>
         <button class="primary" type="submit">Connect &amp; verify</button>
       </form>
     </section>
@@ -149,6 +153,7 @@
             <option value="group">group</option>
             <option value="page">page</option>
             <option value="profile">profile</option>
+            <option value="account">account</option>
           </select>
         </div>
         <div class="field">
