@@ -27,6 +27,7 @@ import com.patbaumgartner.socialcrossposter.content.RevisionOverride;
 import com.patbaumgartner.socialcrossposter.media.MediaAsset;
 import com.patbaumgartner.socialcrossposter.media.MediaService;
 import com.patbaumgartner.socialcrossposter.publish.Delivery;
+import com.patbaumgartner.socialcrossposter.ai.AiSuggestionRepository;
 import com.patbaumgartner.socialcrossposter.publish.Publication;
 import com.patbaumgartner.socialcrossposter.publish.PublicationService;
 import com.patbaumgartner.socialcrossposter.scheduling.ScheduleService;
@@ -57,9 +58,11 @@ public class ComposeController {
 
 	private final MediaService media;
 
+	private final AiSuggestionRepository aiSuggestions;
+
 	public ComposeController(WorkspaceService workspaces, PostService posts, PreviewService previews,
 			ConnectionService connections, PublicationService publications, ScheduleService schedules,
-			MediaService media) {
+			MediaService media, AiSuggestionRepository aiSuggestions) {
 		this.workspaces = workspaces;
 		this.posts = posts;
 		this.previews = previews;
@@ -67,6 +70,7 @@ public class ComposeController {
 		this.publications = publications;
 		this.schedules = schedules;
 		this.media = media;
+		this.aiSuggestions = aiSuggestions;
 	}
 
 	/** New-post form (UC-04 step 1/3/5): title, default text, destination selection. */
@@ -114,13 +118,28 @@ public class ComposeController {
 	 * previews.
 	 */
 	@GetMapping("/w/{slug}/posts/{id}")
-	public String post(@PathVariable String slug, @PathVariable Long id, Model model) {
+	public String post(@PathVariable String slug, @PathVariable Long id,
+			@RequestParam(required = false) Long aiAccepted, Model model) {
 		return this.workspaces.findBySlug(slug).map((workspace) -> {
 			try {
 				Post post = this.posts.requirePost(workspace.id(), id);
 				PostRevision revision = this.posts.currentRevision(workspace.id(), id);
 				List<RevisionDestination> selected = this.posts.destinationsOf(revision.id());
 				List<RevisionOverride> overrides = this.posts.overridesOf(revision.id());
+				// UC-16 step 6: after accepting an AI suggestion, the destination
+				// previews
+				// below are re-run for the new current revision; show an explicit notice
+				// only when the accepted suggestion really produced this revision.
+				if (aiAccepted != null) {
+					this.aiSuggestions.findByIdAndWorkspaceId(aiAccepted, workspace.id())
+						.filter((s) -> "ACCEPTED".equals(s.status()) && s.newRevisionId() != null
+								&& s.newRevisionId().equals(revision.id()))
+						.ifPresent((s) -> model.addAttribute("aiNotice",
+								"AI suggestion #" + s.id() + " was accepted — destination previews re-run for "
+										+ "revision #" + revision.revisionNo() + " (the new current revision). "
+										+ "Publishing or scheduling still requires separate human confirmation "
+										+ "(UC-05/UC-10)."));
+				}
 				model.addAttribute("workspace", workspace);
 				model.addAttribute("post", post);
 				model.addAttribute("revision", revision);
