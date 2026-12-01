@@ -37,6 +37,7 @@ import com.patbaumgartner.socialcrossposter.content.PostRepository;
 import com.patbaumgartner.socialcrossposter.content.PostRevisionRepository;
 import com.patbaumgartner.socialcrossposter.content.RevisionDestinationRepository;
 import com.patbaumgartner.socialcrossposter.content.RevisionOverrideRepository;
+import com.patbaumgartner.socialcrossposter.platform.MastodonPublisher;
 import com.patbaumgartner.socialcrossposter.platform.PublishContext;
 import com.patbaumgartner.socialcrossposter.platform.PublishResult;
 import com.patbaumgartner.socialcrossposter.platform.TelegramPublisher;
@@ -157,6 +158,9 @@ class PublishFlowTest {
 	@MockitoBean
 	TelegramPublisher telegramPublisher;
 
+	@MockitoBean
+	MastodonPublisher mastodonPublisher;
+
 	@BeforeEach
 	@AfterEach
 	void resetState() {
@@ -194,6 +198,64 @@ class PublishFlowTest {
 		given(this.telegramPublisher.platform()).willReturn("telegram");
 		given(this.telegramPublisher.publish(any(PublishContext.class)))
 			.willReturn(PublishResult.success("telegram:message:99"));
+		// UC-05 Mastodon slice: publisher mocked; real HTTP behavior is covered by
+		// MastodonPublisherTest.
+		given(this.mastodonPublisher.platform()).willReturn("mastodon");
+		given(this.mastodonPublisher.publish(any(PublishContext.class)))
+			.willReturn(PublishResult.success("mastodon:status:123"));
+	}
+
+	@Test
+	void publishToMastodonDestinationRendersNativeMentionAndPublishes() throws Exception {
+		MockHttpSession session = login();
+		Long accountId = seedMastodonDestination("private");
+		Long workspaceId = workspaceId("private");
+		String token = MentionToken.format(UUID.randomUUID());
+		OffsetDateTime now = OffsetDateTime.now();
+		Contact contact = this.contacts
+			.save(new Contact(null, workspaceId, token, "Alice Example", null, "secret note xyzzy", false, now, now));
+		this.handles.save(new ContactHandle(null, workspaceId, contact.id(), "mastodon", "alice@mastodon.social", "",
+				"handle", "alice@mastodon.social", false, now, now));
+		Long postId = createPost(session, "private", "Hi Alice", "thanks " + token, accountId);
+
+		this.mockMvc
+			.perform(post("/w/private/posts/" + postId + "/publish").with(csrf())
+				.session(session)
+				.param("submissionKey", "key-masto-1"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(flash().attribute("notice", containsString("PUBLISHED")));
+
+		List<Publication> pubs = publicationsOf(workspaceId);
+		assertThat(pubs).hasSize(1);
+		assertThat(pubs.get(0).state()).isEqualTo("PUBLISHED");
+		List<Delivery> ds = this.deliveries.findAllByWorkspaceIdAndPublicationIdOrderByIdAsc(workspaceId,
+				pubs.get(0).id());
+		assertThat(ds).hasSize(1);
+		assertThat(ds.get(0).state()).isEqualTo("SUCCESS");
+		assertThat(ds.get(0).externalRef()).isEqualTo("mastodon:status:123");
+		// the mention token rendered as a native @user@instance mention for mastodon
+		assertThat(ds.get(0).payloadText()).isEqualTo("thanks @alice@mastodon.social");
+
+		ArgumentCaptor<PublishContext> captor = ArgumentCaptor.forClass(PublishContext.class);
+		verify(this.mastodonPublisher).publish(captor.capture());
+		assertThat(captor.getValue().credential()).isEqualTo("mastodon.social tok");
+		assertThat(captor.getValue().targetId()).isEqualTo("alice@mastodon.social");
+		assertThat(captor.getValue().text()).isEqualTo("thanks @alice@mastodon.social");
+		assertThat(captor.getValue().idempotencyKey()).isEqualTo(pubs.get(0).id() + ":" + ds.get(0).id());
+	}
+
+	private Long seedMastodonDestination(String slug) {
+		Long workspaceId = workspaceId(slug);
+		OffsetDateTime now = OffsetDateTime.now();
+		var sealed = this.secrets.seal(SecretCipher.associatedData(slug, "mastodon", "alice@mastodon.social"),
+				"mastodon.social tok");
+		Connection connection = this.connections
+			.save(new Connection(null, workspaceId, "mastodon", "pasted", "alice@mastodon.social", "Fediverse",
+					sealed.ciphertext(), sealed.nonce(), sealed.keyId(), "OK", now, true, now, now));
+		return this.accounts
+			.save(new AccountDestination(null, workspaceId, connection.id(), "mastodon", "account",
+					"alice@mastodon.social", "mastodon.social", "Alice on mastodon", true, false, now, now))
+			.id();
 	}
 
 	@Test
