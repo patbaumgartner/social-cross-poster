@@ -6,7 +6,9 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -16,9 +18,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.patbaumgartner.socialcrossposter.accounts.AccountDestination;
+import com.patbaumgartner.socialcrossposter.accounts.AccountRepository;
+import com.patbaumgartner.socialcrossposter.accounts.Connection;
+import com.patbaumgartner.socialcrossposter.accounts.ConnectionRepository;
 import com.patbaumgartner.socialcrossposter.content.Post;
 import com.patbaumgartner.socialcrossposter.content.PostRevision;
 import com.patbaumgartner.socialcrossposter.content.PostService;
+import com.patbaumgartner.socialcrossposter.content.RevisionDestination;
 import com.patbaumgartner.socialcrossposter.notify.NotificationService;
 import com.patbaumgartner.socialcrossposter.publish.Delivery;
 import com.patbaumgartner.socialcrossposter.publish.DeliveryJobService;
@@ -89,14 +96,21 @@ public class ScheduleService {
 
 	private final NotificationService notifications;
 
+	private final AccountRepository accounts;
+
+	private final ConnectionRepository connections;
+
 	public ScheduleService(PublicationScheduleRepository schedules, PostService posts, WorkspaceRepository workspaces,
-			PublicationService publications, DeliveryJobService jobs, NotificationService notifications) {
+			PublicationService publications, DeliveryJobService jobs, NotificationService notifications,
+			AccountRepository accounts, ConnectionRepository connections) {
 		this.schedules = schedules;
 		this.posts = posts;
 		this.workspaces = workspaces;
 		this.publications = publications;
 		this.jobs = jobs;
 		this.notifications = notifications;
+		this.accounts = accounts;
+		this.connections = connections;
 	}
 
 	/**
@@ -259,6 +273,39 @@ public class ScheduleService {
 		processDue(schedule, now, true);
 	}
 
+	/**
+	 * UC-10 step 5 capability revalidation: rights/capabilities of every approved
+	 * destination of the frozen revision — destination present, enabled, not archived,
+	 * and its connection present, enabled and healthy. Returns sanitized blocker strings
+	 * (never credentials); empty means all capabilities intact.
+	 */
+	private List<String> capabilityBlockersOf(Long workspaceId, Long revisionId) {
+		List<String> blockers = new ArrayList<>();
+		for (RevisionDestination rd : this.posts.destinationsOf(revisionId)) {
+			Optional<AccountDestination> account = this.accounts.findByIdAndWorkspaceId(rd.accountId(), workspaceId);
+			if (account.isEmpty()) {
+				blockers.add("An approved destination no longer exists in this workspace.");
+				continue;
+			}
+			if (!account.get().enabled() || account.get().archived()) {
+				blockers.add("Approved destination '" + account.get().label() + "' is disabled or archived.");
+				continue;
+			}
+			Optional<Connection> connection = this.connections.findByIdAndWorkspaceId(account.get().connectionId(),
+					workspaceId);
+			if (connection.isEmpty() || !connection.get().enabled() || !"OK".equals(connection.get().healthState())) {
+				blockers.add("The connection behind approved destination '" + account.get().label()
+						+ "' is disabled or not healthy.");
+			}
+		}
+		return blockers;
+	}
+
+	private void markNeedsReview(PublicationSchedule current, OffsetDateTime now) {
+		this.schedules.transition(current.id(), current.workspaceId(), S_PENDING, S_NEEDS_REVIEW, now);
+		this.notifications.notifyScheduleNeedsReview(current.workspaceId(), current);
+	}
+
 	private void processDue(PublicationSchedule schedule, OffsetDateTime now, boolean enforceCutoff) {
 		PublicationSchedule current = this.schedules.findById(schedule.id()).orElseThrow();
 		if (!S_PENDING.equals(current.state())) {
@@ -278,8 +325,15 @@ public class ScheduleService {
 		}
 		String payloadHash = this.publications.payloadHashFor(current.workspaceId(), current.revisionId());
 		if (!payloadHash.equals(current.payloadHash())) {
-			this.schedules.transition(current.id(), current.workspaceId(), S_PENDING, S_NEEDS_REVIEW, now);
-			this.notifications.notifyScheduleNeedsReview(current.workspaceId(), current);
+			markNeedsReview(current, now);
+			return;
+		}
+		// UC-10 step 5 capability revalidation: every approved destination must still be
+		// usable — destination enabled and not archived, its connection enabled and
+		// healthy. If rights/capabilities changed since approval, the dispatch outcome
+		// would differ from the approved one → NEEDS_REVIEW, never a silent dispatch.
+		if (!capabilityBlockersOf(current.workspaceId(), current.revisionId()).isEmpty()) {
+			markNeedsReview(current, now);
 			return;
 		}
 		Publication publication = this.publications.create(current.workspaceId(), workspace.slug(), current.postId(),
