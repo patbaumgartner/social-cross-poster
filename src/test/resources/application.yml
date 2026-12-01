@@ -62,3 +62,7 @@ app:
     connect-timeout-ms: 2000
     read-timeout-ms: 2000
     allowed-internal-hosts: ["127.0.0.1"]
+  platforms:
+    # UC-02 second slice: tests run a local HttpServer as a Mastodon instance.
+    allowed-internal-hosts: ["127.0.0.1"]
+    probe-timeout-ms: 2000

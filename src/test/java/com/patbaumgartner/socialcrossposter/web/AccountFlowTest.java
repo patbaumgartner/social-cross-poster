@@ -18,6 +18,7 @@ import com.patbaumgartner.socialcrossposter.accounts.AccountDestination;
 import com.patbaumgartner.socialcrossposter.accounts.AccountRepository;
 import com.patbaumgartner.socialcrossposter.accounts.Connection;
 import com.patbaumgartner.socialcrossposter.accounts.ConnectionRepository;
+import com.patbaumgartner.socialcrossposter.platform.MastodonProbe;
 import com.patbaumgartner.socialcrossposter.platform.ProbeException;
 import com.patbaumgartner.socialcrossposter.platform.ProbeResult;
 import com.patbaumgartner.socialcrossposter.platform.TelegramBotProbe;
@@ -61,6 +62,9 @@ class AccountFlowTest {
 	@MockitoBean
 	TelegramBotProbe telegramProbe;
 
+	@MockitoBean
+	MastodonProbe mastodonProbe;
+
 	@BeforeEach
 	void resetState() {
 		// The H2 in-memory database is shared across tests in this context;
@@ -79,6 +83,81 @@ class AccountFlowTest {
 			.willReturn(new ProbeResult("@otherbot", "@otherbot (id 43)"));
 		given(this.telegramProbe.probe("pasted", "bad-token"))
 			.willThrow(new ProbeException("Telegram rejected the bot token (HTTP 401)."));
+		// UC-02 second slice: the Mastodon probe is mocked here (real HTTP behavior,
+		// SSRF host rules and token handling are covered by MastodonProbeTest).
+		given(this.mastodonProbe.platform()).willReturn("mastodon");
+		given(this.mastodonProbe.supportedModes()).willReturn(Set.of("pasted"));
+		given(this.mastodonProbe.probe("pasted", "mastodon.social good-token"))
+			.willReturn(new ProbeResult("alice@mastodon.social", "alice@mastodon.social (id 7)"));
+		given(this.mastodonProbe.probe("pasted", "mastodon.social bad-token"))
+			.willThrow(new ProbeException("Mastodon instance rejected the access token (HTTP 401)."));
+	}
+
+	@Test
+	void mastodonConnectStoresSecretAndAddsAccountDestination() throws Exception {
+		MockHttpSession session = login();
+		this.mockMvc
+			.perform(post("/w/private/accounts/connections").with(csrf())
+				.session(session)
+				.param("platform", "mastodon")
+				.param("mode", "pasted")
+				.param("label", "Fediverse account")
+				.param("credential", "mastodon.social good-token"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(flash().attribute("notice", containsString("alice@mastodon.social")));
+
+		Long workspaceId = workspaceId("private");
+		Connection saved = this.connections
+			.findByWorkspaceIdAndPlatformAndProviderPrincipal(workspaceId, "mastodon", "alice@mastodon.social")
+			.orElseThrow();
+		assertThat(saved.enabled()).isTrue();
+		assertThat(saved.healthState()).isEqualTo("OK");
+		assertThat(saved.secretCipher()).doesNotContain("good-token");
+
+		// the accounts page offers mastodon and never shows the token
+		this.mockMvc.perform(get("/w/private/accounts").session(session))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("alice@mastodon.social")))
+			.andExpect(content().string(containsString("value=\"mastodon\"")))
+			.andExpect(content().string(not(containsString("good-token"))));
+
+		// an account destination (kind "account") can be added under the connection
+		this.mockMvc
+			.perform(post("/w/private/accounts/destinations").with(csrf())
+				.session(session)
+				.param("connectionId", saved.id().toString())
+				.param("kind", "account")
+				.param("providerAccountId", "alice@mastodon.social")
+				.param("host", "mastodon.social")
+				.param("label", "Alice on mastodon.social"))
+			.andExpect(status().is3xxRedirection());
+		this.mockMvc.perform(get("/w/private/accounts").session(session))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("Alice on mastodon.social")));
+	}
+
+	@Test
+	void mastodonFailedProbePersistsDisabledUnverifiedRowWithSanitizedError() throws Exception {
+		MockHttpSession session = login();
+		this.mockMvc
+			.perform(post("/w/private/accounts/connections").with(csrf())
+				.session(session)
+				.param("platform", "mastodon")
+				.param("mode", "pasted")
+				.param("credential", "mastodon.social bad-token"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(flash().attribute("error", containsString("HTTP 401")))
+			.andExpect(flash().attribute("error", not(containsString("bad-token"))));
+
+		Long workspaceId = workspaceId("private");
+		var failed = this.connections.findAllByWorkspaceIdOrderByPlatformAscProviderPrincipalAsc(workspaceId)
+			.stream()
+			.filter((c) -> c.platform().equals("mastodon"))
+			.toList();
+		assertThat(failed).hasSize(1);
+		assertThat(failed.get(0).enabled()).isFalse();
+		assertThat(failed.get(0).healthState()).isEqualTo("ERROR");
+		assertThat(failed.get(0).providerPrincipal()).startsWith("unverified-");
 	}
 
 	@Test
