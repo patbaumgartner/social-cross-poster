@@ -230,6 +230,77 @@ class ScheduleFlowTest {
 		this.mockMvc.perform(post("/w/private/schedules/1/run-now").with(csrf()))
 			.andExpect(status().is3xxRedirection())
 			.andExpect(redirectedUrl("/login"));
+		this.mockMvc
+			.perform(post("/w/private/schedules/1/edit").with(csrf())
+				.param("localDateTime", "2030-01-15T18:30")
+				.param("timezone", "Europe/Zurich"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/login"));
+	}
+
+	@Test
+	void editScheduleViaWebMovesTimeAndStaysPending() throws Exception {
+		MockHttpSession session = login();
+		Long workspaceId = workspaceId("private");
+		Long accountId = seedDestination("private", "News channel");
+		Long postId = createPost(session, "private", "Launch", "hello edit", accountId);
+		Long scheduleId = scheduleViaWeb(session, postId);
+
+		String newTime = LocalDateTime.now(ZoneId.of("Europe/Zurich"))
+			.plusDays(5)
+			.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm"));
+		this.mockMvc
+			.perform(post("/w/private/schedules/" + scheduleId + "/edit").with(csrf())
+				.session(session)
+				.param("localDateTime", newTime)
+				.param("timezone", "Europe/Zurich"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/w/private/posts/" + postId))
+			.andExpect(flash().attribute("notice", containsString("moved to")));
+
+		PublicationSchedule after = this.scheduleRepo.findById(scheduleId).orElseThrow();
+		assertThat(after.state()).isEqualTo(ScheduleService.S_PENDING);
+		assertThat(after.localDateTime()).isEqualTo(LocalDateTime.parse(newTime));
+		// no publication was created — editing the time is not a dispatch
+		assertThat(publicationsOf(workspaceId)).isEmpty();
+
+		// a canceled schedule can no longer be edited (only PENDING)
+		this.mockMvc.perform(post("/w/private/schedules/" + scheduleId + "/cancel").with(csrf()).session(session))
+			.andExpect(status().is3xxRedirection());
+		this.mockMvc
+			.perform(post("/w/private/schedules/" + scheduleId + "/edit").with(csrf())
+				.session(session)
+				.param("localDateTime", newTime)
+				.param("timezone", "Europe/Zurich"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(flash().attribute("error", containsString("only PENDING")));
+	}
+
+	@Test
+	void editRejectsPastTimeAndUnknownScheduleId() throws Exception {
+		MockHttpSession session = login();
+		Long workspaceId = workspaceId("private");
+		Long accountId = seedDestination("private", "News channel");
+		Long postId = createPost(session, "private", "Launch", "hello edit", accountId);
+		Long scheduleId = scheduleViaWeb(session, postId);
+
+		this.mockMvc
+			.perform(post("/w/private/schedules/" + scheduleId + "/edit").with(csrf())
+				.session(session)
+				.param("localDateTime", "2020-01-01T10:00")
+				.param("timezone", "Europe/Zurich"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(flash().attribute("error", containsString("must be in the future")));
+
+		this.mockMvc
+			.perform(post("/w/private/schedules/999999/edit").with(csrf())
+				.session(session)
+				.param("localDateTime", "2030-01-15T18:30")
+				.param("timezone", "Europe/Zurich"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/w/private/posts"))
+			.andExpect(flash().attribute("error", containsString("Unknown schedule")));
+		assertThat(publicationsOf(workspaceId)).isEmpty();
 	}
 
 	@Test
