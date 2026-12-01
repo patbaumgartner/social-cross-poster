@@ -64,6 +64,7 @@ import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.times;
@@ -603,6 +604,41 @@ class ScheduleFlowTest {
 		this.schedules.runDueSchedules(now);
 		assertThat(publicationsOf(workspaceId)).hasSize(1);
 		verify(this.telegramPublisher, times(1)).publish(any(PublishContext.class));
+	}
+
+	@Test
+	void schedulesViewRequiresLogin() throws Exception {
+		this.mockMvc.perform(get("/w/private/schedules"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/login"));
+	}
+
+	@Test
+	void schedulesViewListsSchedulesWithPublicationDelayAndOutcomes() throws Exception {
+		MockHttpSession session = login();
+		Long workspaceId = workspaceId("private");
+		Long accountId = seedDestination("private", "News channel");
+		PostSeed seed = seedPost(workspaceId, accountId, "Launch", "hello view");
+		String hash = this.publicationService.payloadHashFor(workspaceId, seed.revisionId());
+		OffsetDateTime now = OffsetDateTime.now();
+		insertSchedule(workspaceId, seed.postId(), seed.revisionId(), "sched-view", hash,
+				LocalDateTime.now().minusMinutes(1), "UTC", now.minusMinutes(1), ScheduleService.S_PENDING);
+		// dispatch within the cutoff (UC-10 step 4)
+		this.schedules.runDueSchedules(now);
+
+		this.mockMvc.perform(get("/w/private/schedules").session(session))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("Launch")))
+			.andExpect(content().string(containsString("CREATED")))
+			.andExpect(content().string(containsString("/w/private/history/")))
+			.andExpect(content().string(containsString("delay")))
+			.andExpect(content().string(containsString("SUCCESS")));
+
+		// workspace isolation: the other workspace's schedules view stays empty (ADR-013)
+		this.mockMvc.perform(get("/w/socrates-ch/schedules").session(session))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("No schedules yet")))
+			.andExpect(content().string(not(containsString("Launch"))));
 	}
 
 	@Test
