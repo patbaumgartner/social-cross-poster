@@ -18,6 +18,7 @@ import com.patbaumgartner.socialcrossposter.accounts.AccountDestination;
 import com.patbaumgartner.socialcrossposter.accounts.AccountRepository;
 import com.patbaumgartner.socialcrossposter.accounts.Connection;
 import com.patbaumgartner.socialcrossposter.accounts.ConnectionRepository;
+import com.patbaumgartner.socialcrossposter.platform.BlueskyProbe;
 import com.patbaumgartner.socialcrossposter.platform.MastodonProbe;
 import com.patbaumgartner.socialcrossposter.platform.ProbeException;
 import com.patbaumgartner.socialcrossposter.platform.ProbeResult;
@@ -65,6 +66,9 @@ class AccountFlowTest {
 	@MockitoBean
 	MastodonProbe mastodonProbe;
 
+	@MockitoBean
+	BlueskyProbe blueskyProbe;
+
 	@BeforeEach
 	void resetState() {
 		// The H2 in-memory database is shared across tests in this context;
@@ -93,6 +97,46 @@ class AccountFlowTest {
 			.willReturn(new ProbeResult("alice@mastodon.social", "alice@mastodon.social (id 7)"));
 		given(this.mastodonProbe.probe("pasted", "mastodon.social bad-token"))
 			.willThrow(new ProbeException("Mastodon instance rejected the access token (HTTP 401)."));
+		// UC-02 fourth slice: the Bluesky probe is mocked here (real AT Protocol chain,
+		// SSRF host rules and password handling are covered by BlueskyProbeTest).
+		given(this.blueskyProbe.platform()).willReturn("bluesky");
+		given(this.blueskyProbe.supportedModes()).willReturn(Set.of("pasted"));
+		given(this.blueskyProbe.probe("pasted", "alice.bsky.social good-app-password"))
+			.willReturn(new ProbeResult("did:plc:alice", "alice.bsky.social (did:plc:alice)"));
+		given(this.blueskyProbe.probe("pasted", "alice.bsky.social bad-app-password"))
+			.willThrow(new ProbeException("Bluesky profile verification was rejected (HTTP 401)."));
+	}
+
+	@Test
+	void blueskyConnectStoresSecretWithDidPrincipal() throws Exception {
+		MockHttpSession session = login();
+		this.mockMvc
+			.perform(post("/w/private/accounts/connections").with(csrf())
+				.session(session)
+				.param("platform", "bluesky")
+				.param("mode", "pasted")
+				.param("label", "Fediverse alt")
+				.param("credential", "alice.bsky.social good-app-password"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(flash().attribute("notice", containsString("did:plc:alice")));
+
+		var saved = this.connections.findByWorkspaceIdAndPlatformAndProviderPrincipal(workspaceId("private"), "bluesky",
+				"did:plc:alice");
+		assertThat(saved).isPresent();
+		assertThat(saved.get().mode()).isEqualTo("pasted");
+		assertThat(saved.get().enabled()).isTrue();
+
+		// a rejected app password persists a disabled unverified row, no secret rendered
+		this.mockMvc
+			.perform(post("/w/private/accounts/connections").with(csrf())
+				.session(session)
+				.param("platform", "bluesky")
+				.param("mode", "pasted")
+				.param("credential", "alice.bsky.social bad-app-password"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(flash().attribute("error", containsString("HTTP 401")));
+		this.mockMvc.perform(get("/w/private/accounts").session(session))
+			.andExpect(content().string(not(containsString("good-app-password"))));
 	}
 
 	@Test
