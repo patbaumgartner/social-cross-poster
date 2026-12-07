@@ -2,6 +2,7 @@ package com.patbaumgartner.socialcrossposter.web;
 
 import java.util.Comparator;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -13,10 +14,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.patbaumgartner.socialcrossposter.accounts.AccountDestination;
 import com.patbaumgartner.socialcrossposter.accounts.ConnectionService;
+import com.patbaumgartner.socialcrossposter.accounts.OauthService;
 import com.patbaumgartner.socialcrossposter.platform.ExperimentalPlatforms;
 import com.patbaumgartner.socialcrossposter.platform.PlatformRegistry;
 import com.patbaumgartner.socialcrossposter.platform.ProbeException;
 import com.patbaumgartner.socialcrossposter.workspace.Workspace;
+import com.patbaumgartner.socialcrossposter.workspace.WorkspaceException;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 
 /**
@@ -38,12 +41,15 @@ public class AccountController {
 
 	private final ExperimentalPlatforms experimentals;
 
+	private final OauthService oauth;
+
 	public AccountController(WorkspaceService workspaces, ConnectionService connections, PlatformRegistry platforms,
-			ExperimentalPlatforms experimentals) {
+			ExperimentalPlatforms experimentals, OauthService oauth) {
 		this.workspaces = workspaces;
 		this.connections = connections;
 		this.platforms = platforms;
 		this.experimentals = experimentals;
+		this.oauth = oauth;
 	}
 
 	@GetMapping("/w/{slug}/accounts")
@@ -62,6 +68,15 @@ public class AccountController {
 				.sorted(Comparator.comparing(Map.Entry::getKey))
 				.map((e) -> Map.entry(e.getKey(), e.getValue().supportedModes().stream().sorted().toList()))
 				.toList());
+			// UC-02 third slice: only platforms with a wired OAuth flow get the OAuth
+			// start form (ADR-006)
+			model.addAttribute("oauthPlatforms",
+					this.platforms.all()
+						.entrySet()
+						.stream()
+						.filter((e) -> e.getValue().oauthSupported())
+						.map(Map.Entry::getKey)
+						.collect(Collectors.toSet()));
 			model.addAttribute("experimentalEnabled", this.experimentals.enabled());
 			model.addAttribute("experimentalLabel", ExperimentalPlatforms.LABEL);
 			model.addAttribute("experimentalPlatforms", ExperimentalPlatforms.experimentalKeys());
@@ -98,6 +113,52 @@ public class AccountController {
 			}
 			return "redirect:/w/" + slug + "/accounts";
 		});
+	}
+
+	/**
+	 * Starts an OAuth authorization-code flow (UC-02 third slice): registers a client app
+	 * on the chosen instance, persists a single-use workspace-bound grant and redirects
+	 * the browser to the provider authorize URL. The workspace is taken from the route,
+	 * never from the callback (tab-switch safe).
+	 */
+	@PostMapping("/w/{slug}/accounts/oauth/start")
+	public String oauthStart(@PathVariable String slug, @RequestParam String platform, @RequestParam String host,
+			RedirectAttributes redirect) {
+		return withWorkspace(slug, (workspace) -> {
+			try {
+				OauthService.StartResult result = this.oauth.start(workspace.id(), workspace.slug(), platform, host);
+				return "redirect:" + result.authorizeUrl();
+			}
+			catch (ProbeException | WorkspaceException ex) {
+				redirect.addFlashAttribute("error", ex.getMessage());
+				return "redirect:/w/" + slug + "/accounts";
+			}
+		});
+	}
+
+	/**
+	 * OAuth provider callback (UC-02 third slice). The workspace is resolved from the
+	 * grant row (state hash), never from a URL parameter; unknown/expired/replayed states
+	 * fail closed with a sanitized error. Requires the owner login like every other route
+	 * (ADR-005).
+	 */
+	@GetMapping("/oauth/callback")
+	public String oauthCallback(@RequestParam String state, @RequestParam(required = false) String code,
+			@RequestParam(required = false) String error, RedirectAttributes redirect) {
+		try {
+			OauthService.CompleteResult result = this.oauth.complete(state, code, error);
+			if (result.error() != null) {
+				redirect.addFlashAttribute("error", result.error());
+			}
+			else {
+				redirect.addFlashAttribute("notice", result.notice());
+			}
+			return "redirect:/w/" + result.workspaceSlug() + "/accounts";
+		}
+		catch (ProbeException | WorkspaceException ex) {
+			redirect.addFlashAttribute("error", ex.getMessage());
+			return "redirect:/";
+		}
 	}
 
 	@PostMapping("/w/{slug}/accounts/connections/{id}/rotate")

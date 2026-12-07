@@ -34,6 +34,15 @@ final class MastodonCredentials {
 
 	}
 
+	/** A validated instance host (UC-02 OAuth slice): bare host[:port], SSRF-checked. */
+	record ValidatedHost(String hostPart, String hostLower, boolean allowListed) {
+
+		String baseUrl() {
+			return (this.allowListed ? "http" : "https") + "://" + this.hostPart;
+		}
+
+	}
+
 	static Parsed parse(String credential, List<String> allowedInternalHosts) {
 		if (credential == null || credential.isBlank()) {
 			throw new ProbeException("Mastodon credentials are pasted as '<instance-host> <access-token>'.");
@@ -43,12 +52,24 @@ final class MastodonCredentials {
 			throw new ProbeException(
 					"Mastodon credentials must be '<instance-host> <access-token>' (exactly two parts, space-separated).");
 		}
-		String hostPart = normalizeHostPart(parts[0]);
+		ValidatedHost host = validateHost(parts[0], allowedInternalHosts);
+		return new Parsed(host.hostPart(), host.hostLower(), parts[1], host.allowListed());
+	}
+
+	/**
+	 * Validates a bare instance {@code host[:port]} with the shared SSRF host rules
+	 * (fresh DNS resolution, arc42 section 8) — used by the OAuth flow on every call.
+	 */
+	static ValidatedHost validateHost(String raw, List<String> allowedInternalHosts) {
+		if (raw == null || raw.isBlank()) {
+			throw new ProbeException("Instance host must be a bare host[:port].");
+		}
+		String hostPart = normalizeHostPart(raw);
 		String hostLower = hostOf(hostPart);
 		boolean allowListed = SsrfHostRules.isAllowListed(allowedInternalHosts == null ? List.of()
 				: allowedInternalHosts.stream().map((h) -> h.toLowerCase(Locale.ROOT)).toList(), hostLower);
 		assertHostAllowed(hostLower, allowListed);
-		return new Parsed(hostPart, hostLower, parts[1], allowListed);
+		return new ValidatedHost(hostPart, hostLower, allowListed);
 	}
 
 	private static String normalizeHostPart(String raw) {

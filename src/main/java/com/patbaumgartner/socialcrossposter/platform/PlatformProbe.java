@@ -18,6 +18,16 @@ public interface PlatformProbe {
 	Set<String> supportedModes();
 
 	/**
+	 * Whether this platform also offers a server-side OAuth authorization-code flow
+	 * (UC-02 third slice). The default is {@code false}; the accounts page only shows the
+	 * OAuth start form for platforms that return {@code true} and have a wired
+	 * {@link OAuthFlow}.
+	 */
+	default boolean oauthSupported() {
+		return false;
+	}
+
+	/**
 	 * Validates {@code credential} (a raw token or an OAuth access token) with a
 	 * read-only provider call and returns the verified principal.
 	 * @throws ProbeException with a sanitized, credential-free message when the provider

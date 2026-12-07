@@ -81,6 +81,20 @@
           outbound webhooks (arc42 §8).</small></p>
         <button class="primary" type="submit">Connect &amp; verify</button>
       </form>
+
+      <div th:if="${!oauthPlatforms.isEmpty()}">
+        <h3>Connect with OAuth</h3>
+        <div th:each="op : ${oauthPlatforms}">
+        <form method="post" style="display:inline"
+              th:action="@{/w/{slug}/accounts/oauth/start(slug=${workspace.slug})}">
+          <input type="hidden" name="platform" th:value="${op}">
+          <input name="host" type="text" placeholder="instance-host, e.g. mastodon.social" required>
+          <button type="submit" th:text="|Connect ${op} via OAuth|">Connect via OAuth</button>
+        </form>
+        </div>
+        <p><small>OAuth binds to this workspace and browser session; you are redirected to the instance to
+          approve, then back here. The instance host is validated with the same SSRF rules (arc42 §8).</small></p>
+      </div>
     </section>
 
     <section class="card" th:if="${experimentalEnabled}">
