@@ -49,12 +49,19 @@ public class MastodonProbe implements PlatformProbe {
 
 	@Override
 	public Set<String> supportedModes() {
-		return Set.of("pasted");
+		return Set.of("pasted", "oauth");
+	}
+
+	@Override
+	public boolean oauthSupported() {
+		return true;
 	}
 
 	@Override
 	public ProbeResult probe(String mode, String credential) {
-		if (!"pasted".equals(mode)) {
+		// pasted: the owner pastes '<instance-host> <access-token>'; oauth: the same
+		// pair after the authorization-code callback completed (UC-02 third slice)
+		if (!"pasted".equals(mode) && !"oauth".equals(mode)) {
 			throw new ProbeException("Mastodon credentials are pasted as '<instance-host> <access-token>'.");
 		}
 		// shared parser: format + SSRF host validation with fresh DNS resolution
