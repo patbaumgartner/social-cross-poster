@@ -90,6 +90,18 @@ class MastodonProbeTest {
 	}
 
 	@Test
+	void oauthModeVerifiesTheSameHostTokenPair() {
+		// UC-02 third slice: after the authorization-code callback the access token is
+		// probed with mode "oauth" and the same '<instance-host> <access-token>' shape
+		this.next.set(new Stub(200, "{\"id\": 7, \"username\": \"alice\", \"acct\": \"alice\"}"));
+
+		ProbeResult result = this.probe.probe("oauth", credential());
+
+		assertThat(result.principal()).isEqualTo("alice@127.0.0.1");
+		assertThat(this.captured.get(0).authorization()).isEqualTo("Bearer secret-token-123");
+	}
+
+	@Test
 	void remoteAcctIsKeptAsIs() {
 		this.next.set(new Stub(200, "{\"id\": 8, \"username\": \"bob\", \"acct\": \"bob@remote.example\"}"));
 
@@ -112,7 +124,7 @@ class MastodonProbeTest {
 	void malformedCredentialAndUnsupportedModeFailClosed() {
 		assertThatThrownBy(() -> this.probe.probe("pasted", "only-one-part")).isInstanceOf(ProbeException.class)
 			.hasMessageContaining("exactly two parts");
-		assertThatThrownBy(() -> this.probe.probe("oauth", credential())).isInstanceOf(ProbeException.class)
+		assertThatThrownBy(() -> this.probe.probe("sms", credential())).isInstanceOf(ProbeException.class)
 			.hasMessageContaining("pasted");
 		assertThat(this.captured).isEmpty();
 	}

@@ -86,7 +86,9 @@ class AccountFlowTest {
 		// UC-02 second slice: the Mastodon probe is mocked here (real HTTP behavior,
 		// SSRF host rules and token handling are covered by MastodonProbeTest).
 		given(this.mastodonProbe.platform()).willReturn("mastodon");
-		given(this.mastodonProbe.supportedModes()).willReturn(Set.of("pasted"));
+		// UC-02 third slice: Mastodon also offers the OAuth authorization-code flow
+		given(this.mastodonProbe.supportedModes()).willReturn(Set.of("pasted", "oauth"));
+		given(this.mastodonProbe.oauthSupported()).willReturn(true);
 		given(this.mastodonProbe.probe("pasted", "mastodon.social good-token"))
 			.willReturn(new ProbeResult("alice@mastodon.social", "alice@mastodon.social (id 7)"));
 		given(this.mastodonProbe.probe("pasted", "mastodon.social bad-token"))
