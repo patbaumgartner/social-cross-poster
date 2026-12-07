@@ -77,8 +77,10 @@
         </div>
         <p><small>Instance-based platforms (mastodon): paste <code>&lt;instance-host&gt; &lt;access-token&gt;</code>,
           e.g. <code>mastodon.social moken…</code> — verified against that instance's read-only
-          <code>verify_credentials</code> endpoint. Instance hosts are validated with the same SSRF rules as
-          outbound webhooks (arc42 §8).</small></p>
+          <code>verify_credentials</code> endpoint. Bluesky: paste <code>&lt;handle&gt; &lt;app-password&gt;</code>,
+          e.g. <code>alice.bsky.social xxxx-…</code> — verified read-only via the AT Protocol
+          (<code>/.well-known/atproto-did</code> → DID document → PDS <code>getProfile</code>).
+          Hosts are validated with the same SSRF rules as outbound webhooks (arc42 §8).</small></p>
         <button class="primary" type="submit">Connect &amp; verify</button>
       </form>
 
