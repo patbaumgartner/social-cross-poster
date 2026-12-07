@@ -41,7 +41,7 @@ class AiDispatchServiceTest {
 
 	private static final Long WS_ID = 1L;
 
-	private static final OffsetDateTime NOW = OffsetDateTime.parse("2026-11-30T10:00:00Z");
+	private static final OffsetDateTime NOW = OffsetDateTime.now();
 
 	private static final AiProperties PROPS = new AiProperties("https://ai.test", "", 30_000, 512, 7);
 

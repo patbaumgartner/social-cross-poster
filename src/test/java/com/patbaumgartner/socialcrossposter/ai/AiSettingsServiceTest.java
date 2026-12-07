@@ -35,7 +35,7 @@ class AiSettingsServiceTest {
 
 	private static final Long WS = 1L;
 
-	private static final OffsetDateTime NOW = OffsetDateTime.parse("2026-11-30T10:00:00Z");
+	private static final OffsetDateTime NOW = OffsetDateTime.now();
 
 	private WorkspaceRepository workspaces;
 
