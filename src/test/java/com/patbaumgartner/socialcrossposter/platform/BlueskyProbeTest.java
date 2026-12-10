@@ -90,7 +90,8 @@ class BlueskyProbeTest {
 		this.didDoc.set("{\"service\": [{\"id\": \"#atproto_pds\", \"type\": \"AtprotoPersonalDataServer\","
 				+ " \"serviceEndpoint\": \"http://127.0.0.1:" + this.port + "\"}]}");
 		this.profile.set(new Stub(200, "{\"did\": \"" + did + "\", \"handle\": \"alice.test\"}"));
-		this.probe = new BlueskyProbe(RestClient.builder(), new PlatformProperties(List.of("127.0.0.1"), 3000));
+		this.probe = new BlueskyProbe(
+				new BlueskyAtproto(RestClient.builder(), new PlatformProperties(List.of("127.0.0.1"), 3000)));
 	}
 
 	@AfterEach
