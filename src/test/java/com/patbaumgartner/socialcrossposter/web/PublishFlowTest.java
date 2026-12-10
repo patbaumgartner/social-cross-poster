@@ -39,6 +39,7 @@ import com.patbaumgartner.socialcrossposter.content.PostRepository;
 import com.patbaumgartner.socialcrossposter.content.PostRevisionRepository;
 import com.patbaumgartner.socialcrossposter.content.RevisionDestinationRepository;
 import com.patbaumgartner.socialcrossposter.content.RevisionOverrideRepository;
+import com.patbaumgartner.socialcrossposter.platform.BlueskyPublisher;
 import com.patbaumgartner.socialcrossposter.platform.MastodonPublisher;
 import com.patbaumgartner.socialcrossposter.platform.PublishContext;
 import com.patbaumgartner.socialcrossposter.platform.PublishResult;
@@ -168,6 +169,9 @@ class PublishFlowTest {
 	@MockitoBean
 	MastodonPublisher mastodonPublisher;
 
+	@MockitoBean
+	BlueskyPublisher blueskyPublisher;
+
 	@BeforeEach
 	@AfterEach
 	void resetState() {
@@ -212,6 +216,11 @@ class PublishFlowTest {
 		given(this.mastodonPublisher.supportsMediaUpload()).willReturn(true);
 		given(this.mastodonPublisher.publish(any(PublishContext.class)))
 			.willReturn(PublishResult.success("mastodon:status:123"));
+		// UC-05 Bluesky slice: publisher mocked; real HTTP behavior is covered by
+		// BlueskyPublisherTest. No direct media upload — text-only (fails closed).
+		given(this.blueskyPublisher.platform()).willReturn("bluesky");
+		given(this.blueskyPublisher.publish(any(PublishContext.class)))
+			.willReturn(PublishResult.success("at://did:plc:alice/app.bsky.feed.post/rkey-1"));
 	}
 
 	@Test
@@ -251,6 +260,46 @@ class PublishFlowTest {
 		assertThat(captor.getValue().targetId()).isEqualTo("alice@mastodon.social");
 		assertThat(captor.getValue().text()).isEqualTo("thanks @alice@mastodon.social");
 		assertThat(captor.getValue().idempotencyKey()).isEqualTo(pubs.get(0).id() + ":" + ds.get(0).id());
+	}
+
+	@Test
+	void publishToBlueskyDestinationRendersNativeMentionAndPublishes() throws Exception {
+		MockHttpSession session = login();
+		Long accountId = seedBlueskyDestination("private");
+		Long workspaceId = workspaceId("private");
+		String token = MentionToken.format(UUID.randomUUID());
+		OffsetDateTime now = OffsetDateTime.now();
+		Contact contact = this.contacts
+			.save(new Contact(null, workspaceId, token, "Alice Example", null, "secret note xyzzy", false, now, now));
+		this.handles.save(new ContactHandle(null, workspaceId, contact.id(), "bluesky", "alice.bsky.social", "",
+				"handle", "alice.bsky.social", false, now, now));
+		Long postId = createPost(session, "private", "Hi Alice", "thanks " + token, accountId);
+
+		this.mockMvc
+			.perform(post("/w/private/posts/" + postId + "/publish").with(csrf())
+				.session(session)
+				.param("submissionKey", "key-bsky-1"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(flash().attribute("notice", containsString("PUBLISHED")));
+
+		List<Publication> pubs = publicationsOf(workspaceId);
+		assertThat(pubs).hasSize(1);
+		assertThat(pubs.get(0).state()).isEqualTo("PUBLISHED");
+		List<Delivery> ds = this.deliveries.findAllByWorkspaceIdAndPublicationIdOrderByIdAsc(workspaceId,
+				pubs.get(0).id());
+		assertThat(ds).hasSize(1);
+		assertThat(ds.get(0).state()).isEqualTo("SUCCESS");
+		assertThat(ds.get(0).externalRef()).isEqualTo("at://did:plc:alice/app.bsky.feed.post/rkey-1");
+		// the mention token rendered as a native @handle mention for bluesky
+		assertThat(ds.get(0).payloadText()).isEqualTo("thanks @alice.bsky.social");
+
+		ArgumentCaptor<PublishContext> captor = ArgumentCaptor.forClass(PublishContext.class);
+		verify(this.blueskyPublisher).publish(captor.capture());
+		assertThat(captor.getValue().credential()).isEqualTo("alice.bsky.social app-password");
+		assertThat(captor.getValue().targetId()).isEqualTo("did:plc:alice");
+		assertThat(captor.getValue().text()).isEqualTo("thanks @alice.bsky.social");
+		assertThat(captor.getValue().idempotencyKey()).isEqualTo(pubs.get(0).id() + ":" + ds.get(0).id());
+		assertThat(captor.getValue().media()).isEmpty();
 	}
 
 	@Test
@@ -316,6 +365,20 @@ class PublishFlowTest {
 		return this.accounts
 			.save(new AccountDestination(null, workspaceId, connection.id(), "mastodon", "account",
 					"alice@mastodon.social", "mastodon.social", "Alice on mastodon", true, false, now, now))
+			.id();
+	}
+
+	private Long seedBlueskyDestination(String slug) {
+		Long workspaceId = workspaceId(slug);
+		OffsetDateTime now = OffsetDateTime.now();
+		var sealed = this.secrets.seal(SecretCipher.associatedData(slug, "bluesky", "did:plc:alice"),
+				"alice.bsky.social app-password");
+		Connection connection = this.connections
+			.save(new Connection(null, workspaceId, "bluesky", "pasted", "did:plc:alice", "Bluesky",
+					sealed.ciphertext(), sealed.nonce(), sealed.keyId(), "OK", now, true, now, now));
+		return this.accounts
+			.save(new AccountDestination(null, workspaceId, connection.id(), "bluesky", "account", "did:plc:alice",
+					"bsky.social", "Alice on bluesky", true, false, now, now))
 			.id();
 	}
 

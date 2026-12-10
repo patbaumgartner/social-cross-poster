@@ -228,15 +228,16 @@ class ContactFlowTest {
 			.andExpect(content().string(containsString("@alice_example")))
 			.andExpect(content().string(containsString("natively")));
 
-		// Bluesky: no verified contract in code yet -> visible display-name
-		// fallback, no invented DID mention, no notification claim.
+		// Bluesky (UC-05 slice): verified contract now exists, but a did-kind identity is
+		// not a handle -> visible display-name fallback, no invented DID mention, no
+		// notification claim.
 		this.mockMvc
 			.perform(
 					get("/w/private/contacts/" + contactId + "/mentions").session(session).param("platform", "bluesky"))
 			.andExpect(status().isOk())
 			.andExpect(content().string(containsString("FALLBACK")))
 			.andExpect(content().string(containsString("Alice Example")))
-			.andExpect(content().string(containsString("No verified mention contract")))
+			.andExpect(content().string(containsString("not a Bluesky handle")))
 			.andExpect(content().string(not(containsString("did:plc:abc123"))));
 	}
 
