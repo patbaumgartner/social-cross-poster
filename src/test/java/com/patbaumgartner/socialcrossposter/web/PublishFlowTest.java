@@ -217,8 +217,9 @@ class PublishFlowTest {
 		given(this.mastodonPublisher.publish(any(PublishContext.class)))
 			.willReturn(PublishResult.success("mastodon:status:123"));
 		// UC-05 Bluesky slice: publisher mocked; real HTTP behavior is covered by
-		// BlueskyPublisherTest. No direct media upload — text-only (fails closed).
+		// BlueskyPublisherTest. UC-13 Bluesky media slice: direct upload is supported.
 		given(this.blueskyPublisher.platform()).willReturn("bluesky");
+		given(this.blueskyPublisher.supportsMediaUpload()).willReturn(true);
 		given(this.blueskyPublisher.publish(any(PublishContext.class)))
 			.willReturn(PublishResult.success("at://did:plc:alice/app.bsky.feed.post/rkey-1"));
 	}
@@ -300,6 +301,58 @@ class PublishFlowTest {
 		assertThat(captor.getValue().text()).isEqualTo("thanks @alice.bsky.social");
 		assertThat(captor.getValue().idempotencyKey()).isEqualTo(pubs.get(0).id() + ":" + ds.get(0).id());
 		assertThat(captor.getValue().media()).isEmpty();
+	}
+
+	@Test
+	void publishToBlueskyDestinationWithAttachedImagePassesMediaToPublisher() throws Exception {
+		MockHttpSession session = login();
+		Long accountId = seedBlueskyDestination("private");
+		Long workspaceId = workspaceId("private");
+		Long postId = createPost(session, "private", "With image", "look at this", accountId);
+
+		byte[] png = TestImages.pngWithGpsText();
+		this.mockMvc
+			.perform(multipart("/w/private/posts/" + postId + "/media/upload")
+				.file(new MockMultipartFile("file", "chart.png", "image/png", png))
+				.with(csrf())
+				.session(session))
+			.andExpect(status().is3xxRedirection());
+		Long assetId = this.mediaAssets.findAllByWorkspaceIdOrderByIdDesc(workspaceId).get(0).id();
+		this.mockMvc
+			.perform(post("/w/private/posts/" + postId + "/media/attach").with(csrf())
+				.session(session)
+				.param("mediaId", assetId.toString())
+				.param("altText", "Sales chart Q3"))
+			.andExpect(status().is3xxRedirection());
+
+		// bluesky now supports direct upload — no media blocker
+		Long revisionId = this.posts.findById(postId).orElseThrow().currentRevisionId();
+		assertThat(this.publicationService.blockersOf(workspaceId, revisionId)).isEmpty();
+
+		this.mockMvc
+			.perform(post("/w/private/posts/" + postId + "/publish").with(csrf())
+				.session(session)
+				.param("submissionKey", "key-bsky-media"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(flash().attribute("notice", containsString("PUBLISHED")));
+
+		List<Publication> pubs = publicationsOf(workspaceId);
+		assertThat(pubs).hasSize(1);
+		assertThat(pubs.get(0).state()).isEqualTo("PUBLISHED");
+		ArgumentCaptor<PublishContext> captor = ArgumentCaptor.forClass(PublishContext.class);
+		verify(this.blueskyPublisher).publish(captor.capture());
+		PublishContext ctx = captor.getValue();
+		assertThat(ctx.text()).isEqualTo("look at this");
+		assertThat(ctx.media()).hasSize(1);
+		assertThat(ctx.media().get(0).filename()).isEqualTo("chart.png");
+		assertThat(ctx.media().get(0).contentType()).isEqualTo("image/png");
+		assertThat(ctx.media().get(0).altText()).isEqualTo("Sales chart Q3");
+		// ADR-016: only the metadata-stripped outgoing derivative is ever published —
+		// the GPS text embedded in the private original must not leave the library
+		assertThat(new String(ctx.media().get(0).bytes(), java.nio.charset.StandardCharsets.ISO_8859_1))
+			.doesNotContain("GPS")
+			.isNotEqualTo(new String(png, java.nio.charset.StandardCharsets.ISO_8859_1));
+		assertThat(ctx.importSources()).isEmpty();
 	}
 
 	@Test

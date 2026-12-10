@@ -25,13 +25,15 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code POST /xrpc/com.atproto.repo.createRecord} with the deterministic rkey from the
  * idempotency key (retried writes dedupe provider-side), {@code @handle} tokens become
  * mention facets with the resolved DID and UTF-8 byte offsets, the app password travels
- * only in the Authorization header of the write, media/import payloads fail closed before
- * any remote write, and outcomes are classified SUCCESS / FAILED / UNKNOWN per ADR-015
- * with sanitized details (ADR-007).
+ * only in the Authorization header of the calls, attached images are uploaded via
+ * {@code com.atproto.repo.uploadBlob} and embedded as {@code app.bsky.embed.images} with
+ * alt text (UC-13), import payloads and invalid media fail closed before any remote
+ * write, and outcomes are classified SUCCESS / FAILED / UNKNOWN per ADR-015 with
+ * sanitized details (ADR-007).
  */
 class BlueskyPublisherTest {
 
-	private record Captured(String method, String path, String authorization, String body) {
+	private record Captured(String method, String path, String authorization, String contentType, String body) {
 	}
 
 	private HttpServer server;
@@ -44,6 +46,12 @@ class BlueskyPublisherTest {
 
 	private final AtomicReference<String> createBody = new AtomicReference<>(
 			"{\"uri\": \"at://DID/app.bsky.feed.post/RKEY\", \"cid\": \"bafy\"}");
+
+	private final AtomicReference<Integer> uploadStatus = new AtomicReference<>(200);
+
+	private final AtomicReference<String> uploadBody = new AtomicReference<>(
+			"{\"blob\": {\"$type\": \"blob\", \"ref\": {\"$link\": \"bafy123\"}, \"mimeType\": \"image/png\","
+					+ " \"size\": 3}}");
 
 	private BlueskyPublisher publisher;
 
@@ -58,7 +66,8 @@ class BlueskyPublisherTest {
 			String path = exchange.getRequestURI().getPath();
 			String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
 			String auth = exchange.getRequestHeaders().getFirst(HttpHeaders.AUTHORIZATION);
-			this.captured.add(new Captured(exchange.getRequestMethod(), path, auth, body));
+			String contentType = exchange.getRequestHeaders().getFirst(HttpHeaders.CONTENT_TYPE);
+			this.captured.add(new Captured(exchange.getRequestMethod(), path, auth, contentType, body));
 			int status;
 			String out;
 			if (path.equals("/.well-known/atproto-did")) {
@@ -69,6 +78,10 @@ class BlueskyPublisherTest {
 				status = 200;
 				out = "{\"service\": [{\"id\": \"#atproto_pds\", \"type\": \"AtprotoPersonalDataServer\","
 						+ " \"serviceEndpoint\": \"http://127.0.0.1:" + this.port + "\"}]}";
+			}
+			else if (path.equals("/xrpc/com.atproto.repo.uploadBlob")) {
+				status = this.uploadStatus.get();
+				out = this.uploadBody.get();
 			}
 			else if (path.equals("/xrpc/com.atproto.repo.createRecord")) {
 				status = this.createStatus.get();
@@ -171,13 +184,81 @@ class BlueskyPublisherTest {
 	}
 
 	@Test
-	void mediaAndImportPayloadsFailClosedBeforeAnyRemoteWrite() {
-		MediaAttachment media = new MediaAttachment("a.png", "image/png", new byte[] { 1, 2, 3 }, null);
-		PublishResult withMedia = this.publisher
-			.publish(new PublishContext(credential(), "did", "text", "k1", List.of(media)));
-		assertThat(withMedia.outcome()).isEqualTo(PublishOutcome.FAILED);
-		assertThat(withMedia.detail()).contains("no wired media upload");
+	void mediaIsUploadedViaUploadBlobThenEmbeddedWithAltText() {
+		String rkey = BlueskyPublisher.rkeyOf("ws-submission-key-1");
+		this.createBody.set("{\"uri\": \"at://" + this.did + "/app.bsky.feed.post/" + rkey + "\"}");
+		MediaAttachment image = new MediaAttachment("chart.png", "image/png", new byte[] { 1, 2, 3 }, "Sales chart");
+		PublishResult result = this.publisher
+			.publish(new PublishContext(credential(), "did", "look", "ws-submission-key-1", List.of(image)));
 
+		assertThat(result.outcome()).isEqualTo(PublishOutcome.SUCCESS);
+
+		Captured upload = this.captured.stream()
+			.filter((c) -> c.path().equals("/xrpc/com.atproto.repo.uploadBlob"))
+			.findFirst()
+			.orElseThrow();
+		assertThat(upload.method()).isEqualTo("POST");
+		assertThat(upload.authorization()).isEqualTo("Bearer app-password-123");
+		assertThat(upload.contentType()).isEqualTo("image/png");
+		assertThat(upload.body()).isEqualTo(new String(new byte[] { 1, 2, 3 }, StandardCharsets.UTF_8));
+
+		Captured write = this.captured.stream()
+			.filter((c) -> c.path().equals("/xrpc/com.atproto.repo.createRecord"))
+			.findFirst()
+			.orElseThrow();
+		assertThat(write.body()).contains("\"embed\":{\"$type\":\"app.bsky.embed.images\"")
+			.contains("\"alt\":\"Sales chart\"")
+			.contains("\"$link\":\"bafy123\"")
+			.contains("\"text\":\"look\"");
+	}
+
+	@Test
+	void mediaPreFlightFailsClosedBeforeAnyRemoteWrite() {
+		List<MediaAttachment> five = java.util.stream.IntStream.range(0, 5)
+			.mapToObj((i) -> new MediaAttachment("i" + i + ".png", "image/png", new byte[] { 1 }, null))
+			.toList();
+		PublishResult tooMany = this.publisher.publish(new PublishContext(credential(), "did", "text", "k1", five));
+		assertThat(tooMany.outcome()).isEqualTo(PublishOutcome.FAILED);
+		assertThat(tooMany.detail()).contains("at most 4");
+
+		PublishResult notImage = this.publisher.publish(new PublishContext(credential(), "did", "text", "k2",
+				List.of(new MediaAttachment("doc.pdf", "application/pdf", new byte[] { 1 }, null))));
+		assertThat(notImage.outcome()).isEqualTo(PublishOutcome.FAILED);
+		assertThat(notImage.detail()).contains("image/*");
+
+		PublishResult oversize = this.publisher
+			.publish(new PublishContext(credential(), "did", "text", "k3", List.of(new MediaAttachment("big.png",
+					"image/png", new byte[(int) BlueskyPublisher.MAX_MEDIA_BYTES + 1], null))));
+		assertThat(oversize.outcome()).isEqualTo(PublishOutcome.FAILED);
+		assertThat(oversize.detail()).contains("byte Bluesky image cap");
+
+		// pre-flight failures never reach the PDS
+		assertThat(this.captured).noneMatch((c) -> c.path().contains("xrpc"));
+	}
+
+	@Test
+	void uploadFailureStopsBeforeCreateRecord() {
+		MediaAttachment image = new MediaAttachment("chart.png", "image/png", new byte[] { 1, 2, 3 }, null);
+		this.uploadStatus.set(400);
+		this.uploadBody.set("{\"error\": \"InvalidRequest\", \"pw\": \"app-password-123\"}");
+		PublishResult rejected = this.publisher
+			.publish(new PublishContext(credential(), "did", "text", "k1", List.of(image)));
+		assertThat(rejected.outcome()).isEqualTo(PublishOutcome.FAILED);
+		assertThat(rejected.detail()).contains("HTTP 400").doesNotContain("app-password-123");
+
+		this.uploadStatus.set(500);
+		this.uploadBody.set("{\"error\": \"InternalServerError\"}");
+		PublishResult unconfirmed = this.publisher
+			.publish(new PublishContext(credential(), "did", "text", "k2", List.of(image)));
+		assertThat(unconfirmed.outcome()).isEqualTo(PublishOutcome.UNKNOWN);
+		assertThat(unconfirmed.detail()).contains("HTTP 500").doesNotContain("InternalServerError");
+
+		// the post was never created after a failed/unknown upload
+		assertThat(this.captured).noneMatch((c) -> c.path().contains("createRecord"));
+	}
+
+	@Test
+	void importPayloadsAndOverLimitTextStillFailClosedBeforeAnyRemoteWrite() {
 		PublishResult withImport = this.publisher.publish(new PublishContext(credential(), "did", "text", "k2",
 				List.of(), List.of(new ImportSource("sig", "https://grant.example/x", null))));
 		assertThat(withImport.outcome()).isEqualTo(PublishOutcome.FAILED);
@@ -188,7 +269,7 @@ class BlueskyPublisherTest {
 		assertThat(longText.outcome()).isEqualTo(PublishOutcome.FAILED);
 		assertThat(longText.detail()).contains("300");
 		// none of these reached the PDS write endpoint
-		assertThat(this.captured).noneMatch((c) -> c.path().contains("createRecord"));
+		assertThat(this.captured).noneMatch((c) -> c.path().contains("xrpc"));
 	}
 
 	@Test
