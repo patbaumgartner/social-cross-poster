@@ -32,6 +32,7 @@ import com.patbaumgartner.socialcrossposter.content.PostRepository;
 import com.patbaumgartner.socialcrossposter.content.PostRevisionRepository;
 import com.patbaumgartner.socialcrossposter.content.RevisionDestinationRepository;
 import com.patbaumgartner.socialcrossposter.content.RevisionOverrideRepository;
+import com.patbaumgartner.socialcrossposter.platform.BlueskyPublisher;
 import com.patbaumgartner.socialcrossposter.platform.PublishContext;
 import com.patbaumgartner.socialcrossposter.platform.PublishResult;
 import com.patbaumgartner.socialcrossposter.platform.TelegramPublisher;
@@ -51,6 +52,8 @@ import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import org.mockito.ArgumentCaptor;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.times;
@@ -155,6 +158,16 @@ class RetryFlowTest {
 
 	@MockitoBean
 	TelegramPublisher telegramPublisher;
+
+	@MockitoBean
+	BlueskyPublisher blueskyPublisher;
+
+	@BeforeEach
+	void stubBlueskyPlatform() {
+		// UC-07 Bluesky slice: publisher mocked; real HTTP behavior is covered by
+		// BlueskyPublisherTest/BlueskyReconcilerTest.
+		given(this.blueskyPublisher.platform()).willReturn("bluesky");
+	}
 
 	@BeforeEach
 	@AfterEach
@@ -358,6 +371,45 @@ class RetryFlowTest {
 	}
 
 	@Test
+	void unknownBlueskyOutcomeIsReconciledByIdempotentReplayToSuccess() throws Exception {
+		MockHttpSession session = login();
+		Long accountId = seedBlueskyDestination("private");
+		Long workspaceId = workspaceId("private");
+		Long postId = createPost(session, "private", "Launch", "hello", accountId);
+		given(this.blueskyPublisher.platform()).willReturn("bluesky");
+		// UC-07 Bluesky slice: first write is UNKNOWN, the reconcile replay with the SAME
+		// idempotency key dedupes provider-side (deterministic rkey) and confirms.
+		given(this.blueskyPublisher.publish(any(PublishContext.class)))
+			.willReturn(PublishResult.unknown("Bluesky write could not be confirmed (HTTP 500)."))
+			.willReturn(PublishResult.success("at://did:plc:alice/app.bsky.feed.post/rkey-1"));
+
+		this.mockMvc
+			.perform(post("/w/private/posts/" + postId + "/publish").with(csrf())
+				.session(session)
+				.param("submissionKey", "key-bsky-u1"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(flash().attribute("notice", containsString("PUBLISHED")));
+
+		Publication pub = publicationsOf(workspaceId).get(0);
+		assertThat(pub.state()).isEqualTo("PUBLISHED");
+		Delivery delivery = this.deliveries.findAllByWorkspaceIdAndPublicationIdOrderByIdAsc(workspaceId, pub.id())
+			.get(0);
+		assertThat(delivery.state()).isEqualTo("SUCCESS");
+		assertThat(delivery.externalRef()).isEqualTo("at://did:plc:alice/app.bsky.feed.post/rkey-1");
+		List<DeliveryAttempt> att = this.attempts.findAllByDeliveryIdOrderByIdAsc(delivery.id());
+		assertThat(att).hasSize(2);
+		assertThat(att.get(0).outcome()).isEqualTo("UNKNOWN");
+		assertThat(att.get(1).stage()).isEqualTo("reconcile");
+		assertThat(att.get(1).outcome()).isEqualTo("CONFIRMED");
+		// the replay used the SAME workspace-scoped idempotency key — deduped, never
+		// blind
+		ArgumentCaptor<PublishContext> captor = ArgumentCaptor.forClass(PublishContext.class);
+		verify(this.blueskyPublisher, times(2)).publish(captor.capture());
+		assertThat(captor.getAllValues().get(0).idempotencyKey())
+			.isEqualTo(captor.getAllValues().get(1).idempotencyKey());
+	}
+
+	@Test
 	void retryInForeignWorkspaceFailsClosed() throws Exception {
 		MockHttpSession session = login();
 		Long accountId = seedDestination("private", "News channel");
@@ -385,6 +437,20 @@ class RetryFlowTest {
 
 		assertThat(this.jobs.findByDeliveryIdAndWorkspaceId(delivery.id(), workspaceId).orElseThrow().state())
 			.isEqualTo("PENDING"); // unchanged
+	}
+
+	private Long seedBlueskyDestination(String slug) {
+		Long workspaceId = workspaceId(slug);
+		OffsetDateTime now = OffsetDateTime.now();
+		var sealed = this.secrets.seal(SecretCipher.associatedData(slug, "bluesky", "did:plc:alice"),
+				"alice.bsky.social app-password");
+		Connection connection = this.connections
+			.save(new Connection(null, workspaceId, "bluesky", "pasted", "did:plc:alice", "Bluesky",
+					sealed.ciphertext(), sealed.nonce(), sealed.keyId(), "OK", now, true, now, now));
+		return this.accounts
+			.save(new AccountDestination(null, workspaceId, connection.id(), "bluesky", "account", "did:plc:alice",
+					"bsky.social", "Alice on bluesky", true, false, now, now))
+			.id();
 	}
 
 	private Long seedDestination(String slug, String label) {
