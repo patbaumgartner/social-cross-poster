@@ -283,6 +283,32 @@ public class BlueskyAtproto {
 		}
 	}
 
+	/**
+	 * POST raw bytes (e.g. an image blob for {@code com.atproto.repo.uploadBlob}) and
+	 * return status + body like {@link #postJson(String, String, String)}; same
+	 * sanitized-error and internal-body-only rules.
+	 */
+	public RawResponse postBinary(String url, String bearer, String contentType, byte[] bytes) {
+		try {
+			RestClient.ResponseSpec spec = this.restClientBuilder.clone()
+				.requestFactory(requestFactory())
+				.build()
+				.post()
+				.uri(url)
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + bearer)
+				.header(HttpHeaders.CONTENT_TYPE, contentType)
+				.body(bytes)
+				.retrieve();
+			return new RawResponse(200, spec.body(String.class));
+		}
+		catch (RestClientResponseException ex) {
+			return new RawResponse(ex.getStatusCode().value(), ex.getResponseBodyAsString());
+		}
+		catch (ResourceAccessException ex) {
+			throw new ProbeException("Bluesky host was unreachable or timed out.", ex);
+		}
+	}
+
 	public Map<String, Object> parseJson(String body) {
 		return body == null ? null : this.jsonParser.parseMap(body);
 	}
