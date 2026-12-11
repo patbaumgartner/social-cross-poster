@@ -26,15 +26,39 @@ public interface OAuthFlow {
 	String authorizeUrl(String host, String clientId, String redirectUri, String state);
 
 	/**
-	 * Exchanges the authorization {@code code} for an access token (documented
+	 * Exchanges the authorization {@code code} for tokens (documented
 	 * {@code POST /oauth/token} for Mastodon).
-	 * @return the access token (handled as a secret from here on, ADR-007)
+	 * @return the access token (handled as a secret from here on, ADR-007) plus the
+	 * refresh token when the grant issues one (UC-02 fifth slice)
 	 * @throws ProbeException sanitized when the exchange is rejected
 	 */
-	String exchangeCode(String host, String clientId, String clientSecret, String code, String redirectUri);
+	TokenExchange exchangeCode(String host, String clientId, String clientSecret, String code, String redirectUri);
+
+	/**
+	 * Whether this flow can refresh an expired access token (UC-02 alternative flow 2).
+	 * Defaults to {@code false} — platforms without a refresh grant reconnect manually.
+	 */
+	default boolean supportsRefresh() {
+		return false;
+	}
+
+	/**
+	 * Refreshes an expired access token via the stored refresh token
+	 * ({@code grant_type=refresh_token}); only wired when {@link #supportsRefresh()}.
+	 * @return the new access token plus the replacement refresh token when the provider
+	 * rotates it (otherwise the stored one stays valid)
+	 * @throws ProbeException sanitized when the refresh is rejected
+	 */
+	default TokenExchange refreshAccessToken(String host, String clientId, String clientSecret, String refreshToken) {
+		throw new ProbeException("Platform '" + platform() + "' does not support token refresh — reconnect instead.");
+	}
 
 	/** App registration credentials of one instance (client secret is a secret). */
 	record ClientRegistration(String clientId, String clientSecret) {
+	}
+
+	/** Tokens returned by {@link #exchangeCode} / {@link #refreshAccessToken}. */
+	record TokenExchange(String accessToken, String refreshToken) {
 	}
 
 }

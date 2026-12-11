@@ -51,6 +51,8 @@ public class OauthService {
 
 	private final ConnectionService connections;
 
+	private final OAuthRefreshRepository refreshes;
+
 	private final ExperimentalPlatforms experimentals;
 
 	private final OauthProperties properties;
@@ -59,13 +61,14 @@ public class OauthService {
 
 	public OauthService(OAuthGrantRepository grants, SecretCipher secrets, WorkspaceRepository workspaces,
 			PlatformRegistry platforms, OAuthFlowRegistry flows, ConnectionService connections,
-			ExperimentalPlatforms experimentals, OauthProperties properties) {
+			OAuthRefreshRepository refreshes, ExperimentalPlatforms experimentals, OauthProperties properties) {
 		this.grants = grants;
 		this.secrets = secrets;
 		this.workspaces = workspaces;
 		this.platforms = platforms;
 		this.flows = flows;
 		this.connections = connections;
+		this.refreshes = refreshes;
 		this.experimentals = experimentals;
 		this.properties = properties;
 	}
@@ -139,17 +142,38 @@ public class OauthService {
 		String clientSecret = this.secrets.open(
 				SecretCipher.associatedData(workspace.slug(), grant.platform(), "oauth-grant:" + grant.stateHash()),
 				new SecretCipher.SealedSecret(grant.secretCipher(), grant.secretNonce(), grant.secretKeyId()));
-		String token = flow.exchangeCode(grant.host(), grant.clientId(), clientSecret, code, grant.redirectUri());
+		OAuthFlow.TokenExchange exchange = flow.exchangeCode(grant.host(), grant.clientId(), clientSecret, code,
+				grant.redirectUri());
 		// same credential shape as the pasted flow, so probe/storage/publishing are
 		// unchanged
 		ConnectionService.ConnectResult result = this.connections.connect(grant.workspaceId(), workspace.slug(),
-				grant.platform(), "oauth", null, grant.host() + " " + token);
+				grant.platform(), "oauth", null, grant.host() + " " + exchange.accessToken());
 		if (result.connection() == null) {
 			return new CompleteResult(workspace.slug(), null, result.error());
+		}
+		// UC-02 fifth slice: when the grant issued a refresh token, persist the refresh
+		// material (sealed, AAD-bound) on the connection so an expired access token can
+		// be
+		// refreshed server-side without a browser round-trip
+		if (flow.supportsRefresh() && exchange.refreshToken() != null && !exchange.refreshToken().isBlank()) {
+			persistRefresh(grant.workspaceId(), workspace.slug(), result.connection().id(), grant.platform(),
+					grant.host(), grant.clientId(), clientSecret, exchange.refreshToken(),
+					result.connection().providerPrincipal());
 		}
 		return new CompleteResult(workspace.slug(),
 				(result.existing() ? "Already connected: " : "Connected ") + result.connection().providerPrincipal(),
 				null);
+	}
+
+	private void persistRefresh(Long workspaceId, String workspaceSlug, Long connectionId, String platform, String host,
+			String clientId, String clientSecret, String refreshToken, String principal) {
+		OffsetDateTime now = OffsetDateTime.now();
+		var sealed = this.secrets.seal(
+				SecretCipher.associatedData(workspaceSlug, platform, principal + ":oauth-refresh"),
+				OAuthRefresh.blobJson(clientSecret, refreshToken));
+		this.refreshes.deleteByConnectionId(connectionId);
+		this.refreshes.save(new OAuthRefresh(null, workspaceId, connectionId, platform, host, clientId,
+				sealed.ciphertext(), sealed.nonce(), sealed.keyId(), now, now));
 	}
 
 	private String newToken() {

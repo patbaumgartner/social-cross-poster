@@ -81,7 +81,13 @@ public class MastodonOAuth implements OAuthFlow {
 	}
 
 	@Override
-	public String exchangeCode(String host, String clientId, String clientSecret, String code, String redirectUri) {
+	public boolean supportsRefresh() {
+		return true;
+	}
+
+	@Override
+	public TokenExchange exchangeCode(String host, String clientId, String clientSecret, String code,
+			String redirectUri) {
 		MastodonCredentials.ValidatedHost instance = MastodonCredentials.validateHost(host,
 				this.properties.allowedInternalHosts());
 		MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
@@ -91,12 +97,34 @@ public class MastodonOAuth implements OAuthFlow {
 		form.add("client_secret", clientSecret);
 		form.add("redirect_uri", redirectUri);
 		form.add("scope", SCOPES);
-		Map<String, Object> body = postForm(instance.baseUrl() + "/oauth/token", form, "token exchange");
+		return tokenExchange(postForm(instance.baseUrl() + "/oauth/token", form, "token exchange"));
+	}
+
+	/**
+	 * UC-02 fifth slice: refreshes an expired access token via
+	 * {@code grant_type=refresh_token}; the provider may rotate the refresh token, in
+	 * which case the new one is returned (the caller persists it).
+	 */
+	@Override
+	public TokenExchange refreshAccessToken(String host, String clientId, String clientSecret, String refreshToken) {
+		MastodonCredentials.ValidatedHost instance = MastodonCredentials.validateHost(host,
+				this.properties.allowedInternalHosts());
+		MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+		form.add("grant_type", "refresh_token");
+		form.add("refresh_token", refreshToken);
+		form.add("client_id", clientId);
+		form.add("client_secret", clientSecret);
+		form.add("scope", SCOPES);
+		return tokenExchange(postForm(instance.baseUrl() + "/oauth/token", form, "token refresh"));
+	}
+
+	private static TokenExchange tokenExchange(Map<String, Object> body) {
 		Object token = body.get("access_token");
 		if (!(token instanceof String access) || access.isBlank()) {
 			throw new ProbeException("Mastodon instance returned no access token.");
 		}
-		return access;
+		Object refresh = body.get("refresh_token");
+		return new TokenExchange(access, refresh instanceof String r && !r.isBlank() ? r : null);
 	}
 
 	private Map<String, Object> postForm(String url, MultiValueMap<String, String> form, String what) {
