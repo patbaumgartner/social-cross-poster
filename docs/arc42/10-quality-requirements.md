@@ -29,6 +29,7 @@ These are acceptance criteria to test during implementation, not measured result
 | O3 | Dependency/builder patch released | Update proposal identifies new stable version and digest; run compatibility/security/migration checks before promotion |
 | O4 | Two installations use different hostnames or reverse proxies | The same application image uses each installation's configured origin and trusted-proxy settings for redirects/callbacks/links; no owner's hostname or Traefik-specific app dependency |
 | U1 | Keyboard-only composer, diff, confirmation, and status review | Usable focus order, labels, alt text, contrast, no color-only status; keyboard shortcut cannot bypass approval |
+| U2 | Phone-sized viewport (down to 320 CSS px) with touch input | Viewport meta on every page; wrapping topbar nav landmark; 44px touch targets on coarse pointers; tables scroll inside their own keyboard-focusable region with sticky headers instead of forcing page-level sideways scroll; no content clipped or overflowing |
 
 ## Measurement targets
 
