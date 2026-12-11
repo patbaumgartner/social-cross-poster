@@ -415,9 +415,9 @@ class WorkspaceFlowTest {
 			}
 		}
 		assertThat(entries).containsKeys("manifest.json", "tables/workspace.json", "tables/connection.json",
-				"tables/post.json", "tables/oauth_grant.json");
+				"tables/post.json", "tables/oauth_grant.json", "tables/oauth_refresh.json");
 		String manifest = new String(entries.get("manifest.json"), StandardCharsets.UTF_8);
-		assertThat(manifest).contains("\"slug\":\"acme\"").contains("\"schemaVersion\":\"23\"");
+		assertThat(manifest).contains("\"slug\":\"acme\"").contains("\"schemaVersion\":\"24\"");
 		assertThat(new String(entries.get("tables/workspace.json"), StandardCharsets.UTF_8)).contains("acme");
 	}
 

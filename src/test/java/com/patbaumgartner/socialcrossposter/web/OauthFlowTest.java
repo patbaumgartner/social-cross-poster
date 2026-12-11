@@ -89,7 +89,7 @@ class OauthFlowTest {
 			.willAnswer((inv) -> "https://mastodon.social/oauth/authorize?state=" + inv.getArgument(3));
 		given(this.mastodonOAuth.exchangeCode("mastodon.social", "cid-1", "csec-1", "code-9",
 				"http://localhost/oauth/callback"))
-			.willReturn("tok-123");
+			.willReturn(new OAuthFlow.TokenExchange("tok-123", null));
 	}
 
 	private MockHttpSession login() throws Exception {
