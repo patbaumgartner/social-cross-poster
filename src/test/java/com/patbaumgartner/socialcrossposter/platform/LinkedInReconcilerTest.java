@@ -145,17 +145,41 @@ class LinkedInReconcilerTest {
 	}
 
 	@Test
-	void nonUrnTargetBlankTextAndMediaFailClosedWithoutHttpCall() {
+	void mediaPayloadMatchesOnlyAnImageCategoryPostWithTheExactText() {
+		this.pageBody
+			.set(page(List.of("{\"id\": \"urn:li:ugcPost:2\", \"specificContent\": {\"com.linkedin.ugc.ShareContent\":"
+					+ " {\"shareCommentary\": {\"text\": \"hello world\"}, \"shareMediaCategory\": \"IMAGE\","
+					+ " \"media\": [{\"media\": \"urn:li:digitalmediaAsset:A1\"}]}}}")));
+		ReconcileContext withMedia = new ReconcileContext("li-token-secret", "urn:li:person:abc123", "hello world", "k",
+				List.of(new MediaAttachment("a.png", "image/png", new byte[] { 1 }, "alt")));
+
+		ReconcileResult result = this.reconciler.reconcile(withMedia);
+
+		assertThat(result.outcome()).isEqualTo(ReconcileOutcome.CONFIRMED);
+		assertThat(result.externalRef()).isEqualTo("linkedin:share:urn:li:ugcPost:2");
+	}
+
+	@Test
+	void mediaPayloadDoesNotMatchATextOnlyPost() {
+		// default page: one NONE-category post with the same text — a media delivery
+		// cannot
+		// be confirmed by it (the read-back cannot verify image bytes)
+		ReconcileContext withMedia = new ReconcileContext("li-token-secret", "urn:li:person:abc123", "hello world", "k",
+				List.of(new MediaAttachment("a.png", "image/png", new byte[] { 1 }, "alt")));
+
+		ReconcileResult result = this.reconciler.reconcile(withMedia);
+
+		assertThat(result.outcome()).isEqualTo(ReconcileOutcome.NOT_CONFIRMED);
+	}
+
+	@Test
+	void nonUrnTargetAndBlankTextFailClosedWithoutHttpCall() {
 		ReconcileResult badTarget = this.reconciler
 			.reconcile(new ReconcileContext("li-token-secret", "abc123", "hello world", "k"));
 		ReconcileResult blankText = this.reconciler.reconcile(context(" "));
-		ReconcileResult media = this.reconciler
-			.reconcile(new ReconcileContext("li-token-secret", "urn:li:person:abc123", "hello world", "k",
-					List.of(new MediaAttachment("a.png", "image/png", new byte[] { 1 }, "alt"))));
 
 		assertThat(badTarget.outcome()).isEqualTo(ReconcileOutcome.INCONCLUSIVE);
 		assertThat(blankText.outcome()).isEqualTo(ReconcileOutcome.INCONCLUSIVE);
-		assertThat(media.outcome()).isEqualTo(ReconcileOutcome.INCONCLUSIVE);
 		assertThat(this.captured).isEmpty();
 	}
 
