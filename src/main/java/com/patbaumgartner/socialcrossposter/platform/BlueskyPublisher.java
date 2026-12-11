@@ -131,7 +131,7 @@ public class BlueskyPublisher implements PlatformPublisher {
 		record.put("$type", COLLECTION);
 		record.put("text", text);
 		record.put("createdAt", Instant.now().toString());
-		List<Object> facets = facetsOf(text);
+		List<Object> facets = facetsOf(this.atproto, text);
 		if (!facets.isEmpty()) {
 			record.put("facets", facets);
 		}
@@ -266,16 +266,18 @@ public class BlueskyPublisher implements PlatformPublisher {
 	/**
 	 * Builds mention facets for {@code @handle} tokens: each resolvable handle becomes an
 	 * {@code app.bsky.richtext.facet#mention} feature with byte offsets (UTF-8) over the
-	 * {@code @handle} span. Unresolvable handles stay plain text.
+	 * {@code @handle} span. Unresolvable handles stay plain text. Shared with
+	 * {@link BlueskyRemoteActor} so an edited post keeps the same mention rendering as
+	 * the original publish.
 	 */
-	private List<Object> facetsOf(String text) {
+	static List<Object> facetsOf(BlueskyAtproto atproto, String text) {
 		List<Object> facets = new ArrayList<>();
 		Matcher m = MENTION.matcher(text);
 		while (m.find()) {
 			String handle = m.group(1);
 			String did;
 			try {
-				did = this.atproto.resolveDid(handle);
+				did = atproto.resolveDid(handle);
 			}
 			catch (ProbeException ex) {
 				continue; // plain text, never a fabricated link
