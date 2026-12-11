@@ -63,6 +63,8 @@ class OauthServiceTest {
 
 	private PlatformProbe probe;
 
+	private OAuthRefreshRepository refreshes;
+
 	@BeforeEach
 	void setUp() {
 		this.grants = mock(OAuthGrantRepository.class);
@@ -73,8 +75,10 @@ class OauthServiceTest {
 		this.flows = mock(OAuthFlowRegistry.class);
 		this.connections = mock(ConnectionService.class);
 		ExperimentalPlatforms experimentals = mock(ExperimentalPlatforms.class);
+		this.refreshes = mock(OAuthRefreshRepository.class);
 		this.service = new OauthService(this.grants, this.secrets, this.workspaces, this.platforms, this.flows,
-				this.connections, experimentals, new OauthProperties("http://localhost:8080", Duration.ofMinutes(10)));
+				this.connections, this.refreshes, experimentals,
+				new OauthProperties("http://localhost:8080", Duration.ofMinutes(10)));
 		this.flow = mock(OAuthFlow.class);
 		this.probe = mock(PlatformProbe.class);
 	}
@@ -159,7 +163,7 @@ class OauthServiceTest {
 		stubMastodon();
 		given(this.flow.exchangeCode("mastodon.social", "cid-1", "csec-1", "code-9",
 				"http://localhost:8080/oauth/callback"))
-			.willReturn("tok-123");
+			.willReturn(new OAuthFlow.TokenExchange("tok-123", null));
 		ConnectionService.ConnectionView view = new ConnectionService.ConnectionView(9L, "mastodon", "oauth",
 				"alice@mastodon.social", "alice@mastodon.social", "OK", NOW, true);
 		given(this.connections.connect(WS, "private", "mastodon", "oauth", null, "mastodon.social tok-123"))
@@ -175,6 +179,45 @@ class OauthServiceTest {
 		// '<host> <token>' shape so probe/storage/publishing are unchanged
 		verify(this.connections).connect(WS, "private", "mastodon", "oauth", null, "mastodon.social tok-123");
 		verify(this.grants).claim(eq(5L), any(OffsetDateTime.class));
+		// no refresh token issued -> no refresh row (reconnect manually later)
+		verify(this.refreshes, never()).save(any());
+	}
+
+	@Test
+	void completeWithRefreshTokenPersistsSealedRefreshMaterialOnTheConnection() {
+		OAuthGrant grant = pendingGrant();
+		given(this.grants.findByStateHash(sha256(RAW_STATE))).willReturn(Optional.of(grant));
+		given(this.grants.claim(eq(5L), any(OffsetDateTime.class))).willReturn(1);
+		given(this.workspaces.findById(WS)).willReturn(Optional.of(active()));
+		stubMastodon();
+		given(this.flow.supportsRefresh()).willReturn(true);
+		given(this.flow.exchangeCode("mastodon.social", "cid-1", "csec-1", "code-9",
+				"http://localhost:8080/oauth/callback"))
+			.willReturn(new OAuthFlow.TokenExchange("tok-123", "rt-9"));
+		ConnectionService.ConnectionView view = new ConnectionService.ConnectionView(9L, "mastodon", "oauth",
+				"alice@mastodon.social", "alice@mastodon.social", "OK", NOW, true);
+		given(this.connections.connect(WS, "private", "mastodon", "oauth", null, "mastodon.social tok-123"))
+			.willReturn(ConnectionService.ConnectResult.created(view));
+
+		OauthService.CompleteResult result = this.service.complete(RAW_STATE, "code-9", null);
+
+		assertThat(result.error()).isNull();
+		verify(this.refreshes).deleteByConnectionId(9L);
+		ArgumentCaptor<OAuthRefresh> captor = ArgumentCaptor.forClass(OAuthRefresh.class);
+		verify(this.refreshes).save(captor.capture());
+		OAuthRefresh saved = captor.getValue();
+		assertThat(saved.connectionId()).isEqualTo(9L);
+		assertThat(saved.workspaceId()).isEqualTo(WS);
+		assertThat(saved.platform()).isEqualTo("mastodon");
+		assertThat(saved.host()).isEqualTo("mastodon.social");
+		assertThat(saved.clientId()).isEqualTo("cid-1");
+		// sealed blob, never plaintext (ADR-007); opens with the refresh AAD to the JSON
+		// holding both secrets
+		assertThat(saved.refreshCipher()).doesNotContain("rt-9").doesNotContain("csec-1");
+		String blob = this.secrets.open(
+				SecretCipher.associatedData("private", "mastodon", "alice@mastodon.social:oauth-refresh"),
+				new SecretCipher.SealedSecret(saved.refreshCipher(), saved.refreshNonce(), saved.refreshKeyId()));
+		assertThat(blob).contains("\"refreshToken\":\"rt-9\"").contains("\"clientSecret\":\"csec-1\"");
 	}
 
 	@Test
