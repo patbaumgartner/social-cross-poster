@@ -25,6 +25,7 @@ import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
@@ -90,6 +91,8 @@ class OauthFlowTest {
 		given(this.mastodonOAuth.exchangeCode("mastodon.social", "cid-1", "csec-1", "code-9",
 				"http://localhost/oauth/callback"))
 			.willReturn(new OAuthFlow.TokenExchange("tok-123", null));
+		// default interface method: real behavior ("<host> <token>") on the mock
+		given(this.mastodonOAuth.credentialForGrant(any(), anyString())).willAnswer((inv) -> inv.callRealMethod());
 	}
 
 	private MockHttpSession login() throws Exception {
