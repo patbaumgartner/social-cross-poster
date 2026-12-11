@@ -27,3 +27,21 @@ document.addEventListener("click", (event) => {
   composer.dispatchEvent(new Event("input", { bubbles: true }));
   composer.focus();
 });
+
+// Responsive tables (progressive enhancement): wrap every table in a horizontally
+// scrollable, keyboard-focusable region so wide tables never force the page itself
+// to scroll sideways on small screens. Runs on load and after every HTMX swap.
+function wrapTables(root) {
+  (root || document).querySelectorAll("table").forEach((table) => {
+    if (table.closest(".table-wrapper")) return;
+    const wrapper = document.createElement("div");
+    wrapper.className = "table-wrapper";
+    wrapper.setAttribute("tabindex", "0");
+    wrapper.setAttribute("role", "region");
+    wrapper.setAttribute("aria-label", "Data table");
+    table.parentNode.insertBefore(wrapper, table);
+    wrapper.appendChild(table);
+  });
+}
+wrapTables(document);
+document.addEventListener("htmx:afterSwap", (event) => wrapTables(event.detail.target));
