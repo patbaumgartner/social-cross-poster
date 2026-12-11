@@ -2,14 +2,19 @@ package com.patbaumgartner.socialcrossposter.accounts;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.boot.json.JsonParser;
+import org.springframework.boot.json.JsonParserFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import com.patbaumgartner.socialcrossposter.notify.NotificationService;
 import com.patbaumgartner.socialcrossposter.platform.ExperimentalPlatforms;
+import com.patbaumgartner.socialcrossposter.platform.OAuthFlow;
+import com.patbaumgartner.socialcrossposter.platform.OAuthFlowRegistry;
 import com.patbaumgartner.socialcrossposter.platform.PlatformRegistry;
 import com.patbaumgartner.socialcrossposter.platform.ProbeException;
 import com.patbaumgartner.socialcrossposter.platform.ProbeResult;
@@ -39,14 +44,23 @@ public class ConnectionService {
 
 	private final ExperimentalPlatforms experimentals;
 
+	private final OAuthFlowRegistry flows;
+
+	private final OAuthRefreshRepository refreshes;
+
+	private final JsonParser jsonParser = JsonParserFactory.getJsonParser();
+
 	public ConnectionService(ConnectionRepository connections, AccountRepository accounts, SecretCipher secrets,
-			PlatformRegistry platforms, NotificationService notifications, ExperimentalPlatforms experimentals) {
+			PlatformRegistry platforms, NotificationService notifications, ExperimentalPlatforms experimentals,
+			OAuthFlowRegistry flows, OAuthRefreshRepository refreshes) {
 		this.connections = connections;
 		this.accounts = accounts;
 		this.secrets = secrets;
 		this.platforms = platforms;
 		this.notifications = notifications;
 		this.experimentals = experimentals;
+		this.flows = flows;
+		this.refreshes = refreshes;
 	}
 
 	public List<ConnectionView> listConnections(Long workspaceId) {
@@ -137,7 +151,12 @@ public class ConnectionService {
 	 * Re-probes a connection with its stored secret and updates health (UC-02 step 6).
 	 * Emits a redacted UC-12 event only on a transition: OK&rarr;ERROR records
 	 * CONNECTION_FAILED, ERROR&rarr;OK records CONNECTION_RECOVERED; steady states
-	 * (OK&rarr;OK, ERROR&rarr;ERROR) stay silent to avoid notification noise.
+	 * (OK&rarr;OK, ERROR&rarr;ERROR) stay silent to avoid notification noise. UC-02 fifth
+	 * slice: when the probe is rejected and the connection is an OAuth one with stored
+	 * refresh material, one server-side token refresh is attempted and the connection is
+	 * re-probed with the new access token — an expired credential refreshes where
+	 * granted; without refresh material (pasted mode) the connection simply reports ERROR
+	 * and is reconnected manually (alternative flow 2).
 	 */
 	public void checkHealth(Long workspaceId, String workspaceSlug, Long connectionId) {
 		Connection connection = this.connections.findByIdAndWorkspaceId(connectionId, workspaceId)
@@ -145,6 +164,7 @@ public class ConnectionService {
 		OffsetDateTime now = OffsetDateTime.now();
 		String previous = connection.healthState();
 		String state = "OK";
+		Connection current = connection;
 		try {
 			String credential = this.secrets.open(
 					SecretCipher.associatedData(workspaceSlug, connection.platform(), connection.providerPrincipal()),
@@ -155,17 +175,99 @@ public class ConnectionService {
 				.probe(connection.mode(), credential);
 		}
 		catch (ProbeException ex) {
-			state = "ERROR";
+			Optional<Connection> refreshed = attemptRefreshAndReprobe(workspaceId, workspaceSlug, connection);
+			if (refreshed.isPresent()) {
+				current = refreshed.get();
+			}
+			else {
+				state = "ERROR";
+			}
 		}
-		this.connections.save(new Connection(connection.id(), workspaceId, connection.platform(), connection.mode(),
-				connection.providerPrincipal(), connection.label(), connection.secretCipher(), connection.secretNonce(),
-				connection.secretKeyId(), state, now, connection.enabled(), connection.createdAt(), now));
+		this.connections.save(new Connection(current.id(), workspaceId, current.platform(), current.mode(),
+				current.providerPrincipal(), current.label(), current.secretCipher(), current.secretNonce(),
+				current.secretKeyId(), state, now, current.enabled(), current.createdAt(), now));
 		if ("ERROR".equals(state) && !"ERROR".equals(previous)) {
-			this.notifications.notifyConnectionFailed(workspaceId, connection);
+			this.notifications.notifyConnectionFailed(workspaceId, current);
 		}
 		else if ("OK".equals(state) && "ERROR".equals(previous)) {
-			this.notifications.notifyConnectionRecovered(workspaceId, connection);
+			this.notifications.notifyConnectionRecovered(workspaceId, current);
 		}
+	}
+
+	/**
+	 * UC-02 fifth slice: one refresh attempt for an OAuth connection with stored refresh
+	 * material. Returns the connection with the newly sealed access token when the
+	 * refresh AND the re-probe with the new credential both succeed; empty otherwise (the
+	 * caller keeps ERROR — reconnect manually). The refresh blob is sealed with AAD
+	 * {@code workspace:platform:principal:oauth-refresh}; the app password / tokens never
+	 * appear in details (ADR-007). Every host is re-validated with the shared SSRF rules
+	 * by the flow itself (arc42 §8).
+	 */
+	private Optional<Connection> attemptRefreshAndReprobe(Long workspaceId, String workspaceSlug,
+			Connection connection) {
+		if (!"oauth".equals(connection.mode())) {
+			return Optional.empty();
+		}
+		Optional<OAuthRefresh> refreshOpt = this.refreshes.findByConnectionId(connection.id());
+		if (refreshOpt.isEmpty()) {
+			return Optional.empty();
+		}
+		OAuthRefresh refresh = refreshOpt.get();
+		OAuthFlow flow = this.flows.find(connection.platform()).filter(OAuthFlow::supportsRefresh).orElse(null);
+		if (flow == null) {
+			return Optional.empty();
+		}
+		String blob;
+		try {
+			blob = this.secrets.open(
+					SecretCipher.associatedData(workspaceSlug, connection.platform(),
+							connection.providerPrincipal() + ":oauth-refresh"),
+					new SecretCipher.SealedSecret(refresh.refreshCipher(), refresh.refreshNonce(),
+							refresh.refreshKeyId()));
+		}
+		catch (RuntimeException ex) {
+			return Optional.empty();
+		}
+		Map<String, Object> parsed = this.jsonParser.parseMap(blob);
+		Object clientSecret = parsed.get("clientSecret");
+		Object refreshToken = parsed.get("refreshToken");
+		if (!(clientSecret instanceof String cs) || !(refreshToken instanceof String rt)) {
+			return Optional.empty();
+		}
+		OAuthFlow.TokenExchange tokens;
+		try {
+			tokens = flow.refreshAccessToken(refresh.host(), refresh.clientId(), cs, rt);
+		}
+		catch (ProbeException ex) {
+			return Optional.empty();
+		}
+		OffsetDateTime now = OffsetDateTime.now();
+		var sealedCredential = this.secrets.seal(
+				SecretCipher.associatedData(workspaceSlug, connection.platform(), connection.providerPrincipal()),
+				refresh.host() + " " + tokens.accessToken());
+		Connection updated = new Connection(connection.id(), workspaceId, connection.platform(), connection.mode(),
+				connection.providerPrincipal(), connection.label(), sealedCredential.ciphertext(),
+				sealedCredential.nonce(), sealedCredential.keyId(), connection.healthState(), connection.lastHealthAt(),
+				connection.enabled(), connection.createdAt(), now);
+		// persist a rotated refresh token, if the provider issued one
+		if (tokens.refreshToken() != null && !tokens.refreshToken().isBlank() && !tokens.refreshToken().equals(rt)) {
+			var sealedRefresh = this.secrets.seal(
+					SecretCipher.associatedData(workspaceSlug, connection.platform(),
+							connection.providerPrincipal() + ":oauth-refresh"),
+					OAuthRefresh.blobJson(cs, tokens.refreshToken()));
+			this.refreshes.save(new OAuthRefresh(refresh.id(), workspaceId, connection.id(), connection.platform(),
+					refresh.host(), refresh.clientId(), sealedRefresh.ciphertext(), sealedRefresh.nonce(),
+					sealedRefresh.keyId(), refresh.createdAt(), now));
+		}
+		try {
+			this.platforms.find(connection.platform())
+				.orElseThrow(() -> new ProbeException("Unsupported platform: " + connection.platform()))
+				.probe(connection.mode(), refresh.host() + " " + tokens.accessToken());
+		}
+		catch (ProbeException ex) {
+			return Optional.empty();
+		}
+		return Optional.of(updated);
 	}
 
 	public void setConnectionEnabled(Long workspaceId, Long connectionId, boolean enabled) {
