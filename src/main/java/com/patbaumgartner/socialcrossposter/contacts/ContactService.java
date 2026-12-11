@@ -170,7 +170,7 @@ public class ContactService {
 		String trimmed = photo.trim();
 		if (trimmed.length() > PHOTO_MAX_LENGTH || !PHOTO_DATA_URI.matcher(trimmed).matches()) {
 			throw new ContactException(
-					"Photos must be a data:image/png|jpeg|webp;base64,... URI of at most ~256 KiB; external URLs are not fetched (ADR-008).");
+					"Photos must be a data:image/png|jpeg|webp;base64,... URI of at most ~256 KiB; external URLs are not fetched.");
 		}
 		try {
 			Base64.getDecoder().decode(trimmed.substring(trimmed.indexOf(',') + 1));
@@ -209,7 +209,7 @@ public class ContactService {
 
 	}
 
-	/** Autocomplete result — deliberately excludes private notes (UC-03). */
+	/** Autocomplete result — deliberately excludes private notes. */
 	public record SearchResult(Long id, String displayName, String token, String photo) {
 
 	}

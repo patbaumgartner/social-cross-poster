@@ -1,4 +1,4 @@
-// CSP-safe HTMX setup (ADR-002): eval-based features stay disabled, and the
+// CSP-safe HTMX setup: eval-based features stay disabled, and the
 // CSRF token from the layout meta tags is sent as a header on every HTMX request.
 if (window.htmx) {
   htmx.config.allowEval = false;
@@ -12,7 +12,7 @@ document.addEventListener("htmx:configRequest", (event) => {
   }
 });
 
-// Mention autocomplete (UC-03, ADR-003): clicking a result inserts the neutral
+// Mention autocomplete: clicking a result inserts the neutral
 // local contact token into the composer field at the cursor position. External
 // file only, so this stays CSP-safe under script-src 'self'.
 document.addEventListener("click", (event) => {

@@ -56,7 +56,7 @@
     </form>
     <form method="post" th:action="@{/w/{slug}/settings/ai(slug=${workspace.slug})}" class="workspace-ai">
       <fieldset>
-        <legend>AI assistance (UC-16)</legend>
+        <legend>AI assistance</legend>
         <p th:if="${aiEnabled}">AI assistance is <strong>enabled</strong> for this workspace
           <span th:if="${aiKeyStored}">(an API key is stored sealed)</span>.</p>
         <p th:if="${!aiEnabled}">AI assistance is <strong>disabled</strong> — it stays disabled until opt-in, model,

@@ -45,7 +45,7 @@
       <h2>Decide</h2>
       <p class="muted">Accepting saves the suggestion text as a <strong>new immutable revision</strong> of the base
         post (destinations/overrides inherited) — only when the post version still matches the base this suggestion was
-        computed against. Publishing or scheduling still needs separate human confirmation (UC-05/UC-10).</p>
+        computed against. Publishing or scheduling still needs separate human confirmation.</p>
       <form method="post" th:action="@{/w/{slug}/ai/suggestions/{id}/accept(slug=${workspace.slug},id=${view.suggestion().id})}">
         <button type="submit" class="primary">Accept into a new revision</button>
       </form>

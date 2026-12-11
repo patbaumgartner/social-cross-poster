@@ -33,7 +33,7 @@ public class OwnerAccountConfig {
 		if (!StringUtils.hasText(username) || !StringUtils.hasText(passwordHash)) {
 			throw new IllegalStateException("Owner credentials are not configured: set APP_USER and "
 					+ "APP_PASSWORD_HASH (adaptive hash, e.g. {bcrypt}...). Startup fails closed without "
-					+ "them; there are no default credentials (ADR-005).");
+					+ "them; there are no default credentials.");
 		}
 		UserDetails owner = User.withUsername(username).password(passwordHash).roles("OWNER").build();
 		return new InMemoryUserDetailsManager(owner);

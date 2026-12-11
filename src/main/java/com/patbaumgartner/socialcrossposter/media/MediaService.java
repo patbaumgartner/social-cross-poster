@@ -126,7 +126,7 @@ public class MediaService {
 		return this.assets.findAllByWorkspaceIdOrderByIdDesc(workspaceId);
 	}
 
-	/** Asset lookup, fail-closed for foreign workspaces (ADR-013). */
+	/** Asset lookup, fail-closed for foreign workspaces. */
 	public MediaAsset requireAsset(Long workspaceId, Long mediaId) {
 		return this.assets.findByIdAndWorkspaceId(mediaId, workspaceId)
 			.orElseThrow(() -> new MediaException("Unknown media asset for this workspace."));
@@ -190,11 +190,11 @@ public class MediaService {
 		PostRevision revision = this.posts.requireRevision(workspaceId, postId, revisionId);
 		if (!revision.id().equals(post.currentRevisionId())) {
 			throw new MediaException("Media can only be attached to the current revision — save a new revision "
-					+ "first; existing revisions are immutable (ADR-015).");
+					+ "first; existing revisions are immutable.");
 		}
 		requireAsset(workspaceId, mediaId);
 		if (!StringUtils.hasText(altText)) {
-			throw new MediaException("A meaningful alt text is required for every attached image (ADR-016).");
+			throw new MediaException("A meaningful alt text is required for every attached image.");
 		}
 		List<RevisionMedia> current = this.revisionMedia.findAllByRevisionIdOrderByPositionAsc(revision.id());
 		int position = current.stream().mapToInt(RevisionMedia::position).max().orElse(0) + 1;
@@ -210,7 +210,7 @@ public class MediaService {
 		RevisionMedia link = this.revisionMedia.findByIdAndWorkspaceId(linkId, workspaceId)
 			.orElseThrow(() -> new MediaException("Unknown media attachment for this workspace."));
 		if (!link.revisionId().equals(revision.id()) || !revision.id().equals(post.currentRevisionId())) {
-			throw new MediaException("Media can only be detached from the current revision (ADR-015).");
+			throw new MediaException("Media can only be detached from the current revision.");
 		}
 		this.revisionMedia.delete(link);
 	}
