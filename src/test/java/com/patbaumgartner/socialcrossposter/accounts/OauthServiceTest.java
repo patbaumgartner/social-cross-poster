@@ -23,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
@@ -78,7 +79,7 @@ class OauthServiceTest {
 		this.refreshes = mock(OAuthRefreshRepository.class);
 		this.service = new OauthService(this.grants, this.secrets, this.workspaces, this.platforms, this.flows,
 				this.connections, this.refreshes, experimentals,
-				new OauthProperties("http://localhost:8080", Duration.ofMinutes(10)));
+				new OauthProperties("http://localhost:8080", Duration.ofMinutes(10), null));
 		this.flow = mock(OAuthFlow.class);
 		this.probe = mock(PlatformProbe.class);
 	}
@@ -98,6 +99,8 @@ class OauthServiceTest {
 		given(this.flow.authorizeUrl(eq("mastodon.social"), eq("cid-1"), eq("http://localhost:8080/oauth/callback"),
 				anyString()))
 			.willAnswer((inv) -> "https://mastodon.social/oauth/authorize?state=" + inv.getArgument(3));
+		// default interface method: real behavior ("<host> <token>") on the mock
+		given(this.flow.credentialForGrant(any(), anyString())).willAnswer((inv) -> inv.callRealMethod());
 	}
 
 	@Test
