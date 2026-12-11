@@ -38,7 +38,7 @@ class PlatformProbeTest {
 		PlatformProbe probe = probeWithoutPairing();
 		assertThatThrownBy(probe::startPairing).isInstanceOf(ProbeException.class)
 			.hasMessageContaining("no locally protected pairing path")
-			.hasMessageContaining("ADR-010");
+			.hasMessageNotContaining("ADR-");
 	}
 
 	@Test

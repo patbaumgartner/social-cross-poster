@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceRepository;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -88,6 +89,32 @@ class UiLayoutTest {
 			.andExpect(content().string(containsString("table-wrapper")))
 			.andExpect(content().string(containsString("htmx:afterSwap")))
 			.andExpect(content().string(containsString("role\", \"region\"")));
+	}
+
+	@Test
+	void renderedPagesNeverExposeInternalIdentifiers() throws Exception {
+		MockHttpSession session = login();
+		this.mockMvc
+			.perform(post("/workspaces").with(csrf()).session(session).param("slug", "acme").param("label", "Acme"))
+			.andExpect(status().is3xxRedirection());
+
+		for (String page : new String[] { "/w/acme/dashboard", "/w/acme/accounts", "/w/acme/contacts", "/w/acme/posts",
+				"/w/acme/compose", "/w/acme/history", "/w/acme/schedules", "/w/acme/settings" }) {
+			String html = this.mockMvc.perform(get(page).session(session))
+				.andExpect(status().isOk())
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+			assertThat(html).as("page %s must not leak internal UC/ADR identifiers", page)
+				.doesNotContain("UC-")
+				.doesNotContain("ADR-");
+		}
+		String css = this.mockMvc.perform(get("/assets/app.css"))
+			.andExpect(status().isOk())
+			.andReturn()
+			.getResponse()
+			.getContentAsString();
+		assertThat(css).doesNotContain("UC-").doesNotContain("ADR-");
 	}
 
 }

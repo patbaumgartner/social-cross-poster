@@ -388,9 +388,10 @@ class PublicationServiceTest {
 
 		assertThat(result.state()).isEqualTo(PublicationService.D_NEEDS_REVIEW);
 		assertThat(result.externalRef()).isNull();
-		verify(this.attempts).save(argThat((DeliveryAttempt a) -> "authorize".equals(a.stage())
-				&& "BLOCKED".equals(a.outcome()) && a.detail() != null && a.detail().contains("signal")
-				&& a.detail().contains("ERROR") && a.detail().contains("ADR-010") && a.externalRef() == null));
+		verify(this.attempts)
+			.save(argThat((DeliveryAttempt a) -> "authorize".equals(a.stage()) && "BLOCKED".equals(a.outcome())
+					&& a.detail() != null && a.detail().contains("signal") && a.detail().contains("ERROR")
+					&& a.detail().contains("not healthy") && !a.detail().contains("ADR-") && a.externalRef() == null));
 		verify(this.publisher, never()).publish(any());
 		verifyNoInteractions(this.secrets);
 	}

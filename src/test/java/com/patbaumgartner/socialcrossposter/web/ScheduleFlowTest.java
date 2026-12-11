@@ -415,7 +415,7 @@ class ScheduleFlowTest {
 
 		this.mockMvc.perform(get("/w/private/posts/" + postId).session(session))
 			.andExpect(status().isOk())
-			.andExpect(content().string(containsString("Schedule (UC-10)")))
+			.andExpect(content().string(containsString("<h2>Schedule</h2>")))
 			.andExpect(content().string(containsString("PENDING")))
 			.andExpect(content().string(containsString("Europe/Zurich")));
 	}
