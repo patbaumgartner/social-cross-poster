@@ -19,6 +19,7 @@ import com.patbaumgartner.socialcrossposter.accounts.AccountRepository;
 import com.patbaumgartner.socialcrossposter.accounts.Connection;
 import com.patbaumgartner.socialcrossposter.accounts.ConnectionRepository;
 import com.patbaumgartner.socialcrossposter.platform.BlueskyProbe;
+import com.patbaumgartner.socialcrossposter.platform.LinkedInProbe;
 import com.patbaumgartner.socialcrossposter.platform.MastodonProbe;
 import com.patbaumgartner.socialcrossposter.platform.ProbeException;
 import com.patbaumgartner.socialcrossposter.platform.ProbeResult;
@@ -69,6 +70,9 @@ class AccountFlowTest {
 	@MockitoBean
 	BlueskyProbe blueskyProbe;
 
+	@MockitoBean
+	LinkedInProbe linkedinProbe;
+
 	@BeforeEach
 	void resetState() {
 		// The H2 in-memory database is shared across tests in this context;
@@ -105,6 +109,14 @@ class AccountFlowTest {
 			.willReturn(new ProbeResult("did:plc:alice", "alice.bsky.social (did:plc:alice)"));
 		given(this.blueskyProbe.probe("pasted", "alice.bsky.social bad-app-password"))
 			.willThrow(new ProbeException("Bluesky profile verification was rejected (HTTP 401)."));
+		// UC-02 sixth slice: the LinkedIn probe is mocked here (real /v2/me call, SSRF
+		// host rules and token handling are covered by LinkedInProbeTest).
+		given(this.linkedinProbe.platform()).willReturn("linkedin");
+		given(this.linkedinProbe.supportedModes()).willReturn(Set.of("pasted"));
+		given(this.linkedinProbe.probe("pasted", "li-good-token"))
+			.willReturn(new ProbeResult("abc123", "Alice Example (abc123)"));
+		given(this.linkedinProbe.probe("pasted", "li-bad-token"))
+			.willThrow(new ProbeException("LinkedIn rejected the access token (HTTP 401)."));
 	}
 
 	@Test
@@ -137,6 +149,38 @@ class AccountFlowTest {
 			.andExpect(flash().attribute("error", containsString("HTTP 401")));
 		this.mockMvc.perform(get("/w/private/accounts").session(session))
 			.andExpect(content().string(not(containsString("good-app-password"))));
+	}
+
+	@Test
+	void linkedinConnectStoresSecretWithMemberIdPrincipal() throws Exception {
+		MockHttpSession session = login();
+		this.mockMvc
+			.perform(post("/w/private/accounts/connections").with(csrf())
+				.session(session)
+				.param("platform", "linkedin")
+				.param("mode", "pasted")
+				.param("label", "Personal profile")
+				.param("credential", "li-good-token"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(flash().attribute("notice", containsString("abc123")));
+
+		var saved = this.connections.findByWorkspaceIdAndPlatformAndProviderPrincipal(workspaceId("private"),
+				"linkedin", "abc123");
+		assertThat(saved).isPresent();
+		assertThat(saved.get().mode()).isEqualTo("pasted");
+		assertThat(saved.get().enabled()).isTrue();
+
+		// a rejected token persists a disabled unverified row, no secret rendered
+		this.mockMvc
+			.perform(post("/w/private/accounts/connections").with(csrf())
+				.session(session)
+				.param("platform", "linkedin")
+				.param("mode", "pasted")
+				.param("credential", "li-bad-token"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(flash().attribute("error", containsString("HTTP 401")));
+		this.mockMvc.perform(get("/w/private/accounts").session(session))
+			.andExpect(content().string(not(containsString("li-good-token"))));
 	}
 
 	@Test
