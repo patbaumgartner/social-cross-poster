@@ -28,13 +28,13 @@ import com.patbaumgartner.socialcrossposter.notify.NotificationException;
  * author's posts) and no post matches, the write definitely did not happen →
  * NOT_CONFIRMED, which permits repeating the exact frozen payload. When the page is full,
  * the match could lie beyond it → INCONCLUSIVE, so the delivery becomes NEEDS_ATTENTION
- * and is never blindly repeated. Media-attached payloads are INCONCLUSIVE (LinkedIn media
- * is not wired, so such a delivery could never have been sent). The API base host is
- * re-validated with the shared SSRF rules + fresh DNS on every call via
- * {@link LinkedInProbe#validatedBase} (arc42 §8), the token travels only in the
- * Authorization header of the one read call, and all failures are INCONCLUSIVE with
- * sanitized details — never the token, never a provider body (ADR-007). The bean is
- * stateless (PlatformReconciler contract).
+ * and is never blindly repeated. For a media-attached frozen payload (UC-13) the
+ * read-back cannot verify the image bytes, so a match requires the exact text AND an
+ * IMAGE-category post. The API base host is re-validated with the shared SSRF rules +
+ * fresh DNS on every call via {@link LinkedInProbe#validatedBase} (arc42 §8), the token
+ * travels only in the Authorization header of the one read call, and all failures are
+ * INCONCLUSIVE with sanitized details — never the token, never a provider body (ADR-007).
+ * The bean is stateless (PlatformReconciler contract).
  */
 @Component
 public class LinkedInReconciler implements PlatformReconciler {
@@ -80,10 +80,7 @@ public class LinkedInReconciler implements PlatformReconciler {
 		if (text.isBlank()) {
 			return ReconcileResult.inconclusive("The frozen payload text is empty — it cannot be matched read-back.");
 		}
-		if (!context.media().isEmpty()) {
-			return ReconcileResult
-				.inconclusive("LinkedIn media is not wired — a media-attached delivery could never have been sent.");
-		}
+		boolean withMedia = !context.media().isEmpty();
 		String base;
 		try {
 			base = LinkedInProbe.validatedBase(this.properties);
@@ -123,7 +120,10 @@ public class LinkedInReconciler implements PlatformReconciler {
 		for (Object element : elements) {
 			String match = commentaryTextOf(element);
 			String id = elementIdOf(element);
-			if (match != null && match.equals(text) && id != null) {
+			// UC-13: for a media-attached frozen payload the read-back cannot verify the
+			// image bytes, so a match needs the exact text AND an IMAGE-category post
+			boolean categoryOk = !withMedia || "IMAGE".equals(mediaCategoryOf(element));
+			if (match != null && match.equals(text) && id != null && categoryOk) {
 				return ReconcileResult.confirmed("linkedin:share:" + id);
 			}
 		}
@@ -159,6 +159,24 @@ public class LinkedInReconciler implements PlatformReconciler {
 			return null;
 		}
 		return commentaryMap.get("text") instanceof String t ? t : null;
+	}
+
+	/**
+	 * Extracts {@code specificContent.com.linkedin.ugc.ShareContent.shareMediaCategory}.
+	 */
+	private static String mediaCategoryOf(Object element) {
+		if (!(element instanceof Map<?, ?> elementMap)) {
+			return null;
+		}
+		Object specific = elementMap.get("specificContent");
+		if (!(specific instanceof Map<?, ?> specificMap)) {
+			return null;
+		}
+		Object share = specificMap.get("com.linkedin.ugc.ShareContent");
+		if (!(share instanceof Map<?, ?> shareMap)) {
+			return null;
+		}
+		return shareMap.get("shareMediaCategory") instanceof String c ? c : null;
 	}
 
 	private static String elementIdOf(Object element) {
