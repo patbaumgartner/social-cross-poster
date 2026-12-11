@@ -145,9 +145,10 @@ public class OauthService {
 		OAuthFlow.TokenExchange exchange = flow.exchangeCode(grant.host(), grant.clientId(), clientSecret, code,
 				grant.redirectUri());
 		// same credential shape as the pasted flow, so probe/storage/publishing are
-		// unchanged
+		// unchanged (UC-02 seventh slice: the flow decides the shape — LinkedIn stores
+		// a bare access token, Mastodon '<host> <access-token>')
 		ConnectionService.ConnectResult result = this.connections.connect(grant.workspaceId(), workspace.slug(),
-				grant.platform(), "oauth", null, grant.host() + " " + exchange.accessToken());
+				grant.platform(), "oauth", null, flow.credentialForGrant(grant.host(), exchange.accessToken()));
 		if (result.connection() == null) {
 			return new CompleteResult(workspace.slug(), null, result.error());
 		}
