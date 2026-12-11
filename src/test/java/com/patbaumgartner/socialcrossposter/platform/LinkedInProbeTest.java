@@ -71,6 +71,18 @@ class LinkedInProbeTest {
 	}
 
 	@Test
+	void oauthModeVerifiesTheBareAccessTokenTheSameWay() {
+		// UC-02 seventh slice: after the authorization-code callback the credential is a
+		// bare access token, verified with the same read-only GET /v2/me
+		ProbeResult result = this.probe.probe("oauth", "li-oauth-token");
+
+		assertThat(result.principal()).isEqualTo("abc123");
+		assertThat(this.captured.get(0).authorization()).isEqualTo("Bearer li-oauth-token");
+		assertThat(this.probe.oauthSupported()).isTrue();
+		assertThat(this.probe.supportedModes()).containsExactlyInAnyOrder("pasted", "oauth");
+	}
+
+	@Test
 	void pastedTokenIsVerifiedReadOnlyAndMemberIdBecomesPrincipal() {
 		ProbeResult result = this.probe.probe("pasted", "li-token-123");
 
@@ -99,7 +111,7 @@ class LinkedInProbeTest {
 			.hasMessageContaining("<access-token>");
 		assertThatThrownBy(() -> this.probe.probe("pasted", "two parts")).isInstanceOf(ProbeException.class)
 			.hasMessageContaining("single");
-		assertThatThrownBy(() -> this.probe.probe("oauth", "x")).isInstanceOf(ProbeException.class)
+		assertThatThrownBy(() -> this.probe.probe("pairing", "x")).isInstanceOf(ProbeException.class)
 			.hasMessageContaining("pasted");
 		assertThat(this.captured).isEmpty();
 	}

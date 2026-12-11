@@ -112,7 +112,8 @@ class AccountFlowTest {
 		// UC-02 sixth slice: the LinkedIn probe is mocked here (real /v2/me call, SSRF
 		// host rules and token handling are covered by LinkedInProbeTest).
 		given(this.linkedinProbe.platform()).willReturn("linkedin");
-		given(this.linkedinProbe.supportedModes()).willReturn(Set.of("pasted"));
+		given(this.linkedinProbe.supportedModes()).willReturn(Set.of("pasted", "oauth"));
+		given(this.linkedinProbe.oauthSupported()).willReturn(true);
 		given(this.linkedinProbe.probe("pasted", "li-good-token"))
 			.willReturn(new ProbeResult("abc123", "Alice Example (abc123)"));
 		given(this.linkedinProbe.probe("pasted", "li-bad-token"))
