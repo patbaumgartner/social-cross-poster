@@ -29,8 +29,9 @@ import com.patbaumgartner.socialcrossposter.notify.SsrfHostRules;
  * which is how tests point the probe at a local server; arc42 section 8). The token
  * travels only in the Authorization header of the one read call, is never logged or
  * returned, and all failures are sanitized {@link ProbeException}s (ADR-007). The bean is
- * stateless (PlatformProbe contract). Publishing is wired separately (UC-05 continuation)
- * and fails closed until then.
+ * stateless (PlatformProbe contract). Publishing is wired by {@link LinkedInPublisher}
+ * (UC-05 continuation), which reuses the {@link #validatedBase} SSRF validation so the
+ * LinkedIn-scoped token is only ever sent to the configured API base.
  */
 @Component
 public class LinkedInProbe implements PlatformProbe {
@@ -63,31 +64,19 @@ public class LinkedInProbe implements PlatformProbe {
 		if (!"pasted".equals(mode)) {
 			throw new ProbeException("LinkedIn credentials are pasted as '<access-token>'.");
 		}
-		if (credential == null || credential.isBlank()) {
-			throw new ProbeException("LinkedIn credentials are pasted as '<access-token>'.");
-		}
-		String token = credential.trim();
-		if (token.contains(" ")) {
-			throw new ProbeException("LinkedIn credentials are a single '<access-token>' (no spaces).");
-		}
-		String base = this.properties.linkedinApiBase() == null ? "https://api.linkedin.com"
-				: this.properties.linkedinApiBase().replaceAll("/+$", "");
-		String host = hostOf(base);
-		boolean allowListed = isAllowListed(host);
+		String token = parseToken(credential);
+		String base;
 		try {
-			SsrfHostRules.assertHostNameAllowed(host);
-			InetAddress[] addresses = SsrfHostRules.resolve(host);
-			SsrfHostRules.assertAddressesAllowed(addresses, allowListed);
+			base = validatedBase(this.properties);
 		}
 		catch (NotificationException ex) {
 			throw new ProbeException(ex.getMessage(), ex);
 		}
-		String scheme = allowListed ? "http" : "https";
-		String url = scheme + "://" + hostAndPort(base) + "/v2/me";
+		String url = base + "/v2/me";
 		Map<String, Object> me;
 		try {
 			String body = this.restClientBuilder.clone()
-				.requestFactory(requestFactory())
+				.requestFactory(requestFactory(this.properties))
 				.build()
 				.get()
 				.uri(url)
@@ -116,10 +105,48 @@ public class LinkedInProbe implements PlatformProbe {
 		return new ProbeResult(memberId, (name.isBlank() ? "LinkedIn member " : name + " (") + memberId + ")");
 	}
 
-	private boolean isAllowListed(String host) {
-		List<String> allowed = this.properties.allowedInternalHosts() == null ? List.of()
-				: this.properties.allowedInternalHosts().stream().map((h) -> h.toLowerCase(Locale.ROOT)).toList();
-		return SsrfHostRules.isAllowListed(allowed, host);
+	/**
+	 * Validates the pasted credential shape and returns the bare token (a single
+	 * whitespace-free {@code <access-token>}).
+	 */
+	static String parseToken(String credential) {
+		if (credential == null || credential.isBlank()) {
+			throw new ProbeException("LinkedIn credentials are pasted as '<access-token>'.");
+		}
+		String token = credential.trim();
+		if (token.chars().anyMatch(Character::isWhitespace)) {
+			throw new ProbeException("LinkedIn credentials are a single '<access-token>' (no spaces).");
+		}
+		return token;
+	}
+
+	/**
+	 * Validates the configured API base with the shared {@link SsrfHostRules} (fresh DNS
+	 * per call, metadata/private/loopback denied unless allow-listed) and returns the
+	 * usable {@code scheme://host[:port]} prefix — plain http only for allow-listed
+	 * hosts, which is how tests point the API at a local server (arc42 section 8). Shared
+	 * with {@link LinkedInPublisher} so the token is only ever sent to this validated
+	 * base.
+	 */
+	static String validatedBase(PlatformProperties properties) {
+		String raw = properties.linkedinApiBase() == null ? "https://api.linkedin.com"
+				: properties.linkedinApiBase().replaceAll("/+$", "");
+		String host = hostOf(raw);
+		List<String> allowed = properties.allowedInternalHosts() == null ? List.of()
+				: properties.allowedInternalHosts().stream().map((h) -> h.toLowerCase(Locale.ROOT)).toList();
+		boolean allowListed = SsrfHostRules.isAllowListed(allowed, host);
+		SsrfHostRules.assertHostNameAllowed(host);
+		InetAddress[] addresses = SsrfHostRules.resolve(host);
+		SsrfHostRules.assertAddressesAllowed(addresses, allowListed);
+		String scheme = allowListed ? "http" : "https";
+		return scheme + "://" + hostAndPort(raw);
+	}
+
+	static SimpleClientHttpRequestFactory requestFactory(PlatformProperties properties) {
+		SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+		factory.setConnectTimeout(properties.probeTimeoutMs());
+		factory.setReadTimeout(properties.probeTimeoutMs());
+		return factory;
 	}
 
 	private static String hostOf(String url) {
@@ -134,13 +161,6 @@ public class LinkedInProbe implements PlatformProbe {
 		String s = url.contains("://") ? url.substring(url.indexOf("://") + 3) : url;
 		int slash = s.indexOf('/');
 		return slash > 0 ? s.substring(0, slash) : s;
-	}
-
-	private SimpleClientHttpRequestFactory requestFactory() {
-		SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-		factory.setConnectTimeout(this.properties.probeTimeoutMs());
-		factory.setReadTimeout(this.properties.probeTimeoutMs());
-		return factory;
 	}
 
 }
