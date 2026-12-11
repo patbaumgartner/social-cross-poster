@@ -75,7 +75,7 @@ class ExperimentPairingFlowTest {
 	@Test
 	void pairWithAdapterWithoutPairingSupportStillFailsClosed() throws Exception {
 		given(this.signalProbe.startPairing())
-			.willThrow(new ProbeException("This platform adapter has no locally protected pairing path (ADR-010)."));
+			.willThrow(new ProbeException("This platform adapter has no locally protected pairing path."));
 		MockHttpSession session = login();
 		this.mockMvc.perform(post("/w/private/experiments/signal/pair").with(csrf()).session(session))
 			.andExpect(status().is3xxRedirection())

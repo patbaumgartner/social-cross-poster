@@ -152,7 +152,7 @@ class ConnectionServiceTest {
 		assertThatThrownBy(() -> this.service.connect(WS, "private", "whatsapp-business", "pasted", "Biz", "secret"))
 			.isInstanceOf(ProbeException.class)
 			.hasMessageContaining("WhatsApp Business is not supported")
-			.hasMessageContaining("ADR-010");
+			.hasMessageNotContaining("ADR-");
 
 		verify(this.platforms, never()).find(anyString());
 		verify(this.connections, never()).save(any());

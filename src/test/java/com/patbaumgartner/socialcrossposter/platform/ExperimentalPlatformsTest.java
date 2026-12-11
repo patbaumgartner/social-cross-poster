@@ -121,20 +121,20 @@ class ExperimentalPlatformsTest {
 		assertThatThrownBy(() -> gate(true, Map.of("whatsapp-business", "record"), List.of()))
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessageContaining("excluded")
-			.hasMessageContaining("ADR-010");
+			.hasMessageNotContaining("ADR-");
 		assertThatThrownBy(() -> gate(true, Map.of("telegram", "record"), List.of()))
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessageContaining("not an experimental target");
 		assertThatThrownBy(() -> gate(true, Map.of("signal", "  "), List.of()))
 			.isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("dated ADR-010 record");
+			.hasMessageContaining("dated feasibility record");
 	}
 
 	@Test
 	void excludedPlatformsReportPermanentExclusion() {
 		ExperimentalPlatforms.Availability a = this.enabled.availability("whatsapp-business");
 		assertThat(a.available()).isFalse();
-		assertThat(a.reason()).contains("excluded").contains("ADR-010");
+		assertThat(a.reason()).contains("excluded").doesNotContain("ADR-");
 	}
 
 	@Test
@@ -148,7 +148,7 @@ class ExperimentalPlatformsTest {
 		assertThatThrownBy(() -> this.enabled.requireConnectable("whatsapp-business"))
 			.isInstanceOf(ProbeException.class)
 			.hasMessageContaining("WhatsApp Business is not supported")
-			.hasMessageContaining("ADR-010");
+			.hasMessageNotContaining("ADR-");
 		assertThatThrownBy(() -> this.disabled.requireConnectable("whatsapp-business"))
 			.isInstanceOf(ProbeException.class)
 			.hasMessageContaining("not supported");
