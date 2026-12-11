@@ -35,6 +35,16 @@ public interface OAuthFlow {
 	TokenExchange exchangeCode(String host, String clientId, String clientSecret, String code, String redirectUri);
 
 	/**
+	 * The stored credential shape for a completed grant (UC-02 seventh slice): the
+	 * default is {@code "<host> <access-token>"} (Mastodon); platforms whose pasted
+	 * credential is a bare token (LinkedIn) override this to return only the access
+	 * token, so the post-callback probe sees exactly the pasted shape.
+	 */
+	default String credentialForGrant(String host, String accessToken) {
+		return (host == null ? "" : host) + " " + accessToken;
+	}
+
+	/**
 	 * Whether this flow can refresh an expired access token (UC-02 alternative flow 2).
 	 * Defaults to {@code false} — platforms without a refresh grant reconnect manually.
 	 */
