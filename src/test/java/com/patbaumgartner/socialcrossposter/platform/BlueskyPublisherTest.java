@@ -100,7 +100,8 @@ class BlueskyPublisherTest {
 		this.server.start();
 		this.port = this.server.getAddress().getPort();
 		this.did = "did:web:127.0.0.1:" + this.port;
-		this.atproto = new BlueskyAtproto(RestClient.builder(), new PlatformProperties(List.of("127.0.0.1"), 3000));
+		this.atproto = new BlueskyAtproto(RestClient.builder(),
+				new PlatformProperties(List.of("127.0.0.1"), 3000, "https://api.linkedin.com"));
 		this.publisher = new BlueskyPublisher(this.atproto);
 	}
 
