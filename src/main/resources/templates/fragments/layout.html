@@ -15,12 +15,14 @@
     <a class="brand" href="/">Social Cross-Poster</a>
     <span class="workspace-badge" th:if="${workspace != null}" th:attr="data-ws=${workspace.slug}"
           th:text="${workspace.label}">Workspace</span>
-    <a th:if="${workspace != null}" th:href="@{/w/{slug}/accounts(slug=${workspace.slug})}">Accounts</a>
-    <a th:if="${workspace != null}" th:href="@{/w/{slug}/contacts(slug=${workspace.slug})}">Contacts</a>
-    <a th:if="${workspace != null}" th:href="@{/w/{slug}/posts(slug=${workspace.slug})}">Posts</a>
-    <a th:if="${workspace != null}" th:href="@{/w/{slug}/compose(slug=${workspace.slug})}">Compose</a>
-    <a th:if="${workspace != null}" th:href="@{/w/{slug}/history(slug=${workspace.slug})}">History</a>
-    <a th:if="${workspace != null}" th:href="@{/w/{slug}/schedules(slug=${workspace.slug})}">Schedules</a>
+    <nav class="topbar-nav" aria-label="Primary" th:if="${workspace != null}">
+      <a th:href="@{/w/{slug}/accounts(slug=${workspace.slug})}">Accounts</a>
+      <a th:href="@{/w/{slug}/contacts(slug=${workspace.slug})}">Contacts</a>
+      <a th:href="@{/w/{slug}/posts(slug=${workspace.slug})}">Posts</a>
+      <a th:href="@{/w/{slug}/compose(slug=${workspace.slug})}">Compose</a>
+      <a th:href="@{/w/{slug}/history(slug=${workspace.slug})}">History</a>
+      <a th:href="@{/w/{slug}/schedules(slug=${workspace.slug})}">Schedules</a>
+    </nav>
     <form class="logout" method="post" th:action="@{/logout}">
       <button type="submit">Sign out</button>
     </form>
