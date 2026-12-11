@@ -149,7 +149,11 @@ public class LinkedInProbe implements PlatformProbe {
 		return factory;
 	}
 
-	private static String hostOf(String url) {
+	/**
+	 * Host (without port) of a URL — shared with the publisher/remote actor for upload
+	 * URLs.
+	 */
+	static String hostOf(String url) {
 		String s = url.contains("://") ? url.substring(url.indexOf("://") + 3) : url;
 		int slash = s.indexOf('/');
 		s = slash > 0 ? s.substring(0, slash) : s;
