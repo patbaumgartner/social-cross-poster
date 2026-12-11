@@ -24,8 +24,7 @@ public record ImportGrantProperties(String baseUrl, String signingKey, String si
 			baseUrl = "http://localhost:8080";
 		}
 		if (!StringUtils.hasText(signingKey)) {
-			throw new IllegalStateException(
-					"app.import-grants.signing-key is required — bind it to app.secrets.key (ADR-007).");
+			throw new IllegalStateException("app.import-grants.signing-key is required — bind it to app.secrets.key.");
 		}
 		if (!StringUtils.hasText(signingKeyId)) {
 			signingKeyId = "v1";

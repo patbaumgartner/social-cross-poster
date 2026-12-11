@@ -7,17 +7,17 @@
     <h1 th:text="${workspace.label} + ' — dashboard'">Dashboard</h1>
     <p>Workspace <strong th:text="${workspace.slug}">slug</strong> · timezone
       <span th:text="${workspace.timezone}">Europe/Zurich</span></p>
-    <p><a th:href="@{/w/{slug}/accounts(slug=${workspace.slug})}">Accounts &amp; destinations (UC-02)</a></p>
-    <p><a th:href="@{/w/{slug}/contacts(slug=${workspace.slug})}">Contacts &amp; mentions (UC-03)</a></p>
-    <p><a th:href="@{/w/{slug}/posts(slug=${workspace.slug})}">Posts &amp; compose (UC-04)</a> ·
+    <p><a th:href="@{/w/{slug}/accounts(slug=${workspace.slug})}">Accounts &amp; destinations</a></p>
+    <p><a th:href="@{/w/{slug}/contacts(slug=${workspace.slug})}">Contacts &amp; mentions</a></p>
+    <p><a th:href="@{/w/{slug}/posts(slug=${workspace.slug})}">Posts &amp; compose</a> ·
        <a th:href="@{/w/{slug}/compose(slug=${workspace.slug})}">+ New post</a> ·
-       <a th:href="@{/w/{slug}/history(slug=${workspace.slug})}">History (UC-06)</a></p>
-    <p><a th:href="@{/w/{slug}/ai(slug=${workspace.slug})}">AI assistant (UC-16)</a> ·
-       <a th:href="@{/w/{slug}/settings(slug=${workspace.slug})}">Settings (UC-15)</a></p>
+       <a th:href="@{/w/{slug}/history(slug=${workspace.slug})}">History</a></p>
+    <p><a th:href="@{/w/{slug}/ai(slug=${workspace.slug})}">AI assistant</a> ·
+       <a th:href="@{/w/{slug}/settings(slug=${workspace.slug})}">Settings</a></p>
     <p><a th:href="@{/}">&larr; All workspaces</a></p>
 
     <section class="card">
-      <h2>Notifications (UC-12)</h2>
+      <h2>Notifications</h2>
       <p>In-app events are authoritative and always shown here; webhook and SMTP channels deliver
         them externally with bounded retries (webhooks carry a signed payload). Summaries are
         redacted — no draft text, tokens or raw provider bodies.</p>
@@ -36,7 +36,7 @@
       <h3>Webhook channels</h3>
       <p>Outbound URLs must be https to a public host (the SSRF guard re-validates DNS at send
         time and denies private/loopback/link-local/metadata targets, userinfo and redirects).
-        The HMAC signing secret is generated server-side and stored encrypted (ADR-007).</p>
+        The HMAC signing secret is generated server-side and stored encrypted.</p>
       <form th:action="@{/w/{slug}/notifications/channels(slug=${workspace.slug})}" method="post">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
         <label>Label <input type="text" name="label" maxlength="80" required/></label>
@@ -50,7 +50,7 @@
       <p>SMTP targets pass the same SSRF guard as webhook URLs (DNS re-resolved at send time;
         private/loopback/link-local/metadata targets denied). Canonical port/TLS mapping:
         25 = NONE (deployment allow-list only), 465 = IMPLICIT_TLS, 587 = STARTTLS. The
-        password is stored encrypted (ADR-007) and never shown again.</p>
+        password is stored encrypted and never shown again.</p>
       <form th:action="@{/w/{slug}/notifications/smtp-channels(slug=${workspace.slug})}" method="post">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
         <label>Label <input type="text" name="label" maxlength="80" required/></label>

@@ -66,7 +66,7 @@ public class ExperimentalPlatforms {
 			String value = entry.getValue();
 			if (isExcluded(key)) {
 				throw new IllegalStateException("app.experimental.feasibility contains the excluded platform '" + key
-						+ "' — WhatsApp Business is not supported (ADR-010).");
+						+ "' — WhatsApp Business is not supported.");
 			}
 			if (!isExperimental(key)) {
 				throw new IllegalStateException("app.experimental.feasibility key '" + key
@@ -74,7 +74,7 @@ public class ExperimentalPlatforms {
 			}
 			if (!StringUtils.hasText(value)) {
 				throw new IllegalStateException(
-						"app.experimental.feasibility entry '" + key + "' needs a dated ADR-010 record text.");
+						"app.experimental.feasibility entry '" + key + "' needs a dated feasibility record text.");
 			}
 			normalized.put(key, value.trim());
 		}
@@ -141,8 +141,7 @@ public class ExperimentalPlatforms {
 	public Availability availability(String platform) {
 		String p = normalize(platform);
 		if (isExcluded(p)) {
-			return new Availability(p, false, "permanently excluded — WhatsApp Business is not supported (ADR-010)",
-					List.of());
+			return new Availability(p, false, "permanently excluded — WhatsApp Business is not supported", List.of());
 		}
 		if (!isExperimental(p)) {
 			return new Availability(p, false, "not an experimental target", List.of());
@@ -153,7 +152,7 @@ public class ExperimentalPlatforms {
 		}
 		if (!feasibilityPassed(p)) {
 			return new Availability(p, false,
-					"unavailable — no bridge has passed the ADR-010 feasibility probe, so no pairing endpoint is offered",
+					"unavailable — no bridge has passed the feasibility probe, so no pairing endpoint is offered",
 					destinationKinds(p));
 		}
 		if (!bridgeWired(p)) {
@@ -177,7 +176,7 @@ public class ExperimentalPlatforms {
 		String p = normalize(platform);
 		if (isExcluded(p)) {
 			throw new ProbeException(
-					"WhatsApp Business is not supported (ADR-010): no Cloud API, Business onboarding, Business messaging or Business credentials. Personal WhatsApp Status is the only WhatsApp candidate.");
+					"WhatsApp Business is not supported: no Cloud API, Business onboarding, Business messaging or Business credentials. Personal WhatsApp Status is the only WhatsApp candidate.");
 		}
 		if (isExperimental(p)) {
 			if (!enabled()) {
@@ -186,7 +185,7 @@ public class ExperimentalPlatforms {
 			}
 			if (!feasibilityPassed(p)) {
 				throw new ProbeException("Experimental target '" + p
-						+ "' is unavailable: no bridge has passed the ADR-010 feasibility probe, so no pairing endpoint is offered.");
+						+ "' is unavailable: no bridge has passed the feasibility probe, so no pairing endpoint is offered.");
 			}
 			if (!bridgeWired(p)) {
 				throw new ProbeException("Experimental target '" + p
@@ -213,7 +212,7 @@ public class ExperimentalPlatforms {
 	void requireVerifiedKind(String platform, String kind) {
 		String p = normalize(platform);
 		if (isExcluded(p)) {
-			throw new ProbeException("WhatsApp Business is not supported (ADR-010).");
+			throw new ProbeException("WhatsApp Business is not supported.");
 		}
 		if (!isExperimental(p)) {
 			return;
@@ -222,7 +221,7 @@ public class ExperimentalPlatforms {
 		Set<String> kinds = DESTINATION_KINDS.getOrDefault(p, Set.of());
 		if (p.equals("signal") && k.equals("story")) {
 			throw new ProbeException(
-					"Signal story targets are unavailable: story publishing is a separate capability that has not passed the ADR-010 feasibility probe, and a chat message is never sent as a fallback.");
+					"Signal story targets are unavailable: story publishing is a separate capability that has not passed the feasibility probe, and a chat message is never sent as a fallback.");
 		}
 		if (!kinds.contains(k)) {
 			throw new ProbeException("Destination kind '" + k + "' is not a verified kind for experimental target '" + p

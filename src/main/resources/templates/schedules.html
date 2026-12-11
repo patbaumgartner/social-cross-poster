@@ -11,9 +11,9 @@
     <p class="notice" role="status" th:if="${notice}" th:text="${notice}">Notice</p>
 
     <section class="card">
-      <h2>One-time schedules (UC-10)</h2>
+      <h2>One-time schedules</h2>
       <p><em>Dispatch is best-effort: remote post-create is allowed until 15 minutes after the scheduled
-        instant; later it needs renewed approval (ADR-016). Manage each schedule on its post page.</em></p>
+        instant; later it needs renewed approval. Manage each schedule on its post page.</em></p>
       <p th:if="${rows.isEmpty()}"><em>No schedules yet — schedule a post from its page.</em></p>
       <table th:if="${!rows.isEmpty()}">
         <thead>

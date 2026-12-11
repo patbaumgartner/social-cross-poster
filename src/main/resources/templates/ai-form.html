@@ -8,10 +8,10 @@
     <p class="alert" role="alert" th:if="${error}" th:text="${error}">Error</p>
     <p th:if="${!aiEnabled}">AI assistance is <strong>disabled</strong> for this workspace — configure opt-in, model,
       processing region, spending cap and API key on the
-      <a th:href="@{/w/{slug}/settings(slug=${workspace.slug})}">settings page</a> first (ADR-016).</p>
+      <a th:href="@{/w/{slug}/settings(slug=${workspace.slug})}">settings page</a> first.</p>
     <form method="post" th:action="@{/w/{slug}/ai/run(slug=${workspace.slug})}">
       <fieldset>
-        <legend>Assistant action (UC-16)</legend>
+        <legend>Assistant action</legend>
         <label>Action
           <select name="action">
             <option value="" selected disabled>Choose…</option>

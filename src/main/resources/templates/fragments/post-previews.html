@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
-  <!-- UC-04 preview fragment: one entry per selected destination. Shows the effective
+  <!-- Preview fragment: one entry per selected destination. Shows the effective
        text after override precedence (destination -> platform -> default), the platform
-       counter against its limit, blockers (over-limit / explicit clear — never truncated,
-       ADR-003 point 3) and the resolved mentions with their status. -->
+       counter against its limit, blockers (over-limit / explicit clear — never truncated)
+       and the resolved mentions with their status. -->
   <ul th:fragment="previews" class="previews">
     <li th:if="${previews.isEmpty()}"><em>No destinations selected — nothing to preview.</em></li>
     <li th:each="p : ${previews}" th:classappend="${p.overLimit or !p.blockers.isEmpty()} ? 'blocked'">

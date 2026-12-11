@@ -14,7 +14,7 @@ public interface PlatformProbe {
 	/** Platform key, e.g. {@code telegram}. */
 	String platform();
 
-	/** Credential modes this provider actually supports (ADR-006). */
+	/** Credential modes this provider actually supports. */
 	Set<String> supportedModes();
 
 	/**
@@ -46,7 +46,7 @@ public interface PlatformProbe {
 	 * has no pairing path
 	 */
 	default PairingStart startPairing() {
-		throw new ProbeException("This platform adapter has no locally protected pairing path (ADR-010).");
+		throw new ProbeException("This platform adapter has no locally protected pairing path.");
 	}
 
 }

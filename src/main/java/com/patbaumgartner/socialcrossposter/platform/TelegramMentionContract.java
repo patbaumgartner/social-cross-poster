@@ -36,7 +36,7 @@ public class TelegramMentionContract implements MentionContract {
 		}
 		return MentionResolution.fallback(displayName,
 				"This handle is not a Telegram username, so no native mention is possible; "
-						+ "the preview shows the display name only and no notification is claimed (ADR-003).");
+						+ "the preview shows the display name only and no notification is claimed.");
 	}
 
 }

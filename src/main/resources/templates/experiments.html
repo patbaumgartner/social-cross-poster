@@ -12,7 +12,7 @@
 
     <section class="card">
       <h2>Protected setup path <small th:text="'(' + ${experimentalLabel} + ')'">(experimental / unofficial)</small></h2>
-      <p>Optional, unofficial experiments (ADR-010). This setup path is private: it sits behind the owner
+      <p>Optional, unofficial experiments. This setup path is private: it sits behind the owner
         login on the loopback-only deployment and there is no public pairing/admin UI; sessions stay
         isolated per workspace and connection. No experiment is a core-release requirement, and opt-in does
         not imply guaranteed delivery, account safety, or official API support. WhatsApp Business is never
@@ -41,7 +41,7 @@
         </tbody>
       </table>
       <p>Without a proven bridge no pairing endpoint or wizard is offered — a target shows its precise
-        unavailability reason instead (UC-14 alternative flow 1). Signal story publishing is a separate
+        unavailability reason instead. Signal story publishing is a separate
         capability and stays blocked, never sent as a chat message instead.</p>
     </section>
   </main>
