@@ -40,8 +40,11 @@ public class LinkedInPublisher implements PlatformPublisher {
 
 	public static final String PLATFORM = LinkedInProbe.PLATFORM;
 
-	/** Author URNs accepted as the destination's provider account id. */
-	private static final Pattern AUTHOR_URN = Pattern.compile("^urn:li:(person|organization):[A-Za-z0-9_-]+$");
+	/**
+	 * Author URNs accepted as the destination's provider account id (shared with the
+	 * reconciler).
+	 */
+	static final Pattern AUTHOR_URN = Pattern.compile("^urn:li:(person|organization):[A-Za-z0-9_-]+$");
 
 	private final RestClient.Builder restClientBuilder;
 
