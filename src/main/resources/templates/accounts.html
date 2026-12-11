@@ -80,6 +80,8 @@
           <code>verify_credentials</code> endpoint. Bluesky: paste <code>&lt;handle&gt; &lt;app-password&gt;</code>,
           e.g. <code>alice.bsky.social xxxx-…</code> — verified read-only via the AT Protocol
           (<code>/.well-known/atproto-did</code> → DID document → PDS <code>getProfile</code>).
+          LinkedIn: paste the single <code>&lt;access-token&gt;</code> — verified read-only via
+          <code>GET /v2/me</code> on the fixed LinkedIn API (the token is only ever sent there).
           Hosts are validated with the same SSRF rules as outbound webhooks (arc42 §8).</small></p>
         <button class="primary" type="submit">Connect &amp; verify</button>
       </form>
