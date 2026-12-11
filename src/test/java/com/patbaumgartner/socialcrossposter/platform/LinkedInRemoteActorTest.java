@@ -2,6 +2,7 @@ package com.patbaumgartner.socialcrossposter.platform;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
@@ -17,19 +18,21 @@ import org.springframework.web.client.RestClient;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Tests for {@link LinkedInRemoteActor} (UC-08 third slice) against a real local
- * {@link HttpServer} on 127.0.0.1 (allow-listed API base, same pattern as
+ * Tests for {@link LinkedInRemoteActor} (UC-08 third + fourth slices) against a real
+ * local {@link HttpServer} on 127.0.0.1 (allow-listed API base, same pattern as
  * {@link LinkedInProbeTest}): DELETE goes to {@code DELETE /v2/ugcPosts/{encoded urn}}
- * with the token only in the Authorization header plus the Restli protocol header; 2xx
- * confirms SUCCESS with the unchanged external ref, 404 also confirms (deletion is
- * idempotent), other 4xx is FAILED, 5xx/transport is UNKNOWN, and details never contain
- * the token or a body (ADR-007). EDIT is not a supported action and fails closed without
- * any HTTP call, as do a malformed credential, a non-share external ref and a
- * non-allow-listed private base.
+ * and EDIT to {@code POST /rest/posts/{encoded urn}} with {@code X-RestLi-Method:
+ * PARTIAL_UPDATE} + {@code Linkedin-Version}, in both cases with the token only in the
+ * Authorization header; 2xx confirms SUCCESS with the unchanged external ref, 404 also
+ * confirms the delete (idempotent), other 4xx is FAILED, 5xx/transport is UNKNOWN, and
+ * details never contain the token, a body or the replacement text (ADR-007). Blank or
+ * over-limit replacement text fails closed without any HTTP call, as do a malformed
+ * credential, a non-share external ref and a non-allow-listed private base.
  */
 class LinkedInRemoteActorTest {
 
-	private record Captured(String method, String path, String authorization, String restliVersion) {
+	private record Captured(String method, String path, String authorization, String restliVersion, String restliMethod,
+			String linkedinVersion, String body) {
 	}
 
 	private HttpServer server;
@@ -46,9 +49,12 @@ class LinkedInRemoteActorTest {
 	void setUp() throws IOException {
 		this.server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
 		this.server.createContext("/", (exchange) -> {
+			String requestBody = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
 			this.captured.add(new Captured(exchange.getRequestMethod(), exchange.getRequestURI().getRawPath(),
 					exchange.getRequestHeaders().getFirst(HttpHeaders.AUTHORIZATION),
-					exchange.getRequestHeaders().getFirst("X-Restli-Protocol-Version")));
+					exchange.getRequestHeaders().getFirst("X-Restli-Protocol-Version"),
+					exchange.getRequestHeaders().getFirst("X-RestLi-Method"),
+					exchange.getRequestHeaders().getFirst("Linkedin-Version"), requestBody));
 			exchange.sendResponseHeaders(this.status.get(), -1);
 			exchange.close();
 		});
@@ -118,13 +124,58 @@ class LinkedInRemoteActorTest {
 		assertThat(result.detail()).contains("HTTP 500").doesNotContain("li-token-secret");
 	}
 
+	private RemoteActionContext editContext(String text) {
+		return new RemoteActionContext("li-token-secret", "urn:li:person:abc123", PlatformRemoteActor.ACTION_EDIT, text,
+				"linkedin:share:urn:li:share:123");
+	}
+
 	@Test
-	void editIsUnsupportedAndFailsClosedWithoutHttpCall() {
-		PublishResult result = this.actor.execute(new RemoteActionContext("li-token-secret", "urn:li:person:abc123",
-				PlatformRemoteActor.ACTION_EDIT, "new text", "linkedin:share:urn:li:share:123"));
+	void editPatchesCommentaryViaRestPostsPartialUpdate() {
+		PublishResult result = this.actor.execute(editContext("edited \"text\"\nline2"));
+
+		assertThat(result.outcome()).isEqualTo(PublishOutcome.SUCCESS);
+		assertThat(result.externalRef()).isEqualTo("linkedin:share:urn:li:share:123");
+		Captured call = this.captured.get(0);
+		assertThat(call.method()).isEqualTo("POST");
+		assertThat(call.path()).isEqualTo("/rest/posts/urn%3Ali%3Ashare%3A123");
+		assertThat(call.authorization()).isEqualTo("Bearer li-token-secret");
+		assertThat(call.restliVersion()).isEqualTo("2.0.0");
+		assertThat(call.restliMethod()).isEqualTo("PARTIAL_UPDATE");
+		assertThat(call.linkedinVersion()).isEqualTo(LinkedInRemoteActor.LINKEDIN_VERSION);
+		assertThat(call.body()).isEqualTo("{\"patch\":{\"$set\":{\"commentary\":\"edited \\\"text\\\"\\nline2\"}}}");
+	}
+
+	@Test
+	void editClientErrorIsFailedAndNeverLeaksTokenOrText() {
+		this.status.set(422);
+
+		PublishResult result = this.actor.execute(editContext("secret replacement text"));
 
 		assertThat(result.outcome()).isEqualTo(PublishOutcome.FAILED);
-		assertThat(result.detail()).contains("not supported");
+		assertThat(result.detail()).contains("HTTP 422")
+			.doesNotContain("li-token-secret")
+			.doesNotContain("secret replacement text");
+	}
+
+	@Test
+	void editServerErrorIsUnknown() {
+		this.status.set(503);
+
+		PublishResult result = this.actor.execute(editContext("new text"));
+
+		assertThat(result.outcome()).isEqualTo(PublishOutcome.UNKNOWN);
+		assertThat(result.detail()).contains("HTTP 503").doesNotContain("li-token-secret");
+	}
+
+	@Test
+	void blankAndOverLimitEditTextFailClosedWithoutHttpCall() {
+		PublishResult blank = this.actor.execute(editContext("  "));
+		PublishResult overLimit = this.actor.execute(editContext("x".repeat(LinkedInTextRules.MAX_TEXT_LENGTH + 1)));
+
+		assertThat(blank.outcome()).isEqualTo(PublishOutcome.FAILED);
+		assertThat(blank.detail()).contains("must not be empty");
+		assertThat(overLimit.outcome()).isEqualTo(PublishOutcome.FAILED);
+		assertThat(overLimit.detail()).contains("3000");
 		assertThat(this.captured).isEmpty();
 	}
 
