@@ -118,6 +118,14 @@ app:
     # long a started OAuth flow stays valid.
     public-base-url: ${APP_OAUTH_PUBLIC_BASE_URL:http://localhost:8080}
     grant-ttl: ${APP_OAUTH_GRANT_TTL:10m}
+    # UC-02 seventh slice: LinkedIn has no dynamic client registration — register one app
+    # in the LinkedIn Developer Portal with redirect URL <public-base-url>/oauth/callback
+    # and put its credentials here; without them the LinkedIn OAuth start fails closed.
+    # base-url is the fixed OAuth host (SSRF-validated like every other host, arc42 §8).
+    linkedin:
+      client-id: ${APP_OAUTH_LINKEDIN_CLIENT_ID:}
+      client-secret: ${APP_OAUTH_LINKEDIN_CLIENT_SECRET:}
+      base-url: ${APP_OAUTH_LINKEDIN_BASE_URL:https://www.linkedin.com}
   experimental:
     # UC-14 / ADR-010: personal WhatsApp Status and Signal are feasibility-gated
     # experiments, off by default — the core release has no bridge dependency.

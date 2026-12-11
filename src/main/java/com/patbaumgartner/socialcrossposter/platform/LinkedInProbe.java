@@ -56,12 +56,20 @@ public class LinkedInProbe implements PlatformProbe {
 
 	@Override
 	public Set<String> supportedModes() {
-		return Set.of("pasted");
+		// pasted: the owner pastes '<access-token>'; oauth: the bare access token after
+		// the authorization-code callback completed (UC-02 seventh slice) — same
+		// verification, because the LinkedIn credential shape is always a single token
+		return Set.of("pasted", "oauth");
+	}
+
+	@Override
+	public boolean oauthSupported() {
+		return true;
 	}
 
 	@Override
 	public ProbeResult probe(String mode, String credential) {
-		if (!"pasted".equals(mode)) {
+		if (!"pasted".equals(mode) && !"oauth".equals(mode)) {
 			throw new ProbeException("LinkedIn credentials are pasted as '<access-token>'.");
 		}
 		String token = parseToken(credential);
