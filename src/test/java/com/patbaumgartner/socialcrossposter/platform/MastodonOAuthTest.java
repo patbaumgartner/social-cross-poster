@@ -106,13 +106,15 @@ class MastodonOAuthTest {
 	}
 
 	@Test
-	void exchangeCodePostsToTokenEndpointAndReturnsAccessToken() {
-		this.next.set(new Stub(200, "{\"access_token\": \"tok-123\", \"token_type\": \"Bearer\"}"));
+	void exchangeCodePostsToTokenEndpointAndReturnsTokens() {
+		this.next.set(new Stub(200,
+				"{\"access_token\": \"tok-123\", \"refresh_token\": \"rt-9\", \"token_type\": \"Bearer\"}"));
 
-		String token = this.oauth.exchangeCode(host(), "cid-1", "csec-1", "code-9",
+		OAuthFlow.TokenExchange tokens = this.oauth.exchangeCode(host(), "cid-1", "csec-1", "code-9",
 				"http://localhost:8080/oauth/callback");
 
-		assertThat(token).isEqualTo("tok-123");
+		assertThat(tokens.accessToken()).isEqualTo("tok-123");
+		assertThat(tokens.refreshToken()).isEqualTo("rt-9");
 		Captured request = this.captured.get(0);
 		assertThat(request.method()).isEqualTo("POST");
 		assertThat(request.path()).isEqualTo("/oauth/token");
@@ -120,6 +122,24 @@ class MastodonOAuthTest {
 			.contains("code=code-9")
 			.contains("client_id=cid-1")
 			.contains("client_secret=csec-1");
+	}
+
+	@Test
+	void refreshAccessTokenUsesRefreshTokenGrantAndReturnsRotatedToken() {
+		this.next.set(new Stub(200,
+				"{\"access_token\": \"tok-new\", \"refresh_token\": \"rt-new\", \"token_type\": \"Bearer\"}"));
+
+		OAuthFlow.TokenExchange tokens = this.oauth.refreshAccessToken(host(), "cid-1", "csec-1", "rt-old");
+
+		assertThat(tokens.accessToken()).isEqualTo("tok-new");
+		assertThat(tokens.refreshToken()).isEqualTo("rt-new");
+		Captured request = this.captured.get(0);
+		assertThat(request.path()).isEqualTo("/oauth/token");
+		assertThat(request.body()).contains("grant_type=refresh_token")
+			.contains("refresh_token=rt-old")
+			.contains("client_id=cid-1")
+			.contains("client_secret=csec-1")
+			.doesNotContain("code=");
 	}
 
 	@Test
@@ -133,6 +153,11 @@ class MastodonOAuthTest {
 			.satisfies((ex) -> assertThat(ex.getMessage()).doesNotContain("code-9")
 				.doesNotContain("csec-1")
 				.doesNotContain("invalid_grant"));
+		// same for a rejected refresh — the refresh token never leaks
+		assertThatThrownBy(() -> this.oauth.refreshAccessToken(host(), "cid-1", "csec-1", "rt-secret"))
+			.isInstanceOf(ProbeException.class)
+			.hasMessageContaining("HTTP 400")
+			.satisfies((ex) -> assertThat(ex.getMessage()).doesNotContain("rt-secret").doesNotContain("csec-1"));
 	}
 
 	@Test
