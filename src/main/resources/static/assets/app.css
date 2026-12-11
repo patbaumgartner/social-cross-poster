@@ -1,9 +1,22 @@
 :root {
   color-scheme: light;
+  /* Touch target size: 24px minimum (WCAG 2.5.8), 44px on coarse pointers (WCAG 2.5.5) */
+  --target-size: 24px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target-size: 44px;
+  }
 }
 
 * {
   box-sizing: border-box;
+}
+
+html {
+  /* keep text inside its box down to 320 CSS px without page-level sideways scroll */
+  overflow-wrap: break-word;
 }
 
 body {
@@ -11,15 +24,74 @@ body {
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   background: #f6f7f9;
   color: #1f2933;
+  overflow-wrap: break-word;
+}
+
+/* media never overflows its column; long unbroken strings (URLs, tokens) wrap */
+img,
+video {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+a,
+code {
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
+/* visible keyboard focus everywhere, incl. on the dark topbar */
+:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.topbar :focus-visible {
+  outline-color: #93c5fd;
+}
+
+/* controls meet the input-method target size and never zoom on focus (iOS) */
+:where(button, select, textarea, input:not([type="checkbox"], [type="radio"]), .topbar a) {
+  min-block-size: var(--target-size);
+}
+
+:where(.topbar a, .actions button, details button, .logout button) {
+  display: inline-flex;
+  align-items: center;
+}
+
+input,
+select,
+textarea,
+button {
+  font-size: 1rem;
 }
 
 .topbar {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 0.75rem 1.25rem;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  padding: 0.6rem 1.25rem;
   background: #111827;
   color: #f9fafb;
+}
+
+.topbar-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
 }
 
 .topbar a {
@@ -58,7 +130,7 @@ body {
 
 .content {
   max-width: 60rem;
-  margin: 2rem auto;
+  margin: clamp(0.75rem, 3vw, 2rem) auto;
   padding: 0 1.25rem;
 }
 
@@ -175,10 +247,31 @@ section.card {
   margin-bottom: 1.5rem;
 }
 
+/* Tables scroll horizontally inside their own keyboard-focusable region (wrapped by
+   app.js) so the page itself never scrolls sideways; the header row stays visible. */
+.table-wrapper {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  margin-bottom: 1rem;
+  border-radius: 6px;
+}
+
+.table-wrapper:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
-  margin-bottom: 1rem;
+  margin-bottom: 0;
+}
+
+thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: #fff;
 }
 
 th,
@@ -223,4 +316,37 @@ details form {
 
 details input {
   flex: 1;
+  min-inline-size: 0;
+}
+
+/* Narrow screens: tighter cards/content, full-width controls stack naturally */
+@media (max-width: 40rem) {
+  .content {
+    padding: 0 0.75rem;
+  }
+
+  .card {
+    padding: 1rem;
+  }
+
+  .topbar {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .actions {
+    gap: 0.5rem;
+  }
+}
+
+/* High-contrast mode: keep badges/dots distinguishable without color alone */
+@media (forced-colors: active) {
+  .badge,
+  .workspace-badge,
+  .dot {
+    border: 1px solid CanvasText;
+  }
+
+  .badge.ok {
+    border: 2px solid CanvasText;
+  }
 }
