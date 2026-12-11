@@ -80,19 +80,19 @@ public class PreviewService {
 		List<String> blockers = new ArrayList<>();
 		if (length > max) {
 			blockers.add("Text is " + length + " characters but " + destination.platform() + " allows at most " + max
-					+ " — shorten or edit the override; the preview never truncates (ADR-003).");
+					+ " — shorten or edit the override; the preview never truncates.");
 		}
 		String destinationTarget = RevisionOverride.destinationTarget(accountId);
 		if (byTarget.containsKey(destinationTarget) && byTarget.get(destinationTarget).text() != null
 				&& byTarget.get(destinationTarget).text().isEmpty()) {
 			blockers.add("Destination override explicitly clears the text; a destination with empty text is "
-					+ "blocked until it gets content (ADR-003 point 1).");
+					+ "blocked until it gets content.");
 		}
 		String platformTarget = RevisionOverride.platformTarget(destination.platform());
 		if (byTarget.containsKey(platformTarget) && byTarget.get(platformTarget).text() != null
 				&& byTarget.get(platformTarget).text().isEmpty() && !byTarget.containsKey(destinationTarget)) {
 			blockers.add("Platform override explicitly clears the text for " + destination.platform()
-					+ "; this destination inherits the empty value and is blocked (ADR-003 point 1).");
+					+ " — this destination inherits the empty value and is blocked.");
 		}
 		return new DestinationPreview(destination, effective, length, max, length > max, mentionMatches, blockers);
 	}

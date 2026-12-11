@@ -151,13 +151,13 @@ public class ScheduleService {
 				"sched-" + UUID.randomUUID(), payloadHash, local, zone.getId(), instant, S_PENDING, null, now, now));
 	}
 
-	/** Loads a schedule fail-closed for another workspace (ADR-013). */
+	/** Loads a schedule fail-closed for another workspace. */
 	public PublicationSchedule requireSchedule(Long workspaceId, Long scheduleId) {
 		return this.schedules.findByIdAndWorkspaceId(scheduleId, workspaceId)
 			.orElseThrow(() -> new ScheduleException("Unknown schedule for this workspace."));
 	}
 
-	/** Schedules of one post, fail-closed for foreign posts (ADR-013). */
+	/** Schedules of one post, fail-closed for foreign posts. */
 	public List<PublicationSchedule> schedulesOfPost(Long workspaceId, Long postId) {
 		this.posts.requirePost(workspaceId, postId);
 		return this.schedules.findAllByWorkspaceIdAndPostIdOrderByScheduledAtAsc(workspaceId, postId);
@@ -364,7 +364,7 @@ public class ScheduleService {
 		List<ZoneOffset> validOffsets = zone.getRules().getValidOffsets(local);
 		if (validOffsets.isEmpty()) {
 			throw new ScheduleException(local + " is not a valid local time in " + zone.getId()
-					+ " (DST gap) — choose a valid time; the time is never shifted automatically (ADR-016).");
+					+ " (DST gap) — choose a valid time; the time is never shifted automatically.");
 		}
 		OffsetDateTime instant;
 		if (validOffsets.size() > 1) {

@@ -73,7 +73,7 @@ public class ComposeController {
 		this.aiSuggestions = aiSuggestions;
 	}
 
-	/** New-post form (UC-04 step 1/3/5): title, default text, destination selection. */
+	/** New-post form: title, default text, destination selection. */
 	@GetMapping("/w/{slug}/compose")
 	public String composeForm(@PathVariable String slug, Model model) {
 		return this.workspaces.findBySlug(slug).map((workspace) -> {
@@ -83,7 +83,7 @@ public class ComposeController {
 		}).orElse("redirect:/");
 	}
 
-	/** Creates a post with its first revision and opens it (UC-04 main flow). */
+	/** Creates a post with its first revision and opens it. */
 	@PostMapping("/w/{slug}/compose")
 	public String compose(@PathVariable String slug, @RequestParam(required = false) String title,
 			@RequestParam(required = false) String text, @RequestParam(required = false) List<Long> accountIds,
@@ -103,7 +103,7 @@ public class ComposeController {
 		});
 	}
 
-	/** Drafts list of the workspace (UC-04). */
+	/** Drafts list of the workspace. */
 	@GetMapping("/w/{slug}/posts")
 	public String posts(@PathVariable String slug, Model model) {
 		return this.workspaces.findBySlug(slug).map((workspace) -> {
@@ -138,7 +138,7 @@ public class ComposeController {
 								"AI suggestion #" + s.id() + " was accepted — destination previews re-run for "
 										+ "revision #" + revision.revisionNo() + " (the new current revision). "
 										+ "Publishing or scheduling still requires separate human confirmation "
-										+ "(UC-05/UC-10)."));
+										+ "."));
 				}
 				model.addAttribute("workspace", workspace);
 				model.addAttribute("post", post);

@@ -65,8 +65,7 @@ public class ExperimentController {
 				// opt-in flag + dated feasibility record + wired bridge adapter all hold.
 				this.experimentals.requireConnectable(platform);
 				if (!ExperimentalPlatforms.isExperimental(platform)) {
-					throw new ProbeException(
-							"Only experimental targets have a locally protected pairing path (ADR-010).");
+					throw new ProbeException("Only experimental targets have a locally protected pairing path.");
 				}
 				PairingStart start = this.platforms.find(platform)
 					.orElseThrow(() -> new ProbeException("Unsupported platform: " + platform))

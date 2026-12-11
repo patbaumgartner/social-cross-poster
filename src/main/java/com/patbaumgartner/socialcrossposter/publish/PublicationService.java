@@ -156,7 +156,7 @@ public class PublicationService {
 	 * {@link PlatformPublisher#supportsMediaImport()} are not blocked (ADR-008).
 	 */
 	public static final String BLOCKER_MEDIA_PLATFORM = "Attached images cannot be transferred to platform '%s' yet "
-			+ "(no direct upload and no import support, UC-13) — detach the images or remove that destination.";
+			+ "(no direct upload and no import support) — detach the images or remove that destination.";
 
 	public PublicationService(PostService posts, PreviewService previewService, MentionResolver mentions,
 			AccountRepository accounts, ConnectionRepository connections, SecretCipher secrets,
@@ -470,7 +470,7 @@ public class PublicationService {
 		if (ExperimentalPlatforms.isExperimental(connection.platform()) && !"OK".equals(connection.healthState())) {
 			recordAttempt(workspaceId, delivery.id(), attemptNo, "authorize", "BLOCKED",
 					"Experimental bridge for platform '" + connection.platform() + "' is not healthy (health="
-							+ connection.healthState() + ") — dependent delivery blocked (ADR-010); review required.",
+							+ connection.healthState() + ") — dependent delivery blocked; review required.",
 					null, now);
 			return saveDeliveryState(delivery, D_NEEDS_REVIEW, null, now);
 		}
@@ -636,7 +636,7 @@ public class PublicationService {
 		return saveDeliveryState(delivery, state, externalRef, OffsetDateTime.now());
 	}
 
-	/** Number of attempts recorded so far for a delivery (UC-07 retry budget). */
+	/** Number of attempts recorded so far for a delivery. */
 	public long attemptCount(Long deliveryId) {
 		return this.attempts.countByDeliveryId(deliveryId);
 	}

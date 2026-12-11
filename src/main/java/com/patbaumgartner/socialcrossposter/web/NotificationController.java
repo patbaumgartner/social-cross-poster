@@ -58,7 +58,7 @@ public class NotificationController {
 						categories);
 				redirect.addFlashAttribute("notice",
 						"Webhook channel '" + channel.label() + "' added. The signing "
-								+ "secret was generated server-side and stored encrypted (ADR-007); keep your receiver "
+								+ "secret was generated server-side and stored encrypted; keep your receiver "
 								+ "verification key private.");
 			}
 			catch (NotificationException ex) {
@@ -83,7 +83,7 @@ public class NotificationController {
 				NotificationChannel channel = this.channels.createSmtp(workspace.id(), workspace.slug(), label, host,
 						port, tlsMode, from, to, username, password, categories);
 				redirect.addFlashAttribute("notice", "SMTP channel '" + channel.label() + "' added (" + channel.target()
-						+ "). The password was stored encrypted (ADR-007) and is never shown again.");
+						+ "). The password was stored encrypted and is never shown again.");
 			}
 			catch (NotificationException ex) {
 				redirect.addFlashAttribute("error", ex.getMessage());

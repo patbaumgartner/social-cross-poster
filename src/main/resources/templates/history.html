@@ -53,7 +53,7 @@
 
     <section class="card">
       <h2>Publications <small th:text="${page.totalItems} + ' total'">0 total</small></h2>
-      <p th:if="${page.items.isEmpty()}">No publications match. Publish a post from its page to see it here (UC-05).</p>
+      <p th:if="${page.items.isEmpty()}">No publications match. Publish a post from its page to see it here.</p>
       <table th:if="${!page.items.isEmpty()}">
         <thead>
           <tr><th>When</th><th>Post</th><th>Summary</th><th>State</th><th>Destinations</th><th></th></tr>

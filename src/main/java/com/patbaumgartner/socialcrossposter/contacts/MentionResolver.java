@@ -61,7 +61,7 @@ public class MentionResolver {
 		Optional<Contact> contact = this.contacts.findByTokenAndWorkspaceId(token.raw(), workspaceId);
 		if (contact.isEmpty()) {
 			return new MentionMatch(token.raw(), null, token.raw(), false, MentionStatus.UNKNOWN_TOKEN, token.raw(),
-					"Unknown contact token in this workspace — flagged, never silently dropped (ADR-003).");
+					"Unknown contact token in this workspace — flagged, never silently dropped.");
 		}
 		Contact c = contact.get();
 		List<ContactHandle> platformHandles = this.handles.findAllByContactId(c.id())
@@ -73,13 +73,12 @@ public class MentionResolver {
 			return new MentionMatch(token.raw(), c.id(), c.displayName(), c.archived(), MentionStatus.AMBIGUOUS,
 					c.displayName(),
 					"Multiple handles for platform '" + platform + "' on this contact; an explicit choice is "
-							+ "required (UC-03) — the preview falls back to the display name." + archivedNote);
+							+ "required — the preview falls back to the display name." + archivedNote);
 		}
 		if (platformHandles.isEmpty()) {
 			return new MentionMatch(token.raw(), c.id(), c.displayName(), c.archived(), MentionStatus.FALLBACK,
-					c.displayName(),
-					"No handle for platform '" + platform + "' on this contact; display-name fallback, no "
-							+ "notification claimed (ADR-003)." + archivedNote);
+					c.displayName(), "No handle for platform '" + platform
+							+ "' on this contact; display-name fallback, no " + "notification claimed." + archivedNote);
 		}
 		ContactHandle handle = platformHandles.get(0);
 		MentionResolution resolution = this.mentionContracts.resolve(platform, new MentionCandidate(handle.handle(),

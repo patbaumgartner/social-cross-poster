@@ -35,10 +35,10 @@ import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 @Service
 public class AiDispatchService {
 
-	/** Bound on the selected content sent outside (ADR-014: bound input size). */
+	/** Bound on the selected content sent outside. */
 	public static final int MAX_INPUT_CHARS = 20_000;
 
-	/** At most one open AI request per workspace (ADR-014: bound concurrency). */
+	/** At most one open AI request per workspace. */
 	public static final int MAX_OPEN_PER_WORKSPACE = 1;
 
 	private static final Pattern LANGUAGE_TAG = Pattern.compile("^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$");
@@ -88,7 +88,7 @@ public class AiDispatchService {
 		WorkspaceService.assertActive(workspace);
 		if (!AiSettingsService.isEnabled(workspace)) {
 			throw new AiException(
-					"AI assistance is not enabled for this workspace — configure opt-in, model, processing region, spending cap and API key in the settings first (ADR-016).");
+					"AI assistance is not enabled for this workspace — configure opt-in, model, processing region, spending cap and API key in the settings first.");
 		}
 		AiAction action = AiAction.fromString(actionParam);
 		String selected = validateText(text);
@@ -96,7 +96,7 @@ public class AiDispatchService {
 		if (StringUtils.hasText(this.properties.region()) && !this.properties.region().equals(workspace.aiRegion())) {
 			throw new AiException("The deployment pins processing region '" + this.properties.region()
 					+ "' but this workspace is configured for '" + workspace.aiRegion()
-					+ "' — fix the workspace AI settings (ADR-016).");
+					+ "' — fix the workspace AI settings.");
 		}
 		Long postId = null;
 		if (basePostId != null) {

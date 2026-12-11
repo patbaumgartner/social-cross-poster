@@ -14,7 +14,7 @@
       <h2>Edit <span class="badge" th:text="${post.state}">DRAFT</span>
         <small th:text="'current revision #' + ${revision.revisionNo}">rev</small></h2>
       <p>Saving creates a new immutable revision — existing revisions are never modified
-        (ADR-015). Previews below use the saved revision; use “Refresh preview” to preview
+. Previews below use the saved revision; use “Refresh preview” to preview
         unsaved text.</p>
       <form id="post-form" method="post" th:action="@{/w/{slug}/posts/{id}(slug=${workspace.slug},id=${post.id})}">
         <input type="hidden" name="expectedVersion" th:value="${post.version}">
@@ -31,7 +31,7 @@
         <div id="mention-results"></div>
         <fieldset>
           <legend>Destinations</legend>
-          <p th:if="${destinations.isEmpty()}"><em>No destinations in this workspace yet (UC-02).</em></p>
+          <p th:if="${destinations.isEmpty()}"><em>No destinations in this workspace yet.</em></p>
           <label th:each="d : ${destinations}">
             <input type="checkbox" name="accountIds" th:value="${d.id}" th:checked="${selectedIds.contains(d.id)}">
             <span th:text="${d.platform + ' · ' + d.label + (d.host != null and !#strings.isEmpty(d.host) ? ' @' + d.host : '')}">telegram · My channel</span>
@@ -45,7 +45,7 @@
             th:action="@{/w/{slug}/posts/{id}/duplicate(slug=${workspace.slug},id=${post.id})}">
         <button type="submit">Duplicate as new draft</button>
       </form>
-      <p><small>Duplicate (UC-11) copies the current revision's text, destinations and overrides into a
+      <p><small>Duplicate copies the current revision's text, destinations and overrides into a
         new post in this workspace — schedules, publications and outcomes are not copied and the source is
         never changed.</small></p>
     </section>
@@ -57,16 +57,16 @@
     </section>
 
     <section class="card">
-      <h2>Media (UC-13)</h2>
+      <h2>Media</h2>
       <p>Images are stored in the <strong>private</strong> workspace library and served only to
-        authenticated sessions — never as public URLs (ADR-008). Every attached image needs a
-        meaningful alt text (ADR-016); Telegram cannot transmit alt text on photos, so the alt text
-        stays local and that limitation is accepted (ADR-016). Telegram uploads attached images
+        authenticated sessions — never as public URLs. Every attached image needs a
+        meaningful alt text; Telegram cannot transmit alt text on photos, so the alt text
+        stays local and that limitation is accepted. Telegram uploads attached images
         directly (<code>sendPhoto</code> / <code>sendMediaGroup</code> album of up to 10, the text as
         caption up to 1024 chars); platforms with a verified source-fetch API instead get short-lived
         revocable signed import URLs minted per dispatch and revoked once the import is confirmed —
         platforms with neither stay blocked fail-closed. Outgoing
-        uploads are metadata-stripped derivatives (EXIF/GPS/XMP/IPTC/comments removed, ADR-016); the
+        uploads are metadata-stripped derivatives (EXIF/GPS/XMP/IPTC/comments removed); the
         private originals keep their metadata and are never sent to a platform.</p>
       <form method="post" enctype="multipart/form-data"
             th:action="@{/w/{slug}/posts/{id}/media/upload(slug=${workspace.slug},id=${post.id})}">
@@ -117,7 +117,7 @@
     <section class="card">
       <h2>Publish</h2>
       <p>Publishing binds the current revision to a workspace-scoped submission key and sends one
-        immutable, mention-resolved payload per selected destination (UC-05, ADR-015). Resubmitting
+        immutable, mention-resolved payload per selected destination. Resubmitting
         the same key with the same content returns the existing publication.</p>
       <form method="get" th:action="@{/w/{slug}/posts/{id}/publish(slug=${workspace.slug},id=${post.id})}">
         <button class="primary" type="submit">Publish now…</button>
@@ -142,13 +142,13 @@
     </section>
 
     <section class="card">
-      <h2>Schedule (UC-10)</h2>
+      <h2>Schedule</h2>
       <p>One-time publication of the current revision at a local time with an explicit IANA
         timezone (default: the workspace timezone <code th:text="${workspace.timezone}">Europe/Zurich</code>).
         The UTC instant is fixed at approval. DST gaps are rejected and overlaps require an explicit
-        offset choice — times are never shifted automatically (ADR-016). Dispatch is best-effort:
+        offset choice — times are never shifted automatically. Dispatch is best-effort:
         remote post-create is allowed until 15 minutes after the scheduled instant; later it needs
-        renewed approval (ADR-016).</p>
+        renewed approval.</p>
       <form method="post" th:action="@{/w/{slug}/posts/{id}/schedule(slug=${workspace.slug},id=${post.id})}">
         <div class="field">
           <label for="localDateTime">Local date/time</label>
@@ -208,7 +208,7 @@
         </li>
       </ul>
       <h3>Overrides of the current revision</h3>
-      <p th:if="${overrides.isEmpty()}"><em>No overrides — every destination inherits the default text (ADR-003).</em></p>
+      <p th:if="${overrides.isEmpty()}"><em>No overrides — every destination inherits the default text.</em></p>
       <ul th:if="${!overrides.isEmpty()}">
         <li th:each="o : ${overrides}">
           <code th:text="${o.target}">platform:telegram</code> →

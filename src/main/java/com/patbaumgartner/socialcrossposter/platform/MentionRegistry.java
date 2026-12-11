@@ -47,8 +47,7 @@ public class MentionRegistry {
 	public MentionResolution resolve(String platform, MentionCandidate candidate, String displayName) {
 		return find(platform).map((contract) -> contract.resolve(candidate, displayName))
 			.orElseGet(() -> MentionResolution.fallback(displayName, "No verified mention contract for platform '"
-					+ platform
-					+ "' yet; the preview shows the display name only and does not claim a notification (ADR-003)."));
+					+ platform + "' yet; the preview shows the display name only and does not claim a notification."));
 	}
 
 }

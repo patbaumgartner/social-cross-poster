@@ -52,7 +52,7 @@ public class MastodonMentionContract implements MentionContract {
 		}
 		return MentionResolution.fallback(displayName,
 				"This identity is not a Mastodon user@instance handle, so no native mention is possible; "
-						+ "the preview shows the display name only and no notification is claimed (ADR-003).");
+						+ "the preview shows the display name only and no notification is claimed.");
 	}
 
 }

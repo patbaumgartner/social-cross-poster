@@ -73,7 +73,7 @@
         </table>
         <p th:if="${dd.attempts.isEmpty()}"><em>No attempts recorded.</em></p>
         <div th:if="${actionsByDelivery[dd.delivery.id] != null and !actionsByDelivery[dd.delivery.id].isEmpty()}">
-          <h4>Remote actions (separate records — the delivery above is preserved, ADR-015)</h4>
+          <h4>Remote actions (separate records — the delivery above is preserved)</h4>
           <table>
             <thead>
               <tr><th>Action</th><th>State</th><th>Replacement payload</th><th>Attempts (redacted)</th><th>External ref</th><th>At</th></tr>

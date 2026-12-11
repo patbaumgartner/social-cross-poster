@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
-  <!-- UC-03 step 4: destination preview resolving mention tokens for one
-       platform. Native mentions and display-name fallbacks are labelled
+  <!-- Destination preview resolving mention tokens for one platform.
+       Native mentions and display-name fallbacks are labelled
        explicitly; unknown tokens are flagged, never dropped. -->
   <div th:fragment="preview" class="mention-preview">
     <p>Platform <strong th:text="${platform}">telegram</strong> · text <code th:text="${text}">…</code></p>

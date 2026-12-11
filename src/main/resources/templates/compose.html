@@ -27,7 +27,7 @@
         <div id="mention-results"></div>
         <fieldset>
           <legend>Destinations (optional)</legend>
-          <p th:if="${destinations.isEmpty()}"><em>No destinations yet — connect accounts first (UC-02).
+          <p th:if="${destinations.isEmpty()}"><em>No destinations yet — connect accounts first.
             The draft can still be saved and destinations can be selected later.</em></p>
           <label th:each="d : ${destinations}">
             <input type="checkbox" name="accountIds" th:value="${d.id}">

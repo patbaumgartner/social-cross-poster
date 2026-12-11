@@ -105,9 +105,10 @@ public class ScheduleController {
 		return withWorkspace(slug, (workspace) -> {
 			try {
 				PublicationSchedule s = this.schedules.schedule(workspace.id(), id, localDateTime, timezone, offset);
-				redirect.addFlashAttribute("notice", "Scheduled for " + s.localDateTime() + " " + s.timezone() + " = "
-						+ s.scheduledAt() + " UTC (schedule #" + s.id() + ", PENDING). Dispatch is best-effort; remote "
-						+ "post-create is allowed until 15 minutes after the scheduled instant " + "(ADR-016).");
+				redirect.addFlashAttribute("notice",
+						"Scheduled for " + s.localDateTime() + " " + s.timezone() + " = " + s.scheduledAt()
+								+ " UTC (schedule #" + s.id() + ", PENDING). Dispatch is best-effort; remote "
+								+ "post-create is allowed until 15 minutes after the scheduled instant " + ".");
 			}
 			catch (ScheduleException | PostException | WorkspaceException ex) {
 				redirect.addFlashAttribute("error", ex.getMessage());

@@ -85,7 +85,7 @@ public class NotificationService {
 		return saved;
 	}
 
-	/** The workspace's newest events first, capped for the dashboard (UC-12 step 5). */
+	/** The workspace's newest events first, capped for the dashboard. */
 	public List<NotificationEvent> eventsOf(Long workspaceId) {
 		return this.events.findTop50ByWorkspaceIdOrderByIdDesc(workspaceId);
 	}
@@ -108,7 +108,7 @@ public class NotificationService {
 						+ " is UNKNOWN after reconciliation; owner reconcile in history.");
 	}
 
-	/** The retry budget is exhausted (UC-12 trigger: exhausted retries). */
+	/** The retry budget is exhausted. */
 	public NotificationEvent notifyRetriesExhausted(Long workspaceId, Delivery delivery, long attempts) {
 		return record(workspaceId, "delivery:" + delivery.id() + ":exhausted", C_RETRIES_EXHAUSTED,
 				delivery.publicationId(), delivery.id(), null,
@@ -134,7 +134,7 @@ public class NotificationService {
 	public NotificationEvent notifyScheduleExpired(Long workspaceId, PublicationSchedule schedule) {
 		return record(workspaceId, "schedule:" + schedule.id() + ":expired", C_SCHEDULE_EXPIRED, null, null,
 				schedule.id(), "Schedule #" + schedule.id() + " for post #" + schedule.postId()
-						+ " expired (beyond the scheduled instant + 15 min); renewed approval required (ADR-016).");
+						+ " expired (beyond the scheduled instant + 15 min); renewed approval required.");
 	}
 
 	/**

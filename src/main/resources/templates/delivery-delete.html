@@ -13,7 +13,7 @@
       <h2>Delete the remote post — confirm</h2>
       <p class="alert" role="alert">This asks <span th:text="${delivery.platform}">platform</span> to delete the
         published post below. The delete queues a separate remote action; the original delivery and publication
-        record are preserved, and a provider rejection never changes the confirmed delivery (ADR-015).</p>
+        record are preserved, and a provider rejection never changes the confirmed delivery.</p>
       <p>Destination: <strong th:text="${delivery.platform + ' · ' + delivery.destinationLabel}">destination</strong><br>
         Remote post <code th:text="${delivery.externalRef}">ref</code>
         · provider identity <code th:text="${delivery.providerAccountId}">id</code></p>

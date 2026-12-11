@@ -39,8 +39,8 @@ public class SecretCipher {
 		this.keyId = properties.keyId() != null ? properties.keyId() : "v1";
 		if (encodedKey == null || encodedKey.isBlank()) {
 			throw new IllegalStateException("Secret encryption key is not configured: set APP_SECRETS_KEY "
-					+ "(base64, 32 bytes) and optionally APP_SECRETS_KEY_ID. Startup fails closed without it "
-					+ "(ADR-007); keys are supplied through the protected environment, never the database.");
+					+ "(base64, 32 bytes) and optionally APP_SECRETS_KEY_ID. Startup fails closed without it; "
+					+ "keys are supplied through the protected environment, never the database.");
 		}
 		byte[] raw;
 		try {
@@ -96,7 +96,7 @@ public class SecretCipher {
 		}
 	}
 
-	/** Ciphertext + nonce + versioned key ID as stored in the database (ADR-007). */
+	/** Ciphertext + nonce + versioned key ID as stored in the database. */
 	public record SealedSecret(String ciphertext, String nonce, String keyId) {
 	}
 

@@ -34,7 +34,7 @@ import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 @Service
 public class AiSettingsService {
 
-	/** AAD purpose segment binding the sealed AI key to its workspace (ADR-007). */
+	/** AAD purpose segment binding the sealed AI key to its workspace. */
 	public static final String SECRET_PURPOSE = "ai:api-key";
 
 	private static final Pattern MODEL = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$");
@@ -109,7 +109,7 @@ public class AiSettingsService {
 		if (enabled && (validatedModel == null || validatedRegion == null || validatedBudget == null
 				|| keyCipher == null)) {
 			throw new AiException(
-					"AI stays disabled until opt-in, model, processing region, spending cap and API key are all configured (ADR-016); nothing was saved.");
+					"AI stays disabled until opt-in, model, processing region, spending cap and API key are all configured; nothing was saved.");
 		}
 		return this.workspaces
 			.save(new Workspace(existing.id(), existing.slug(), existing.label(), existing.color(), existing.timezone(),
