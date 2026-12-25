@@ -18,20 +18,20 @@ import org.springframework.web.client.RestClient;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Tests for {@link LinkedInPublisher} (UC-05 third slice + UC-13 LinkedIn media slice)
- * against a real local {@link HttpServer} on 127.0.0.1: the API base is pointed at the
- * local server via {@code PlatformProperties.linkedinApiBase} (127.0.0.1 is allow-listed,
- * so plain http is used — the same mechanism as {@link LinkedInProbeTest}). The post goes
- * to {@code POST /v2/ugcPosts} with the token only in the Authorization header plus the
+ * Tests for {@link LinkedInPublisher} against a real local {@link HttpServer} on
+ * 127.0.0.1: the API base is pointed at the local server via
+ * {@code PlatformProperties.linkedinApiBase} (127.0.0.1 is allow-listed, so plain http is
+ * used — the same mechanism as {@link LinkedInProbeTest}). The post goes to
+ * {@code POST /v2/ugcPosts} with the token only in the Authorization header plus the
  * Restli protocol header, and the destination's author URN as {@code author}; the
  * {@code x-restli-id} response header becomes the {@code linkedin:share:} external ref.
  * Attached images are registered via {@code POST /v2/images?action=registerUpload} and
  * PUT to the returned signed upload URL (no token there; host SSRF-validated), then
  * referenced as IMAGE media with alt text. 4xx is FAILED, 5xx/transport is UNKNOWN, and
- * neither the token nor a response body ever appears in details (ADR-007). Fail-closed
- * pre-flight (no HTTP call at all): malformed credential, a provider account id that is
- * not an author URN, over-limit text, more than {@link LinkedInPublisher#MAX_MEDIA}
- * images, non-image or oversize attachments, over-limit alt text, import grants, and a
+ * neither the token nor a response body ever appears in details. Fail-closed pre-flight
+ * (no HTTP call at all): malformed credential, a provider account id that is not an
+ * author URN, over-limit text, more than {@link LinkedInPublisher#MAX_MEDIA} images
+ * non-image or oversize attachments, over-limit alt text, import grants, and a
  * non-allow-listed private API base rejected by the shared SSRF rules (arc42 §8).
  */
 class LinkedInPublisherTest {

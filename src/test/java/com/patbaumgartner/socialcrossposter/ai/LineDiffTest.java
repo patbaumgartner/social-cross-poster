@@ -5,9 +5,9 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Unit tests for the line-based {@link LineDiff} used by the UC-16 suggestion preview
- * (step 4): SAME/ADDED/REMOVED lines, CRLF normalization, and the bounded whole-block
- * fallback for oversized inputs.
+ * Unit tests for the line-based {@link LineDiff} used by the suggestion preview (step 4):
+ * SAME/ADDED/REMOVED lines, CRLF normalization, and the bounded whole-block fallback for
+ * oversized inputs.
  */
 class LineDiffTest {
 

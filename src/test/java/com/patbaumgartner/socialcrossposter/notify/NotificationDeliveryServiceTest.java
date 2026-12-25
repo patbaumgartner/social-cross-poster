@@ -26,12 +26,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 /**
- * Tests for {@link NotificationDeliveryService} (UC-12 second + third slices, steps 2 and
- * 4, ADR-013, ADR-015): enqueue deduplicates per (event, channel) and honors the category
- * filter; runDue settles rows exactly once — SENT, retryable with backoff, permanent,
- * blocked, and the three-attempt budget — dispatching webhook channels to the webhook
- * sender and SMTP channels to the SMTP sender, and the payload sent is the redacted
- * event. Mocked repositories/senders, no Spring context.
+ * Tests for {@link NotificationDeliveryService} ( second + third slices, steps 2 and 4 ):
+ * enqueue deduplicates per (event, channel) and honors the category filter; runDue
+ * settles rows exactly once — SENT, retryable with backoff, permanent, blocked, and the
+ * three-attempt budget — dispatching webhook channels to the webhook sender and SMTP
+ * channels to the SMTP sender, and the payload sent is the redacted event. Mocked
+ * repositories/senders, no Spring context.
  */
 class NotificationDeliveryServiceTest {
 
@@ -145,7 +145,7 @@ class NotificationDeliveryServiceTest {
 		assertThat(saved.attempts()).isEqualTo(1);
 		assertThat(saved.nextAttemptAt()).isNull();
 		assertThat(saved.lastDetail()).contains("2xx");
-		// the payload carries only redacted fields (UC-12 step 3)
+		// the payload carries only redacted fields
 		ArgumentCaptor<NotificationPayload> payload = ArgumentCaptor.forClass(NotificationPayload.class);
 		verify(this.sender).send(anyString(), eq("secret"), payload.capture());
 		assertThat(payload.getValue().eventId()).isEqualTo(42L);
@@ -195,12 +195,12 @@ class NotificationDeliveryServiceTest {
 		ArgumentCaptor<NotificationDelivery> captor = ArgumentCaptor.forClass(NotificationDelivery.class);
 		verify(this.deliveries).save(captor.capture());
 		NotificationDelivery saved = captor.getValue();
-		assertThat(saved.state()).isEqualTo(NotificationDeliveryService.S_FAILED); // UC-12
-																					// step
-																					// 4:
-																					// max
-																					// 3
-																					// attempts
+		assertThat(saved.state()).isEqualTo(NotificationDeliveryService.S_FAILED);
+		// step
+		// 4:
+		// max
+		// 3
+		// attempts
 		assertThat(saved.attempts()).isEqualTo(3);
 		assertThat(saved.nextAttemptAt()).isNull();
 		assertThat(saved.lastDetail()).contains("budget exhausted");
@@ -287,7 +287,7 @@ class NotificationDeliveryServiceTest {
 
 		ArgumentCaptor<NotificationPayload> payload = ArgumentCaptor.forClass(NotificationPayload.class);
 		verify(this.sender).send(anyString(), eq("secret"), payload.capture());
-		// UC-12 alternative flow 4 opt-in (UC-15 fifth slice): bounded, whitespace-
+		// alternative flow 4 opt-in: bounded, whitespace-
 		// collapsed snippet appended; the redacted summary stays as the prefix
 		assertThat(payload.getValue().summary())
 			.isEqualTo("redacted summary | text snippet: \"Hello Voxxed Days Zurich 2026!\"");

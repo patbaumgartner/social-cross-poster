@@ -70,17 +70,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * UC-12 second slice end-to-end (ADR-004, ADR-007, ADR-013, ADR-015; SSRF rules per arc42
- * section 8): channel routes require login; an SSRF-rejected URL produces a sanitized
- * flash error and saves nothing; a valid channel is saved with a sealed HMAC secret
- * (never plaintext) and shows on the dashboard; a recorded event enqueues one
- * deduplicated outbox row per enabled channel, and a manual {@code runDue} delivers a
- * signed webhook POST to a local receiver (127.0.0.1 is allow-listed in tests) whose
- * {@code X-SCP-Signature} header verifies against the sealed secret; the
- * test-notification endpoint sends a signed test payload; toggle and delete work and
- * foreign workspace ids fail closed. The notify worker is off in tests. The H2 database
- * is shared across tests in this context, so cleanup runs in FK-safe order —
- * notification_delivery references notification_event/notification_channel.
+ * second slice end-to-end (,; SSRF rules per arc42 section 8): channel routes require
+ * login; an SSRF-rejected URL produces a sanitized flash error and saves nothing; a valid
+ * channel is saved with a sealed HMAC secret (never plaintext) and shows on the
+ * dashboard; a recorded event enqueues one deduplicated outbox row per enabled channel
+ * and a manual {@code runDue} delivers a signed webhook POST to a local receiver
+ * (127.0.0.1 is allow-listed in tests) whose {@code X-SCP-Signature} header verifies
+ * against the sealed secret; the test-notification endpoint sends a signed test payload;
+ * toggle and delete work and foreign workspace ids fail closed. The notify worker is off
+ * in tests. The H2 database is shared across tests in this context, so cleanup runs in
+ * FK-safe order — notification_delivery references
+ * notification_event/notification_channel.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -183,7 +183,7 @@ class WebhookNotificationFlowTest {
 	@AfterEach
 	void resetState() throws IOException {
 		// notification_delivery references notification_event/notification_channel —
-		// delete outbox rows and channels first (FK-safe order, UC-12 second slice).
+		// delete outbox rows and channels first.
 		this.notificationDeliveries.deleteAll();
 		this.notificationChannels.deleteAll();
 		this.notificationEvents.deleteAll();
@@ -294,7 +294,7 @@ class WebhookNotificationFlowTest {
 		assertThat(channel.url()).isEqualTo(hookUrl());
 		assertThat(channel.enabled()).isTrue();
 		assertThat(channel.categories()).isEqualTo("DELIVERY_FAILED");
-		// the HMAC secret is stored sealed (ADR-007) — base64 ciphertext, never a 64-hex
+		// the HMAC secret is stored sealed — base64 ciphertext, never a 64-hex
 		// plaintext; opening it under the right AAD yields the secret
 		assertThat(channel.secretCipher()).isNotBlank().doesNotMatch("^[0-9a-f]{64}$");
 		String secret = this.channelService.openSecret("private", channel);
@@ -318,7 +318,7 @@ class WebhookNotificationFlowTest {
 			.andExpect(status().is3xxRedirection());
 		NotificationChannel channel = this.notificationChannels.findAllByWorkspaceIdOrderByIdAsc(workspaceId).get(0);
 
-		// recording an event enqueues one deduplicated PENDING outbox row (UC-12 step 2);
+		// recording an event enqueues one deduplicated PENDING outbox row;
 		// the optional links stay NULL here (FK targets need real rows)
 		NotificationEvent event = this.notifications.record(workspaceId, "delivery:5:failed",
 				NotificationService.C_DELIVERY_FAILED, null, null, null, "Delivery #5 failed; retry scheduled.");
@@ -341,7 +341,7 @@ class WebhookNotificationFlowTest {
 			.contains("\"category\":\"DELIVERY_FAILED\"")
 			.contains("\"summary\":\"Delivery #5 failed; retry scheduled.\"")
 			.contains("\"deliveryId\":null");
-		// the signature header verifies against the sealed secret (ADR-007 AAD-bound)
+		// the signature header verifies against the sealed secret
 		String secret = this.channelService.openSecret("private", channel);
 		String expected = "t=" + request.timestamp() + ",v1="
 				+ hmacHex(secret, request.timestamp() + "." + request.body());
@@ -400,7 +400,7 @@ class WebhookNotificationFlowTest {
 				null, "summary");
 		assertThat(this.notificationDeliveries.findAll()).hasSize(1);
 
-		// foreign workspace id fails closed (ADR-013) — no cross-workspace access
+		// foreign workspace id fails closed — no cross-workspace access
 		assertThatThrownBy(() -> this.channelService.requireById(otherWorkspaceId, channel.id()))
 			.isInstanceOf(NotificationException.class)
 			.hasMessageContaining("Unknown notification channel");

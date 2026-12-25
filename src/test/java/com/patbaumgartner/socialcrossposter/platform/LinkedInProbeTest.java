@@ -19,14 +19,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Tests for {@link LinkedInProbe} (UC-02 sixth slice) against a real local
- * {@link HttpServer} on 127.0.0.1: the API base is pointed at the local server via
+ * Tests for {@link LinkedInProbe} against a real local {@link HttpServer} on 127.0.0.1:
+ * the API base is pointed at the local server via
  * {@code PlatformProperties.linkedinApiBase} (127.0.0.1 is allow-listed, so plain http is
  * used — the same mechanism as the other probes). A pasted {@code <access-token>} is
  * verified read-only via {@code GET /v2/me} with the token only in the Authorization
  * header; the stable member id becomes the principal; 401/transport/unreadable responses
- * are sanitized and never leak the token (ADR-007); a non-allow-listed private API base
- * is rejected by the shared SSRF rules without any HTTP call (arc42 §8).
+ * are sanitized and never leak the token; a non-allow-listed private API base is rejected
+ * by the shared SSRF rules without any HTTP call (arc42 §8).
  */
 class LinkedInProbeTest {
 
@@ -72,7 +72,7 @@ class LinkedInProbeTest {
 
 	@Test
 	void oauthModeVerifiesTheBareAccessTokenTheSameWay() {
-		// UC-02 seventh slice: after the authorization-code callback the credential is a
+		// After the authorization-code callback the credential is a
 		// bare access token, verified with the same read-only GET /v2/me
 		ProbeResult result = this.probe.probe("oauth", "li-oauth-token");
 

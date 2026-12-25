@@ -68,17 +68,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * UC-12 third slice end-to-end (ADR-004, ADR-007, ADR-013, ADR-015; SSRF rules per arc42
- * section 8 apply to SMTP hosts via {@code OutboundSmtpGuard}): SMTP channel routes
- * require login; an SSRF-rejected host or a wrong port/TLS mapping produces a sanitized
- * flash error and saves nothing; a valid SMTP channel is saved with the password stored
- * only sealed (ADR-007, AAD {@code "<slug>:notify-smtp:<label>"}) and shows on the
- * dashboard with a type badge and target; a recorded event enqueues one deduplicated
- * outbox row, and a manual {@code runDue} delivers a redacted mail to a fake local SMTP
- * relay (127.0.0.1 is allow-listed in tests); the test-notification endpoint sends a mail
- * without persisting an event; foreign workspace ids fail closed. The notify worker is
- * off in tests. The H2 database is shared across tests in this context, so cleanup runs
- * in FK-safe order — notification_delivery references
+ * third slice end-to-end (,; SSRF rules per arc42 section 8 apply to SMTP hosts via
+ * {@code OutboundSmtpGuard}): SMTP channel routes require login; an SSRF-rejected host or
+ * a wrong port/TLS mapping produces a sanitized flash error and saves nothing; a valid
+ * SMTP channel is saved with the password stored only sealed and shows on the dashboard
+ * with a type badge and target; a recorded event enqueues one deduplicated outbox row and
+ * a manual {@code runDue} delivers a redacted mail to a fake local SMTP relay (127.0.0.1
+ * is allow-listed in tests); the test-notification endpoint sends a mail without
+ * persisting an event; foreign workspace ids fail closed. The notify worker is off in
+ * tests. The H2 database is shared across tests in this context, so cleanup runs in
+ * FK-safe order — notification_delivery references
  * notification_event/notification_channel.
  */
 @SpringBootTest
@@ -172,7 +171,7 @@ class SmtpNotificationFlowTest {
 	@AfterEach
 	void resetState() throws IOException {
 		// notification_delivery references notification_event/notification_channel —
-		// delete outbox rows and channels first (FK-safe order, UC-12 second slice).
+		// delete outbox rows and channels first.
 		this.notificationDeliveries.deleteAll();
 		this.notificationChannels.deleteAll();
 		this.notificationEvents.deleteAll();
@@ -320,7 +319,7 @@ class SmtpNotificationFlowTest {
 		assertThat(channel.smtpUsername()).isEqualTo("relay-user");
 		assertThat(channel.categories()).isEqualTo("DELIVERY_FAILED");
 		assertThat(channel.enabled()).isTrue();
-		// the password is stored only sealed (ADR-007) — never plaintext
+		// the password is stored only sealed — never plaintext
 		assertThat(channel.secretCipher()).isNotBlank().doesNotContain("s3cret!");
 		assertThat(this.channelService.openSecret("private", channel)).isEqualTo("s3cret!");
 		// opening under the wrong slug fails (AAD binding)
@@ -352,7 +351,7 @@ class SmtpNotificationFlowTest {
 			.andExpect(status().is3xxRedirection());
 		NotificationChannel channel = this.notificationChannels.findAllByWorkspaceIdOrderByIdAsc(workspaceId).get(0);
 
-		// recording an event enqueues one deduplicated PENDING outbox row (UC-12 step 2);
+		// recording an event enqueues one deduplicated PENDING outbox row;
 		// the optional links stay NULL here (FK targets need real rows)
 		NotificationEvent event = this.notifications.record(workspaceId, "delivery:5:failed",
 				NotificationService.C_DELIVERY_FAILED, null, null, null, "Delivery #5 failed; retry scheduled.");
@@ -374,7 +373,7 @@ class SmtpNotificationFlowTest {
 		// AUTH LOGIN used the sealed password, base64-encoded on the wire
 		assertThat(lines)
 			.contains(java.util.Base64.getEncoder().encodeToString("s3cret!".getBytes(StandardCharsets.UTF_8)));
-		// the mail body is the redacted payload (UC-12 step 3) — never the password
+		// the mail body is the redacted payload — never the password
 		String mail = this.smtp.dataBody;
 		assertThat(mail).contains("X-SCP-Event-Id: " + event.id())
 			.contains("\"eventKey\":\"delivery:5:failed\"")
@@ -443,7 +442,7 @@ class SmtpNotificationFlowTest {
 			.andExpect(status().is3xxRedirection());
 		NotificationChannel channel = this.notificationChannels.findAllByWorkspaceIdOrderByIdAsc(workspaceId).get(0);
 
-		// foreign workspace id fails closed (ADR-013) — no cross-workspace access
+		// foreign workspace id fails closed — no cross-workspace access
 		assertThatThrownBy(() -> this.channelService.requireById(otherWorkspaceId, channel.id()))
 			.isInstanceOf(NotificationException.class)
 			.hasMessageContaining("Unknown notification channel");

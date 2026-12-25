@@ -20,12 +20,11 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Tests for {@link WebhookSender} (UC-12 second slice step 4) against a real local
- * {@link HttpServer} on 127.0.0.1 (allow-listed in the test guard): 2xx = SENT with a
- * verifiable {@code X-SCP-Signature} HMAC header and the redacted JSON payload, 5xx =
- * retryable, 4xx = permanent, 3xx = permanent redirect (never followed), guard-blocked
- * targets never hit the network, transport errors are retryable, and response bodies are
- * never surfaced in details.
+ * Tests for {@link WebhookSender} against a real local {@link HttpServer} on 127.0.0.1
+ * (allow-listed in the test guard): 2xx = SENT with a verifiable {@code X-SCP-Signature}
+ * HMAC header and the redacted JSON payload, 5xx = retryable, 4xx = permanent, 3xx =
+ * permanent redirect (never followed), guard-blocked targets never hit the network
+ * transport errors are retryable, and response bodies are never surfaced in details.
  */
 class WebhookSenderTest {
 
@@ -108,7 +107,7 @@ class WebhookSenderTest {
 		assertThat(req.signature()).startsWith("t=" + req.timestamp() + ",v1=");
 		String expected = "t=" + req.timestamp() + ",v1=" + hmacHex(SECRET, req.timestamp() + "." + req.body());
 		assertThat(req.signature()).isEqualTo(expected);
-		// redacted payload fields (UC-12 step 3), with JSON escaping
+		// redacted payload fields, with JSON escaping
 		assertThat(req.body()).contains("\"eventId\":42")
 			.contains("\"eventKey\":\"delivery:5:failed\"")
 			.contains("\"workspaceLabel\":\"Private\"")

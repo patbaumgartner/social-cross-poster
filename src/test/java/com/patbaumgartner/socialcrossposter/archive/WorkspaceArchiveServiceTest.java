@@ -29,12 +29,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 /**
- * Unit tests for {@link WorkspaceArchiveService} (UC-15 step 6, ADR-013): archiving
- * cancels the PENDING schedules and unclaimed jobs, acknowledges the unresolved
- * deliveries and sets the archived flag in one sweep; the preview only lists without
- * writing; reopen clears the flag and never touches the schedule/job/delivery
- * repositories. Unknown workspaces and wrongly-state workspaces fail closed. Mocked
- * repositories, no Spring context.
+ * Unit tests for {@link WorkspaceArchiveService}: archiving cancels the PENDING schedules
+ * and unclaimed jobs, acknowledges the unresolved deliveries and sets the archived flag
+ * in one sweep; the preview only lists without writing; reopen clears the flag and never
+ * touches the schedule/job/delivery repositories. Unknown workspaces and wrongly-state
+ * workspaces fail closed. Mocked repositories, no Spring context.
  */
 class WorkspaceArchiveServiceTest {
 

@@ -24,13 +24,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 /**
- * Unit tests for {@link DeliveryJobService} (UC-07, ADR-015): bounded exponential backoff
- * with jitter and a 1s floor, {@code retryNow} guards (non-retryable state, foreign
- * publication, exhausted budget, live lease) plus immediate PENDING scheduling, the
- * {@code settle} paths (SUCCESS closes the job, FAILED schedules backoff or EXHAUSTS at
- * the budget, UNKNOWN is reconciled first, NEEDS_* cancels the job) and
- * {@code runDueJobs} claim/execute/release semantics (a lost claim race skips the job, an
- * exception releases it with the base backoff). Mocked dependencies, no Spring context.
+ * Unit tests for {@link DeliveryJobService}: bounded exponential backoff with jitter and
+ * a 1s floor, {@code retryNow} guards (non-retryable state, foreign publication exhausted
+ * budget, live lease) plus immediate PENDING scheduling, the {@code settle} paths
+ * (SUCCESS closes the job, FAILED schedules backoff or EXHAUSTS at the budget UNKNOWN is
+ * reconciled first, NEEDS_* cancels the job) and {@code runDueJobs} claim/execute/release
+ * semantics (a lost claim race skips the job, an exception releases it with the base
+ * backoff). Mocked dependencies, no Spring context.
  */
 class DeliveryJobServiceTest {
 
@@ -172,7 +172,7 @@ class DeliveryJobServiceTest {
 		verify(this.jobs).save(captor.capture());
 		assertThat(captor.getValue().state()).isEqualTo(DeliveryJobService.J_PENDING);
 		assertThat(captor.getValue().nextRunAt()).isBetween(NOW.plusSeconds(48), NOW.plusSeconds(72));
-		// UC-12: a failed delivery with budget left records a DELIVERY_FAILED event
+		// a failed delivery with budget left records a DELIVERY_FAILED event
 		verify(this.notifications).notifyDeliveryFailed(WS, delivery(PublicationService.D_FAILED));
 	}
 
@@ -188,7 +188,7 @@ class DeliveryJobServiceTest {
 		verify(this.publications, never()).updateDeliveryState(any(), any(), any(), any());
 		verify(this.jobs).save(argThat((DeliveryJob j) -> DeliveryJobService.J_EXHAUSTED.equals(j.state())));
 		verify(this.publications).refreshAggregate(WS, PUB);
-		// UC-12: exhausted retries record a RETRIES_EXHAUSTED event
+		// exhausted retries record a RETRIES_EXHAUSTED event
 		verify(this.notifications).notifyRetriesExhausted(WS, delivery(PublicationService.D_FAILED), 3L);
 		verify(this.notifications, never()).notifyDeliveryFailed(any(), any());
 	}
@@ -207,11 +207,11 @@ class DeliveryJobServiceTest {
 		verify(this.publications).reconcileDelivery(WS, "private", DELIVERY);
 		verify(this.publications, never()).executeRetry(any(), any(), any());
 		verify(this.jobs).save(argThat((DeliveryJob j) -> DeliveryJobService.J_CANCELED.equals(j.state())));
-		// UC-12: the reconciled NEEDS_ATTENTION outcome records a needs-attention event,
+		// the reconciled NEEDS_ATTENTION outcome records a needs-attention event
 		// not an UNKNOWN one
 		verify(this.notifications).notifyDeliveryNeedsAttention(WS, delivery(PublicationService.D_NEEDS_ATTENTION));
 		verify(this.notifications, never()).notifyDeliveryUnknown(any(), any());
-		// UC-12 alternative flow 6: only an UNKNOWN-stuck outcome is the outage class
+		// alternative flow 6: only an UNKNOWN-stuck outcome is the outage class
 		verify(this.notifications, never()).notifyProviderOutage(any(), any(), any());
 	}
 
@@ -224,7 +224,7 @@ class DeliveryJobServiceTest {
 
 		this.service.settle(WS, "private", delivery(PublicationService.D_UNKNOWN), NOW);
 
-		// still UNKNOWN after reconciliation: default branch re-queues the job and UC-12
+		// still UNKNOWN after reconciliation: default branch re-queues the job and
 		// records a DELIVERY_UNKNOWN event plus the rate-limited PROVIDER_OUTAGE summary
 		verify(this.notifications).notifyDeliveryUnknown(WS, delivery(PublicationService.D_UNKNOWN));
 		verify(this.notifications).notifyProviderOutage(WS, delivery(PublicationService.D_UNKNOWN), NOW);

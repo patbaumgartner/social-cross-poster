@@ -7,10 +7,9 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Unit tests for {@link SuggestionWarnings} (UC-16 step 4, ADR-014 step 3): URLs, dates
- * and mention tokens are compared between the base revision and the suggestion; unknown
- * mention tokens in the suggestion are flagged; no base draft yields a manual-review
- * hint.
+ * Unit tests for {@link SuggestionWarnings}: URLs, dates and mention tokens are compared
+ * between the base revision and the suggestion; unknown mention tokens in the suggestion
+ * are flagged; no base draft yields a manual-review hint.
  */
 class SuggestionWarningsTest {
 

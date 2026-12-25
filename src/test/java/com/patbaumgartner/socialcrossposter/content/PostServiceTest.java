@@ -24,14 +24,14 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 /**
- * Unit tests for {@link PostService} (UC-09/UC-11, ADR-004, ADR-013, ADR-015): restoring
- * an earlier revision copies its text, destinations and overrides into the NEXT immutable
- * revision and moves the pointer (nothing is deleted or modified — the source revision
- * stays intact), foreign post/revision ids fail closed, the optimistic version-conflict
- * guard throws on a stale expectedVersion while saving nothing (never last-write-wins)
- * and saves normally when the version matches, and duplicating a post creates a NEW draft
- * post whose first revision copies text/destinations/overrides while the source stays
- * untouched (UC-11). Mocked repositories, no Spring context.
+ * Unit tests for {@link PostService}: restoring an earlier revision copies its text
+ * destinations and overrides into the NEXT immutable revision and moves the pointer
+ * (nothing is deleted or modified — the source revision stays intact), foreign
+ * post/revision ids fail closed, the optimistic version-conflict guard throws on a stale
+ * expectedVersion while saving nothing (never last-write-wins) and saves normally when
+ * the version matches, and duplicating a post creates a NEW draft post whose first
+ * revision copies text/destinations/overrides while the source stays untouched. Mocked
+ * repositories, no Spring context.
  */
 class PostServiceTest {
 

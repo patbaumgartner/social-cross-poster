@@ -34,12 +34,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 /**
- * Unit tests for {@link AiSuggestionService} (UC-16 third slice, ADR-014 steps 4–5):
- * PENDING persistence with TTL, lazy expiry, the diff/warning preview against the base
- * revision, and the acceptance path — explicit, workspace-scoped, base-version guarded
- * (stale base rejects and applies nothing), creating a NEW immutable revision via the
- * optimistic {@link PostService#saveRevisionIfVersion}, plus reject and the archived-
- * workspace block. Mocked repositories/services.
+ * Unit tests for {@link AiSuggestionService}: PENDING persistence with TTL, lazy expiry
+ * the diff/warning preview against the base revision, and the acceptance path — explicit
+ * workspace-scoped, base-version guarded (stale base rejects and applies nothing)
+ * creating a NEW immutable revision via the optimistic
+ * {@link PostService#saveRevisionIfVersion}, plus reject and the archived- workspace
+ * block. Mocked repositories/services.
  */
 class AiSuggestionServiceTest {
 

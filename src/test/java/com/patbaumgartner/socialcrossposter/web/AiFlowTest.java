@@ -55,12 +55,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * UC-16 second slice end-to-end through the security filter chain (ADR-005/ADR-013): the
- * assistant page and {@code POST /w/{slug}/ai/run} behind owner login + CSRF, with the
- * {@link AiProvider} port mocked — no network. Fail-closed guards (unknown slug, AI not
- * enabled, archived workspace, provider failure) flash sanitized errors and persist
- * nothing but the provenance row; a successful run renders the suggestion as untrusted
- * text with provenance and never renders the API key.
+ * second slice end-to-end through the security filter chain: the assistant page and
+ * {@code POST /w/{slug}/ai/run} behind owner login + CSRF, with the {@link AiProvider}
+ * port mocked — no network. Fail-closed guards (unknown slug, AI not enabled, archived
+ * workspace, provider failure) flash sanitized errors and persist nothing but the
+ * provenance row; a successful run renders the suggestion as untrusted text with
+ * provenance and never renders the API key.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -188,7 +188,7 @@ class AiFlowTest {
 		assertThat(row.action()).isEqualTo("REVIEW");
 		assertThat(row.model()).isEqualTo("gpt-5.1");
 		assertThat(row.promptTemplateVersion()).isEqualTo("v1");
-		assertThat(row.reservedCents()).isEqualTo(31); // 3 input + 512 max output tokens,
+		assertThat(row.reservedCents()).isEqualTo(31); // 3 input + 512 max output tokens
 														// 60c/1k
 		assertThat(row.actualCents()).isEqualTo(90); // 1500 reported tokens
 	}
@@ -276,7 +276,7 @@ class AiFlowTest {
 			.andExpect(content().string(not(containsString("sk-flow-key-1"))));
 
 		// accept -> new immutable revision, redirect to the post page with aiAccepted
-		// (UC-16 step 6)
+		//
 		this.mockMvc.perform(post("/w/acme/ai/suggestions/" + s.id() + "/accept").with(csrf()).session(session))
 			.andExpect(status().is3xxRedirection())
 			.andExpect(redirectedUrl("/w/acme/posts/" + postId + "?aiAccepted=" + s.id()))
@@ -289,7 +289,7 @@ class AiFlowTest {
 		assertThat(suggestionsOf("acme").get(0).status()).isEqualTo("ACCEPTED");
 		assertThat(suggestionsOf("acme").get(0).newRevisionId()).isEqualTo(rev2.id());
 
-		// UC-16 step 6: the post page re-runs the destination previews for the new
+		// The post page re-runs the destination previews for the new
 		// revision
 		// and shows the explicit notice; without aiAccepted no notice is shown
 		this.mockMvc
