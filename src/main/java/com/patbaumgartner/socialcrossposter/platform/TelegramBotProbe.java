@@ -8,9 +8,9 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
- * Telegram bot token probe (ADR-006, ADR-011): validates a pasted bot token through the
- * documented read-only {@code getMe} endpoint. The token is only used in the request URL,
- * never logged or returned; failures are sanitized.
+ * Telegram bot token probe: validates a pasted bot token through the documented read-only
+ * {@code getMe} endpoint. The token is only used in the request URL, never logged or
+ * returned; failures are sanitized.
  */
 @Component
 public class TelegramBotProbe implements PlatformProbe {
@@ -52,7 +52,7 @@ public class TelegramBotProbe implements PlatformProbe {
 			return new ProbeResult("@" + username, "@" + username + " (id " + id + ")");
 		}
 		catch (RestClientResponseException ex) {
-			// Sanitized: never include the response body or the token (ADR-007).
+			// Sanitized: never include the response body or the token.
 			throw new ProbeException("Telegram rejected the bot token (HTTP " + ex.getStatusCode().value() + ").", ex);
 		}
 	}

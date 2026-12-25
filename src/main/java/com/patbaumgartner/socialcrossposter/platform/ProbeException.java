@@ -2,7 +2,7 @@ package com.patbaumgartner.socialcrossposter.platform;
 
 /**
  * Sanitized probe failure: the message must never contain the credential, provider
- * response bodies, or tokens (ADR-007 redaction rule).
+ * response bodies, or tokens.
  */
 public class ProbeException extends RuntimeException {
 

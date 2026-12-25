@@ -7,12 +7,12 @@ import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * Refresh material of one OAuth-connected {@link Connection} (UC-02 fifth slice — token
- * refresh, Flyway V24, ADR-006/ADR-007/ADR-013). One row per connection; {@code host} and
- * {@code clientId} are not secret, while {@code refreshCipher} seals a small JSON blob
+ * Refresh material of one OAuth-connected {@link Connection} ( fifth slice — token
+ * refresh, Flyway V24, //). One row per connection; {@code host} and {@code clientId} are
+ * not secret, while {@code refreshCipher} seals a small JSON blob
  * {@code {"clientSecret":...,"refreshToken":...}} with AAD bound to
- * {@code workspace:platform:principal:oauth-refresh} (ADR-007) — never rendered, redacted
- * in the export by column name.
+ * {@code workspace:platform:principal:oauth-refresh} — never rendered, redacted in the
+ * export by column name.
  */
 @Table("oauth_refresh")
 public record OAuthRefresh(@Id @Column("id") Long id, @Column("workspace_id") Long workspaceId,

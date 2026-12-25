@@ -9,23 +9,22 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 /**
- * UC-14 experimental-target gate (ADR-010). Personal WhatsApp Status and Signal are
- * optional, unofficial experiments behind the {@code app.experimental.enabled} opt-in
- * flag. WhatsApp Business is permanently excluded: no Cloud API, Business onboarding,
- * Business messaging, Business OAuth or Business credential type, and an experimental
- * failure never falls back to Business messaging.
+ * experimental-target gate. Personal WhatsApp Status and Signal are optional, unofficial
+ * experiments behind the {@code app.experimental.enabled} opt-in flag. WhatsApp Business
+ * is permanently excluded: no Cloud API, Business onboarding, Business messaging Business
+ * OAuth or Business credential type, and an experimental failure never falls back to
+ * Business messaging.
  *
  * <p>
- * Feasibility records come from configuration ({@code app.experimental.feasibility},
- * empty by default — no bridge has passed the ADR-010 probe as of 2026-11-17) and are
- * validated at startup: excluded, non-experimental or blank entries fail the boot closed.
- * Even with a record on file, a target only becomes available when a bridge adapter
+ * Feasibility records come from configuration ({@code app.experimental.feasibility} empty
+ * by default — no bridge has passed the probe as of 2026-11-17) and are validated at
+ * startup: excluded, non-experimental or blank entries fail the boot closed. Even with a
+ * record on file, a target only becomes available when a bridge adapter
  * ({@link PlatformProbe}) for that key is wired in this build — until then no REST
  * endpoint, pairing wizard or successful Status/story posting is promised or fabricated.
- * Signal message and story stay separate capabilities (UC-14 alternative flow 3): story
- * is deliberately absent from {@link #DESTINATION_KINDS} for {@code signal} until it
- * passes its own probe, so a story target is blocked instead of falling back to a chat
- * message.
+ * Signal message and story stay separate capabilities: story is deliberately absent from
+ * {@link #DESTINATION_KINDS} for {@code signal} until it passes its own probe, so a story
+ * target is blocked instead of falling back to a chat message.
  */
 @Component
 public class ExperimentalPlatforms {
@@ -35,14 +34,14 @@ public class ExperimentalPlatforms {
 	 */
 	public static final String LABEL = "experimental / unofficial";
 
-	/** Experimental candidate platform keys (docs/platforms/README.md catalog). */
+	/** Experimental candidate platform keys. */
 	private static final Set<String> EXPERIMENTAL = Set.of("whatsapp-status", "signal");
 
 	/**
-	 * Verified destination kinds per experimental platform (UC-14 step 4: only the
-	 * verified kind may be added, with the permanent experimental label). Signal story is
-	 * a separate capability that has not passed its probe, so it is not listed — a
-	 * missing story capability blocks the story target, never substitutes a message.
+	 * Verified destination kinds per experimental platform (step 4: only the verified
+	 * kind may be added, with the permanent experimental label). Signal story is a
+	 * separate capability that has not passed its probe, so it is not listed — a missing
+	 * story capability blocks the story target, never substitutes a message.
 	 */
 	private static final Map<String, Set<String>> DESTINATION_KINDS = Map.of("whatsapp-status", Set.of("status"),
 			"signal", Set.of("message"));
@@ -52,8 +51,7 @@ public class ExperimentalPlatforms {
 	private final PlatformRegistry platforms;
 
 	/**
-	 * Normalized, validated feasibility records (platform key → dated ADR-010 record).
-	 * Invalid entries fail startup closed.
+	 * Normalized, validated feasibility records. Invalid entries fail startup closed.
 	 */
 	private final Map<String, String> records;
 
@@ -96,7 +94,7 @@ public class ExperimentalPlatforms {
 	}
 
 	/**
-	 * WhatsApp Business variants are never supported (ADR-010): the exact key and any
+	 * WhatsApp Business variants are never supported: the exact key and any
 	 * {@code whatsapp*business*} spelling are rejected, so no Business credential mode
 	 * can ever be offered as a substitute.
 	 */
@@ -105,7 +103,7 @@ public class ExperimentalPlatforms {
 		return p.equals("whatsapp-business") || (p.startsWith("whatsapp") && p.contains("business"));
 	}
 
-	/** Whether a dated ADR-010 feasibility record is on file for this platform key. */
+	/** Whether a dated feasibility record is on file for this platform key. */
 	public boolean feasibilityPassed(String platform) {
 		return this.records.containsKey(normalize(platform));
 	}
@@ -170,7 +168,7 @@ public class ExperimentalPlatforms {
 	 * rejected; experimental targets only pass when the opt-in flag is on, a dated
 	 * feasibility record exists <em>and</em> a bridge adapter is wired in this build.
 	 * Official platforms pass through unchanged. Messages are sanitized and never contain
-	 * credential material (ADR-007).
+	 * credential material.
 	 */
 	public void requireConnectable(String platform) {
 		String p = normalize(platform);
@@ -195,10 +193,10 @@ public class ExperimentalPlatforms {
 	}
 
 	/**
-	 * Destination-kind gate for experimental targets (UC-14 step 4 + alternative flow 3):
-	 * after {@link #requireConnectable(String)}, only a verified kind may be added.
-	 * Official platforms pass through unchanged. Signal story is rejected with an
-	 * explicit no-fallback message — a chat message is never sent instead.
+	 * Destination-kind gate for experimental targets: after
+	 * {@link #requireConnectable(String)}, only a verified kind may be added. Official
+	 * platforms pass through unchanged. Signal story is rejected with an explicit
+	 * no-fallback message — a chat message is never sent instead.
 	 */
 	public void requireDestinationKind(String platform, String kind) {
 		requireConnectable(platform);

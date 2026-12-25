@@ -16,8 +16,7 @@ public interface PostRevisionRepository extends CrudRepository<PostRevision, Lon
 	Optional<PostRevision> findTopByPostIdOrderByRevisionNoDesc(Long postId);
 
 	/**
-	 * The immutable revision with a given number (UC-16: the base revision of a
-	 * suggestion).
+	 * The immutable revision with a given number (: the base revision of a suggestion).
 	 */
 	Optional<PostRevision> findByPostIdAndRevisionNo(Long postId, int revisionNo);
 

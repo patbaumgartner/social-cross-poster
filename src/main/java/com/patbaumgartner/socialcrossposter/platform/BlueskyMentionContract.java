@@ -3,12 +3,11 @@ package com.patbaumgartner.socialcrossposter.platform;
 import org.springframework.stereotype.Component;
 
 /**
- * Bluesky mention contract (ADR-003 point 6, UC-05 Bluesky slice): a contact identity
- * that is a Bluesky handle yields a NATIVE mention rendered as {@code @handle}; the
- * publisher resolves the handle to its DID at publish time and embeds an
- * {@code app.bsky.richtext.facet#mention} facet, so the mention really links and
- * notifies. The contract never invents an identifier — any other identity kind falls back
- * to the display name with an explanatory note.
+ * Bluesky mention contract: a contact identity that is a Bluesky handle yields a NATIVE
+ * mention rendered as {@code @handle}; the publisher resolves the handle to its DID at
+ * publish time and embeds an {@code app.bsky.richtext.facet#mention} facet, so the
+ * mention really links and notifies. The contract never invents an identifier — any other
+ * identity kind falls back to the display name with an explanatory note.
  */
 @Component
 public class BlueskyMentionContract implements MentionContract {

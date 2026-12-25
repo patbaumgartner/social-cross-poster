@@ -11,8 +11,8 @@ import com.patbaumgartner.socialcrossposter.notify.SsrfHostRules;
 
 /**
  * Shared parsing + SSRF validation of a pasted Mastodon credential
- * {@code <instance-host> <access-token>} (UC-02 second slice, UC-05 Mastodon slice, arc42
- * §8). The host must be a bare {@code host[:port]} (an optional scheme is stripped,
+ * {@code <instance-host> <access-token>} ( second slice, Mastodon slice, arc42 §8). The
+ * host must be a bare {@code host[:port]} (an optional scheme is stripped
  * userinfo/path/query are rejected) and is checked with the shared {@link SsrfHostRules}:
  * hard-denied metadata names, {@code localhost} denied, and a fresh DNS resolution whose
  * addresses must not be private/loopback/link-local/multicast/ CGNAT unless the host is
@@ -34,7 +34,7 @@ final class MastodonCredentials {
 
 	}
 
-	/** A validated instance host (UC-02 OAuth slice): bare host[:port], SSRF-checked. */
+	/** A validated instance host: bare host[:port], SSRF-checked. */
 	record ValidatedHost(String hostPart, String hostLower, boolean allowListed) {
 
 		String baseUrl() {

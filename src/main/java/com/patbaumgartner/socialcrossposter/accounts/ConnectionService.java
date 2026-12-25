@@ -20,14 +20,14 @@ import com.patbaumgartner.socialcrossposter.platform.ProbeException;
 import com.patbaumgartner.socialcrossposter.platform.ProbeResult;
 
 /**
- * UC-02 connection/destination operations (ADR-006, ADR-007, ADR-013). Every method takes
- * the explicit workspace id/slug and fails closed on unknown or foreign ids; secrets are
- * encrypted on write, decrypted only for a probe in the owning workspace, and never leave
- * this service in plaintext. A health check emits a redacted UC-12 notification event
- * only on state transitions (OK&rarr;ERROR, ERROR&rarr;OK); repeated states stay silent.
- * UC-14: the ADR-010 experimental gate runs before any probe — WhatsApp Business is
- * permanently rejected and experimental targets (whatsapp-status, signal) only pass when
- * the opt-in flag is on and a feasibility record exists.
+ * connection/destination operations. Every method takes the explicit workspace id/slug
+ * and fails closed on unknown or foreign ids; secrets are encrypted on write, decrypted
+ * only for a probe in the owning workspace, and never leave this service in plaintext. A
+ * health check emits a redacted notification event only on state transitions
+ * (OK&rarr;ERROR, ERROR&rarr;OK); repeated states stay silent.: the experimental gate
+ * runs before any probe — WhatsApp Business is permanently rejected and experimental
+ * targets (whatsapp-status, signal) only pass when the opt-in flag is on and a
+ * feasibility record exists.
  */
 @Service
 public class ConnectionService {
@@ -77,13 +77,12 @@ public class ConnectionService {
 	/**
 	 * Connects a new provider authorization: probes the credential read-only, then stores
 	 * it encrypted with health OK. A failed probe preserves the non-secret configuration
-	 * as a disabled connection with a sanitized error (UC-02 alternative flow). An
-	 * already-connected principal opens the existing connection instead of duplicating it
-	 * (ADR-006).
+	 * as a disabled connection with a sanitized error. An already-connected principal
+	 * opens the existing connection instead of duplicating it.
 	 */
 	public ConnectResult connect(Long workspaceId, String workspaceSlug, String platform, String mode, String label,
 			String credential) {
-		// UC-14 / ADR-010 gate first: excluded platforms and unproven experimental
+		// gate first: excluded platforms and unproven experimental
 		// targets fail closed before any probe runs — no endpoint is ever fabricated.
 		this.experimentals.requireConnectable(platform);
 		var probe = this.platforms.find(platform)
@@ -124,9 +123,9 @@ public class ConnectionService {
 	}
 
 	/**
-	 * Rotates the secret of an existing connection (UC-02 step 6). A changed provider
-	 * principal is rejected: it must become a new connection rather than silently
-	 * retargeting existing destinations (ADR-006).
+	 * Rotates the secret of an existing connection. A changed provider principal is
+	 * rejected: it must become a new connection rather than silently retargeting existing
+	 * destinations.
 	 */
 	public ConnectResult rotate(Long workspaceId, String workspaceSlug, Long connectionId, String credential) {
 		Connection connection = this.connections.findByIdAndWorkspaceId(connectionId, workspaceId)
@@ -148,15 +147,15 @@ public class ConnectionService {
 	}
 
 	/**
-	 * Re-probes a connection with its stored secret and updates health (UC-02 step 6).
-	 * Emits a redacted UC-12 event only on a transition: OK&rarr;ERROR records
-	 * CONNECTION_FAILED, ERROR&rarr;OK records CONNECTION_RECOVERED; steady states
-	 * (OK&rarr;OK, ERROR&rarr;ERROR) stay silent to avoid notification noise. UC-02 fifth
-	 * slice: when the probe is rejected and the connection is an OAuth one with stored
-	 * refresh material, one server-side token refresh is attempted and the connection is
-	 * re-probed with the new access token — an expired credential refreshes where
-	 * granted; without refresh material (pasted mode) the connection simply reports ERROR
-	 * and is reconnected manually (alternative flow 2).
+	 * Re-probes a connection with its stored secret and updates health. Emits a redacted
+	 * event only on a transition: OK&rarr;ERROR records CONNECTION_FAILED, ERROR&rarr;OK
+	 * records CONNECTION_RECOVERED; steady states (OK&rarr;OK, ERROR&rarr;ERROR) stay
+	 * silent to avoid notification noise. fifth slice: when the probe is rejected and the
+	 * connection is an OAuth one with stored refresh material, one server-side token
+	 * refresh is attempted and the connection is re-probed with the new access token — an
+	 * expired credential refreshes where granted; without refresh material (pasted mode)
+	 * the connection simply reports ERROR and is reconnected manually (alternative flow
+	 * 2).
 	 */
 	public void checkHealth(Long workspaceId, String workspaceSlug, Long connectionId) {
 		Connection connection = this.connections.findByIdAndWorkspaceId(connectionId, workspaceId)
@@ -195,13 +194,13 @@ public class ConnectionService {
 	}
 
 	/**
-	 * UC-02 fifth slice: one refresh attempt for an OAuth connection with stored refresh
-	 * material. Returns the connection with the newly sealed access token when the
-	 * refresh AND the re-probe with the new credential both succeed; empty otherwise (the
-	 * caller keeps ERROR — reconnect manually). The refresh blob is sealed with AAD
+	 * One refresh attempt for an OAuth connection with stored refresh material. Returns
+	 * the connection with the newly sealed access token when the refresh AND the re-probe
+	 * with the new credential both succeed; empty otherwise (the caller keeps ERROR —
+	 * reconnect manually). The refresh blob is sealed with AAD
 	 * {@code workspace:platform:principal:oauth-refresh}; the app password / tokens never
-	 * appear in details (ADR-007). Every host is re-validated with the shared SSRF rules
-	 * by the flow itself (arc42 §8).
+	 * appear in details. Every host is re-validated with the shared SSRF rules by the
+	 * flow itself (arc42 §8).
 	 */
 	private Optional<Connection> attemptRefreshAndReprobe(Long workspaceId, String workspaceSlug,
 			Connection connection) {
@@ -277,15 +276,15 @@ public class ConnectionService {
 	}
 
 	/**
-	 * Adds an explicit destination to a workspace-local connection (UC-02 step 4). A
-	 * duplicate exact destination (platform + provider account id) opens the existing
-	 * entry instead of creating a second one.
+	 * Adds an explicit destination to a workspace-local connection. A duplicate exact
+	 * destination (platform + provider account id) opens the existing entry instead of
+	 * creating a second one.
 	 */
 	public AccountDestination addDestination(Long workspaceId, Long connectionId, String kind, String providerAccountId,
 			String host, String label) {
 		Connection connection = this.connections.findByIdAndWorkspaceId(connectionId, workspaceId)
 			.orElseThrow(() -> new ProbeException("Unknown connection for this workspace."));
-		// UC-14 / ADR-010: a destination may only be added while its platform is
+		// /: a destination may only be added while its platform is
 		// connectable and the kind is verified for it — an experimental bridge that
 		// lost its feasibility standing blocks dependent destinations, and Signal
 		// story stays blocked instead of falling back to a chat message.
@@ -312,8 +311,7 @@ public class ConnectionService {
 	}
 
 	/**
-	 * Archives a destination (soft delete, UC-02 alternative flow); history references
-	 * survive.
+	 * Archives a destination; history references survive.
 	 */
 	public void archiveDestination(Long workspaceId, Long destinationId) {
 		AccountDestination destination = findDestination(workspaceId, destinationId);
@@ -343,7 +341,7 @@ public class ConnectionService {
 				c.lastHealthAt(), c.enabled());
 	}
 
-	/** Web-facing connection data — deliberately excludes all secret fields (ADR-007). */
+	/** Web-facing connection data — deliberately excludes all secret fields. */
 	public record ConnectionView(Long id, String platform, String mode, String providerPrincipal, String label,
 			String healthState, OffsetDateTime lastHealthAt, boolean enabled) {
 	}

@@ -15,14 +15,13 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
- * Telegram remote actor (UC-08, ADR-001, ADR-011, ADR-015): verified edit/delete of an
- * already published message through the Bot API {@code editMessageText} /
- * {@code deleteMessage}. The remote post is addressed by the delivery's confirmed
- * external ref ({@code telegram:message:<id>}) plus the destination chat id; the token is
- * only used in the request URL, never logged or returned. HTTP 4xx is a confirmed FAILED,
- * HTTP 5xx or a transport/timeout failure is UNKNOWN (the write may have happened —
- * reconcile, never issue a replacement create-post) and response bodies are never
- * included in any detail (ADR-007).
+ * Telegram remote actor: verified edit/delete of an already published message through the
+ * Bot API {@code editMessageText} / {@code deleteMessage}. The remote post is addressed
+ * by the delivery's confirmed external ref ({@code telegram:message:<id>}) plus the
+ * destination chat id; the token is only used in the request URL, never logged or
+ * returned. HTTP 4xx is a confirmed FAILED, HTTP 5xx or a transport/timeout failure is
+ * UNKNOWN (the write may have happened — reconcile, never issue a replacement
+ * create-post) and response bodies are never included in any detail.
  */
 @Component
 public class TelegramRemoteActor implements PlatformRemoteActor {
@@ -89,7 +88,7 @@ public class TelegramRemoteActor implements PlatformRemoteActor {
 			return PublishResult.success(context.externalRef());
 		}
 		catch (RestClientResponseException ex) {
-			// Sanitized: never include the response body or the token (ADR-007).
+			// Sanitized: never include the response body or the token.
 			int status = ex.getStatusCode().value();
 			if (status >= 400 && status < 500) {
 				return PublishResult.failed("Telegram rejected the " + action + " (HTTP " + status + ").");

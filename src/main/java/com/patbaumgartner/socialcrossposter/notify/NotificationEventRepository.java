@@ -6,9 +6,8 @@ import java.util.Optional;
 import org.springframework.data.repository.CrudRepository;
 
 /**
- * Workspace-scoped access to {@link NotificationEvent} (ADR-013). The
- * {@code (workspace_id, event_key)} unique constraint is the deduplication backstop
- * (UC-12 step 2).
+ * Workspace-scoped access to {@link NotificationEvent}. The
+ * {@code (workspace_id, event_key)} unique constraint is the deduplication backstop.
  */
 public interface NotificationEventRepository extends CrudRepository<NotificationEvent, Long> {
 

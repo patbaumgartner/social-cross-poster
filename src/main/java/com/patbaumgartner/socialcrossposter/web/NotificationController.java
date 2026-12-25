@@ -19,11 +19,11 @@ import com.patbaumgartner.socialcrossposter.workspace.Workspace;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 
 /**
- * External notification channel endpoints (UC-12 second + third slices, step 1, ADR-004,
- * ADR-007, ADR-013): add a webhook channel (SSRF-validated URL, server-generated sealed
- * HMAC secret) or an SMTP channel (SSRF-validated host/port/TLS, sealed password),
- * toggle, send a test notification, and delete. All routes are workspace-scoped and fail
- * closed for foreign ids; errors are sanitized and never leak another workspace's data.
+ * External notification channel endpoints ( second + third slices, step 1, ): add a
+ * webhook channel (SSRF-validated URL, server-generated sealed HMAC secret) or an SMTP
+ * channel (SSRF-validated host/port/TLS, sealed password), toggle, send a test
+ * notification, and delete. All routes are workspace-scoped and fail closed for foreign
+ * ids; errors are sanitized and never leak another workspace's data.
  */
 @Controller
 public class NotificationController {
@@ -47,7 +47,7 @@ public class NotificationController {
 	/**
 	 * Adds a webhook channel. The URL must pass the SSRF guard (https to a public host
 	 * unless the deployment allow-list permits it); the signing secret is generated
-	 * server-side and stored sealed (ADR-007) — it is never shown again.
+	 * server-side and stored sealed — it is never shown again.
 	 */
 	@PostMapping("/w/{slug}/notifications/channels")
 	public String create(@PathVariable String slug, @RequestParam String label, @RequestParam String url,
@@ -71,7 +71,7 @@ public class NotificationController {
 	/**
 	 * Adds an SMTP channel. Host/port/TLS must pass the SSRF guard with the canonical
 	 * mapping (25=NONE allow-listed only, 465=IMPLICIT_TLS, 587=STARTTLS); the password
-	 * is stored only sealed (ADR-007) and never shown again.
+	 * is stored only sealed and never shown again.
 	 */
 	@PostMapping("/w/{slug}/notifications/smtp-channels")
 	public String createSmtp(@PathVariable String slug, @RequestParam String label, @RequestParam String host,
@@ -108,8 +108,8 @@ public class NotificationController {
 	}
 
 	/**
-	 * Sends one test notification to the channel without persisting an event (UC-12 step
-	 * 4 contract; receiver dedup via the event id). The payload and the dashboard flash
+	 * Sends one test notification to the channel without persisting an event (step 4
+	 * contract; receiver dedup via the event id). The payload and the dashboard flash
 	 * name the workspace and the exact recipient (postconditions: a test notification
 	 * names the workspace and exact recipient before sending). Type-aware: webhook
 	 * channels get a signed POST, SMTP channels a mail.

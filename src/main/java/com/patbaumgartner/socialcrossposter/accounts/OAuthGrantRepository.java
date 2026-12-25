@@ -14,9 +14,8 @@ public interface OAuthGrantRepository extends CrudRepository<OAuthGrant, Long> {
 	Optional<OAuthGrant> findByStateHash(String stateHash);
 
 	/**
-	 * Single-use claim of a grant (UC-02 OAuth callback): sets {@code usedAt} exactly
-	 * once. Returns 1 for exactly one winner — a replayed or raced callback gets 0 and
-	 * fails closed.
+	 * Single-use claim of a grant: sets {@code usedAt} exactly once. Returns 1 for
+	 * exactly one winner — a replayed or raced callback gets 0 and fails closed.
 	 */
 	@Transactional
 	@Modifying

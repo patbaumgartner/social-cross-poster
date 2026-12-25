@@ -12,10 +12,10 @@ import com.patbaumgartner.socialcrossposter.platform.MentionStatus;
 
 /**
  * Resolves neutral {@code {{contact:<uuid>}}} tokens in a text for one platform through
- * that platform's verified mention contract (UC-03 step 4, ADR-003 points 5-7). The same
- * resolver is used for previews and execution. Archived contacts still resolve — existing
- * approved snapshots must not change (UC-03 alternative flow). All lookups are
- * workspace-scoped; another workspace's token fails closed to UNKNOWN_TOKEN.
+ * that platform's verified mention contract. The same resolver is used for previews and
+ * execution. Archived contacts still resolve — existing approved snapshots must not
+ * change. All lookups are workspace-scoped; another workspace's token fails closed to
+ * UNKNOWN_TOKEN.
  */
 @Component
 public class MentionResolver {
@@ -41,7 +41,7 @@ public class MentionResolver {
 	 * Renders a text for one platform by replacing every mention token with its resolved
 	 * text (native mention when the platform contract verifies one, display-name fallback
 	 * otherwise). Unknown tokens keep their raw text, so execution sends exactly what the
-	 * preview showed — a person is never silently dropped (ADR-003 point 7).
+	 * preview showed — a person is never silently dropped.
 	 */
 	public String render(Long workspaceId, String text, String platform) {
 		List<MentionToken.TokenOccurrence> occurrences = MentionToken.find(text);

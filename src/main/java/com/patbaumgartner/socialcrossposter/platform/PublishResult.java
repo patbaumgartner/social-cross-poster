@@ -1,9 +1,9 @@
 package com.patbaumgartner.socialcrossposter.platform;
 
 /**
- * Result of one provider write (ADR-015). {@code externalRef} is only set when the
- * provider confirmed the write; {@code detail} is redacted and must never contain a
- * credential, token or provider response body (ADR-007).
+ * Result of one provider write. {@code externalRef} is only set when the provider
+ * confirmed the write; {@code detail} is redacted and must never contain a credential
+ * token or provider response body.
  */
 public record PublishResult(PublishOutcome outcome, String externalRef, String detail) {
 

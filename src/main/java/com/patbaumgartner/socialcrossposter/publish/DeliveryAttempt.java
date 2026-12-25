@@ -7,9 +7,9 @@ import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * One append-only attempt/stage record of a delivery (ADR-015). Attempts are never
- * overwritten; {@code outcome} is SUCCESS, FAILED or UNKNOWN and {@code detail} is
- * redacted — it must never contain a credential or bearer URL (ADR-007).
+ * One append-only attempt/stage record of a delivery. Attempts are never overwritten;
+ * {@code outcome} is SUCCESS, FAILED or UNKNOWN and {@code detail} is redacted — it must
+ * never contain a credential or bearer URL.
  */
 @Table("delivery_attempt")
 public record DeliveryAttempt(@Id @Column("id") Long id, @Column("workspace_id") Long workspaceId,

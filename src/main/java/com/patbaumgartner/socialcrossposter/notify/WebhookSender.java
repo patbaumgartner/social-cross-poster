@@ -16,11 +16,10 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
- * Sends one signed webhook POST (UC-12 second slice, step 4). The JSON body is the shared
- * redacted {@link NotificationPayload} (UC-12 step 3); never draft text, tokens, media or
- * raw provider bodies. Headers: {@code X-SCP-Event-Id} (stable id for receiver dedup),
- * {@code X-SCP-Timestamp} and
- * {@code X-SCP-Signature: t=<ts>,v1=<hex HMAC-SHA256(secret, ts + "." + body)>}.
+ * Sends one signed webhook POST. The JSON body is the shared redacted
+ * {@link NotificationPayload}; never draft text, tokens, media or raw provider bodies.
+ * Headers: {@code X-SCP-Event-Id} (stable id for receiver dedup), {@code X-SCP-Timestamp}
+ * and {@code X-SCP-Signature: t=<ts>,v1=<hex HMAC-SHA256(secret, ts + "." + body)>}.
  *
  * The target is re-validated by the SSRF guard immediately before the request (DNS
  * rebinding protection). POST never follows redirects: a 3xx is a permanent failure. 2xx

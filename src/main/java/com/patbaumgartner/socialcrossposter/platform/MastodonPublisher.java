@@ -19,25 +19,25 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
- * Mastodon publisher (UC-05 continuation of the UC-02 second slice, UC-13 Mastodon media
- * slice, ADR-001, ADR-008, ADR-015; docs/platforms/README.md). Posts the approved payload
- * as a status via {@code POST /api/v1/statuses} (form-urlencoded {@code status} plus
- * repeated {@code media_ids[]} when images are attached) on the destination's instance,
- * with the access token solely in the Authorization header and the workspace-scoped
- * idempotency key in Mastodon's {@code Idempotency-Key} header, so a retried UNKNOWN
- * write is deduplicated provider-side. Attached images are uploaded first, one by one,
- * via {@code POST /api/v2/media} (multipart {@code file} part carrying the private source
- * bytes — never a public URL, ADR-008 — plus the local alt text as {@code description});
- * a retried upload may orphan an uploaded media object, which is harmless, while the
- * status write itself stays idempotent. The instance host and token are parsed from the
- * stored pasted credential and re-validated with the shared SSRF host rules (arc42 §8) on
- * every call. HTTP 4xx is a confirmed FAILED, 5xx/transport/unparseable responses are
- * UNKNOWN (the write may have happened); response bodies and the token never appear in
- * details (ADR-007). Fail-closed pre-flight (UC-13): at most {@value #MAX_MEDIA} images
- * (Mastodon status limit), {@code image/*} content types only, at most
- * {@value #MAX_MEDIA_BYTES} bytes each (conservative catalog value; the private library
- * is capped lower by default) — and no source-fetch import (no grant support). Text is
- * bounded by {@link MastodonTextRules} (500 chars, conservative catalog value).
+ * Mastodon publisher ( continuation of the second slice, Mastodon media slice,;
+ * docs/platforms/README.md). Posts the approved payload as a status via
+ * {@code POST /api/v1/statuses} (form-urlencoded {@code status} plus repeated
+ * {@code media_ids[]} when images are attached) on the destination's instance, with the
+ * access token solely in the Authorization header and the workspace-scoped idempotency
+ * key in Mastodon's {@code Idempotency-Key} header, so a retried UNKNOWN write is
+ * deduplicated provider-side. Attached images are uploaded first, one by one, via
+ * {@code POST /api/v2/media} (multipart {@code file} part carrying the private source
+ * bytes — never a public URL, — plus the local alt text as {@code description}); a
+ * retried upload may orphan an uploaded media object, which is harmless, while the status
+ * write itself stays idempotent. The instance host and token are parsed from the stored
+ * pasted credential and re-validated with the shared SSRF host rules (arc42 §8) on every
+ * call. HTTP 4xx is a confirmed FAILED, 5xx/transport/unparseable responses are UNKNOWN
+ * (the write may have happened); response bodies and the token never appear in details.
+ * Fail-closed pre-flight: at most {@value #MAX_MEDIA} images (Mastodon status limit)
+ * {@code image/*} content types only, at most {@value #MAX_MEDIA_BYTES} bytes each
+ * (conservative catalog value; the private library is capped lower by default) — and no
+ * source-fetch import (no grant support). Text is bounded by {@link MastodonTextRules}
+ * (500 chars, conservative catalog value).
  */
 @Component
 public class MastodonPublisher implements PlatformPublisher {
@@ -94,7 +94,7 @@ public class MastodonPublisher implements PlatformPublisher {
 		if (mediaError != null) {
 			return PublishResult.failed(mediaError);
 		}
-		// UC-13: upload attached images first (POST /api/v2/media), then reference them
+		// upload attached images first (POST /api/v2/media), then reference them
 		List<String> mediaIds = new ArrayList<>();
 		for (MediaAttachment item : media) {
 			PublishResult upload = uploadMedia(parsed, item);
@@ -128,7 +128,7 @@ public class MastodonPublisher implements PlatformPublisher {
 			return PublishResult.success("mastodon:status:" + id);
 		}
 		catch (RestClientResponseException ex) {
-			// sanitized: never the body, never the token (ADR-007)
+			// sanitized: never the body, never the token
 			int status = ex.getStatusCode().value();
 			if (status >= 400 && status < 500) {
 				return PublishResult.failed("Mastodon instance rejected the status (HTTP " + status + ").");
@@ -143,7 +143,7 @@ public class MastodonPublisher implements PlatformPublisher {
 		}
 	}
 
-	/** Fail-closed pre-flight for media payloads (UC-13); {@code null} means valid. */
+	/** Fail-closed pre-flight for media payloads; {@code null} means valid. */
 	private static String validateMedia(List<MediaAttachment> media) {
 		if (media.size() > MAX_MEDIA) {
 			return "A Mastodon status accepts at most " + MAX_MEDIA + " attachments; this payload attaches "
@@ -192,7 +192,7 @@ public class MastodonPublisher implements PlatformPublisher {
 			return PublishResult.success("mastodon:media:" + id);
 		}
 		catch (RestClientResponseException ex) {
-			// sanitized: never the body, never the token (ADR-007)
+			// sanitized: never the body, never the token
 			int status = ex.getStatusCode().value();
 			if (status >= 400 && status < 500) {
 				return PublishResult.failed("Mastodon instance rejected the media upload (HTTP " + status + ").");
