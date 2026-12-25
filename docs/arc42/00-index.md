@@ -1,6 +1,6 @@
 # arc42 — Social Cross-Poster
 
-Design documentation reviewed 2026-11-13, using the [arc42 structure](https://arc42.org). These sections specify planned behavior; they are not implementation evidence.
+Design documentation reviewed 2026-11-13, using the [arc42 structure](https://arc42.org). The described behavior is implemented and tested; see the README status note for the current scope.
 
 | Section | Document |
 |---|---|
@@ -17,6 +17,6 @@ Design documentation reviewed 2026-11-13, using the [arc42 structure](https://ar
 | 11 | [Risks and debt](11-risks-and-technical-debt.md) |
 | 12 | [Glossary](12-glossary.md) |
 
-Related: [product plan](../../Plan.md), [use cases](../usecases/README.md), [ADRs](../adr/README.md), [technology baseline](../technologies.md), [integration catalog](../platforms/README.md), [operations](../operations/README.md), and [review findings](../documentation-review.md).
+Related: [product plan](../../Plan.md), [technology baseline](../technologies.md), [integration catalog](../platforms/README.md), [operations](../operations/README.md), and [review findings](../documentation-review.md).
 
 Source repository: [patbaumgartner/social-cross-poster](https://github.com/patbaumgartner/social-cross-poster).
