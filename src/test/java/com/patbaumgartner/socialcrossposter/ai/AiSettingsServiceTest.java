@@ -22,11 +22,11 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 /**
- * Unit tests for {@link AiSettingsService} (UC-16 first slice, ADR-014/ADR-016):
- * fail-closed validation, the ADR-016 "disabled until everything is configured" rule, the
- * sealed API key (real {@link SecretCipher} with a test-only key; round-trip via the
- * AAD-bound {@code <slug>:ai:api-key} purpose), the archive guard and preservation of all
- * other workspace fields. Mocked repository, no Spring context.
+ * Unit tests for {@link AiSettingsService}: fail-closed validation, the "disabled until
+ * everything is configured" rule, the sealed API key (real {@link SecretCipher} with a
+ * test-only key; round-trip via the AAD-bound {@code <slug>:ai:api-key} purpose), the
+ * archive guard and preservation of all other workspace fields. Mocked repository, no
+ * Spring context.
  */
 class AiSettingsServiceTest {
 
@@ -83,7 +83,7 @@ class AiSettingsServiceTest {
 		assertThat(persisted.aiSecretNonce()).isNotBlank();
 		assertThat(persisted.aiSecretKeyId()).isEqualTo("test-v1");
 		// the sealed key round-trips only with the right workspace + purpose AAD
-		// (ADR-007)
+		//
 		var sealed = new SecretCipher.SealedSecret(persisted.aiSecretCipher(), persisted.aiSecretNonce(),
 				persisted.aiSecretKeyId());
 		assertThat(this.secrets.open(SecretCipher.associatedData("private", "ai", AiSettingsService.SECRET_PURPOSE),

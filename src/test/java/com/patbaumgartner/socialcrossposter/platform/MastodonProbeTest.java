@@ -19,15 +19,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Tests for {@link MastodonProbe} (UC-02 second slice) against a real local
- * {@link HttpServer} on 127.0.0.1 (allow-listed via
- * {@code app.platforms.allowed-internal-hosts} in the test config, same pattern as the
- * webhook tests): the pasted {@code <instance-host> <access-token>} pair is verified
- * through the read-only {@code /api/v1/accounts/verify_credentials} with the token only
- * in the Authorization header, the principal is the full {@code acct}, failures are
- * sanitized and never leak the token, and instance hosts are validated with the shared
- * SSRF host rules (metadata names, loopback/private literals, unresolvable hosts denied;
- * http only for allow-listed hosts).
+ * Tests for {@link MastodonProbe} against a real local {@link HttpServer} on 127.0.0.1
+ * (allow-listed via {@code app.platforms.allowed-internal-hosts} in the test config, same
+ * pattern as the webhook tests): the pasted {@code <instance-host> <access-token>} pair
+ * is verified through the read-only {@code /api/v1/accounts/verify_credentials} with the
+ * token only in the Authorization header, the principal is the full {@code acct} failures
+ * are sanitized and never leak the token, and instance hosts are validated with the
+ * shared SSRF host rules (metadata names, loopback/private literals, unresolvable hosts
+ * denied; http only for allow-listed hosts).
  */
 class MastodonProbeTest {
 
@@ -92,7 +91,7 @@ class MastodonProbeTest {
 
 	@Test
 	void oauthModeVerifiesTheSameHostTokenPair() {
-		// UC-02 third slice: after the authorization-code callback the access token is
+		// After the authorization-code callback the access token is
 		// probed with mode "oauth" and the same '<instance-host> <access-token>' shape
 		this.next.set(new Stub(200, "{\"id\": 7, \"username\": \"alice\", \"acct\": \"alice\"}"));
 
@@ -142,7 +141,7 @@ class MastodonProbeTest {
 		assertThatThrownBy(() -> this.probe.probe("pasted", "localhost tok")).isInstanceOf(ProbeException.class);
 		assertThatThrownBy(() -> this.probe.probe("pasted", "10.0.0.5 tok")).isInstanceOf(ProbeException.class)
 			.hasMessageContaining("private/loopback");
-		// unresolvable host (RFC 2606 .invalid)
+		// unresolvable host (RFC 2606.invalid)
 		assertThatThrownBy(() -> this.probe.probe("pasted", "no-such-instance.invalid tok"))
 			.isInstanceOf(ProbeException.class)
 			.hasMessageContaining("resolved");

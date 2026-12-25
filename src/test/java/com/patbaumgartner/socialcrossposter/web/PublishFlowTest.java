@@ -76,16 +76,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * UC-05 first slice end-to-end (ADR-001, ADR-013, ADR-015): the publish routes require
- * login, the confirmation page shows previews/blockers and a submission key, publishing
- * creates an idempotent publication and executes every delivery synchronously with the
- * mention-rendered payload (telegram publisher mocked; the stored secret is really
- * sealed/opened through {@link SecretCipher}), repeated submits under the same key return
- * the existing publication while changed content under the same key is rejected,
- * blockers/missing destinations block, provider failures classify FAILED and settle into
- * a durable retry (RETRY_WAIT + PENDING job, UC-07), and foreign post ids fail closed.
- * The H2 database is shared across tests in this context, so cleanup runs in FK-safe
- * order (delivery_job first) before and after each test.
+ * The publish routes require login, the confirmation page shows previews/blockers and a
+ * submission key, publishing creates an idempotent publication and executes every
+ * delivery synchronously with the mention-rendered payload (telegram publisher mocked;
+ * the stored secret is really sealed/opened through {@link SecretCipher}), repeated
+ * submits under the same key return the existing publication while changed content under
+ * the same key is rejected, blockers/missing destinations block, provider failures
+ * classify FAILED and settle into a durable retry and foreign post ids fail closed. The
+ * H2 database is shared across tests in this context, so cleanup runs in FK-safe order
+ * (delivery_job first) before and after each test.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -177,7 +176,7 @@ class PublishFlowTest {
 	void resetState() {
 		// notification_event references publication/delivery/schedule, so it goes first.
 		// notification_delivery references notification_event/notification_channel —
-		// delete outbox rows and channels first (FK-safe order, UC-12 second slice).
+		// delete outbox rows and channels first.
 		this.notificationDeliveries.deleteAll();
 		this.notificationChannels.deleteAll();
 		this.notificationEvents.deleteAll();
@@ -209,15 +208,15 @@ class PublishFlowTest {
 		given(this.telegramPublisher.platform()).willReturn("telegram");
 		given(this.telegramPublisher.publish(any(PublishContext.class)))
 			.willReturn(PublishResult.success("telegram:message:99"));
-		// UC-05 Mastodon slice: publisher mocked; real HTTP behavior is covered by
+		// Mastodon slice: publisher mocked; real HTTP behavior is covered by
 		// MastodonPublisherTest.
 		given(this.mastodonPublisher.platform()).willReturn("mastodon");
-		// UC-13 Mastodon media slice: direct upload is supported now
+		// Mastodon media slice: direct upload is supported now
 		given(this.mastodonPublisher.supportsMediaUpload()).willReturn(true);
 		given(this.mastodonPublisher.publish(any(PublishContext.class)))
 			.willReturn(PublishResult.success("mastodon:status:123"));
-		// UC-05 Bluesky slice: publisher mocked; real HTTP behavior is covered by
-		// BlueskyPublisherTest. UC-13 Bluesky media slice: direct upload is supported.
+		// Bluesky slice: publisher mocked; real HTTP behavior is covered by
+		// BlueskyPublisherTest. Bluesky media slice: direct upload is supported.
 		given(this.blueskyPublisher.platform()).willReturn("bluesky");
 		given(this.blueskyPublisher.supportsMediaUpload()).willReturn(true);
 		given(this.blueskyPublisher.publish(any(PublishContext.class)))
@@ -347,7 +346,7 @@ class PublishFlowTest {
 		assertThat(ctx.media().get(0).filename()).isEqualTo("chart.png");
 		assertThat(ctx.media().get(0).contentType()).isEqualTo("image/png");
 		assertThat(ctx.media().get(0).altText()).isEqualTo("Sales chart Q3");
-		// ADR-016: only the metadata-stripped outgoing derivative is ever published —
+		// only the metadata-stripped outgoing derivative is ever published —
 		// the GPS text embedded in the private original must not leave the library
 		assertThat(new String(ctx.media().get(0).bytes(), java.nio.charset.StandardCharsets.ISO_8859_1))
 			.doesNotContain("GPS")
@@ -399,7 +398,7 @@ class PublishFlowTest {
 		assertThat(ctx.media().get(0).filename()).isEqualTo("chart.png");
 		assertThat(ctx.media().get(0).contentType()).isEqualTo("image/png");
 		assertThat(ctx.media().get(0).altText()).isEqualTo("Sales chart Q3");
-		// ADR-016: only the metadata-stripped outgoing derivative is ever published —
+		// only the metadata-stripped outgoing derivative is ever published —
 		// the GPS text embedded in the private original must not leave the library
 		assertThat(new String(ctx.media().get(0).bytes(), java.nio.charset.StandardCharsets.ISO_8859_1))
 			.doesNotContain("GPS")

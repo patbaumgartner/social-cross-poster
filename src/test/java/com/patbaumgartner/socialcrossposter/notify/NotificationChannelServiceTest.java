@@ -20,12 +20,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 /**
- * Tests for {@link NotificationChannelService} (UC-12 second + third slices, step 1,
- * ADR-007, ADR-013): webhook URLs and SMTP targets must pass their SSRF guards, labels
- * are workspace-unique, credentials are stored only sealed and AAD-bound (opening them
- * under another workspace slug or the wrong channel type fails), categories are
- * normalized, foreign ids fail closed, toggle flips enabled while preserving the SMTP
- * fields, and delete removes outbox rows first.
+ * Tests for {@link NotificationChannelService} ( second + third slices, step 1, ):
+ * webhook URLs and SMTP targets must pass their SSRF guards, labels are workspace-unique
+ * credentials are stored only sealed and AAD-bound (opening them under another workspace
+ * slug or the wrong channel type fails), categories are normalized, foreign ids fail
+ * closed, toggle flips enabled while preserving the SMTP fields, and delete removes
+ * outbox rows first.
  */
 class NotificationChannelServiceTest {
 

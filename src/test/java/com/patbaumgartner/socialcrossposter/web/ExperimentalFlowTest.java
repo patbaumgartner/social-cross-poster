@@ -34,14 +34,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * UC-14 end-to-end with the experimental opt-in flag ON
- * ({@code app.experimental.enabled=true}) and a dated feasibility record configured for
- * {@code signal} ({@code app.experimental.feasibility.signal}): the accounts page lists
- * the experimental candidates with their permanent "experimental / unofficial" label,
- * WhatsApp Business is never offered or connectable, a target without a record fails
- * closed with the feasibility reason, a target with a record but no wired bridge adapter
- * fails closed with the no-adapter reason (nothing is persisted either way), and official
- * platforms keep working (ADR-010).
+ * end-to-end with the experimental opt-in flag ON ({@code app.experimental.enabled=true})
+ * and a dated feasibility record configured for {@code signal}
+ * ({@code app.experimental.feasibility.signal}): the accounts page lists the experimental
+ * candidates with their permanent "experimental / unofficial" label, WhatsApp Business is
+ * never offered or connectable, a target without a record fails closed with the
+ * feasibility reason, a target with a record but no wired bridge adapter fails closed
+ * with the no-adapter reason (nothing is persisted either way), and official platforms
+ * keep working.
  */
 @SpringBootTest
 @AutoConfigureMockMvc

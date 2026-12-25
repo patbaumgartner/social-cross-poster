@@ -30,9 +30,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * UC-03 end-to-end (ADR-003, ADR-013): contacts CRUD, handle validation, workspace-scoped
- * autocomplete that never leaks private notes, mention previews (native vs. fallback),
- * archiving and foreign-id fail-closed.
+ * end-to-end: contacts CRUD, handle validation, workspace-scoped autocomplete that never
+ * leaks private notes, mention previews (native vs. fallback), archiving and foreign-id
+ * fail-closed.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -164,7 +164,7 @@ class ContactFlowTest {
 		var all = this.handles.findAllByContactId(contactId);
 		assertThat(all).hasSize(1);
 		assertThat(all.get(0).identityKind()).isEqualTo("handle");
-		// Manual entry is never provider-verified (UC-03).
+		// Manual entry is never provider-verified.
 		assertThat(all.get(0).verified()).isFalse();
 	}
 
@@ -228,7 +228,7 @@ class ContactFlowTest {
 			.andExpect(content().string(containsString("@alice_example")))
 			.andExpect(content().string(containsString("natively")));
 
-		// Bluesky (UC-05 slice): verified contract now exists, but a did-kind identity is
+		// Bluesky: verified contract now exists, but a did-kind identity is
 		// not a handle -> visible display-name fallback, no invented DID mention, no
 		// notification claim.
 		this.mockMvc

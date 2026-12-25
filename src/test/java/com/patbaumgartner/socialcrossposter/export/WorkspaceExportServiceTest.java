@@ -26,13 +26,13 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
 /**
- * Tests for {@link WorkspaceExportService} (UC-15 sixth slice, main flow step 5,
- * ADR-007/ADR-013): the export is one in-memory ZIP with a JSON file per whitelisted
- * workspace-scoped table, the private media files and a manifest.json with per-entry
- * SHA-256 checksums, an aggregate checksum and the Flyway schema version. Secret-looking
- * columns are redacted in memory, their values never appear anywhere in the archive, and
- * other workspaces' rows are never read. Real JdbcTemplate over in-memory H2 in
- * PostgreSQL mode; mocked MediaService; no Spring context.
+ * Tests for {@link WorkspaceExportService} ( sixth slice, main flow step 5, /): the
+ * export is one in-memory ZIP with a JSON file per whitelisted workspace-scoped table the
+ * private media files and a manifest.json with per-entry SHA-256 checksums, an aggregate
+ * checksum and the Flyway schema version. Secret-looking columns are redacted in memory,
+ * their values never appear anywhere in the archive, and other workspaces' rows are never
+ * read. Real JdbcTemplate over in-memory H2 in PostgreSQL mode; mocked MediaService; no
+ * Spring context.
  */
 class WorkspaceExportServiceTest {
 
@@ -138,7 +138,7 @@ class WorkspaceExportServiceTest {
 		assertThat(text(entries, "tables/media_import_grant.json")).contains(WorkspaceExportService.REDACTED)
 			.doesNotContain("TOPSECRET-KEYID");
 		assertThat(text(entries, "tables/notification_channel.json")).doesNotContain("TOPSECRET-WEBHOOK");
-		// UC-16 (V20): the sealed AI key columns on the workspace row are redacted by
+		// (V20): the sealed AI key columns on the workspace row are redacted by
 		// name too
 		assertThat(text(entries, "tables/workspace.json")).contains("gpt-5.1")
 			.contains(WorkspaceExportService.REDACTED)

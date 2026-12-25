@@ -56,18 +56,17 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 /**
- * Unit tests for {@link PublicationService} (UC-05 first slice, ADR-001, ADR-013,
- * ADR-015): idempotent create (same submission key + same payload hash returns the
- * existing publication, different hash is rejected), blockers and archived posts block,
- * disabled destinations become SKIPPED deliveries, the payload uses mention rendering,
- * delivery execution classifies SUCCESS/FAILED/UNKNOWN and appends redacted attempts,
- * missing connections become NEEDS_REVIEW without a remote write, non-PENDING deliveries
- * are not re-executed, foreign ids fail closed, and the ADR-015 aggregate derivation
- * follows the documented priority order (UC-05). UC-07 additions: retries run only on
- * retryable states (never on SUCCESS/SKIPPED/CANCELED) with the next attempt number, and
- * UNKNOWN deliveries are reconciled through the platform reconciler (CONFIRMED → SUCCESS,
- * INCONCLUSIVE → NEEDS_ATTENTION, non-uncertain states untouched). Mocked dependencies,
- * no Spring context.
+ * Unit tests for {@link PublicationService}: idempotent create (same submission key +
+ * same payload hash returns the existing publication, different hash is rejected)
+ * blockers and archived posts block, disabled destinations become SKIPPED deliveries, the
+ * payload uses mention rendering, delivery execution classifies SUCCESS/FAILED/UNKNOWN
+ * and appends redacted attempts, missing connections become NEEDS_REVIEW without a remote
+ * write, non-PENDING deliveries are not re-executed, foreign ids fail closed, and the
+ * aggregate derivation follows the documented priority order. additions: retries run only
+ * on retryable states (never on SUCCESS/SKIPPED/CANCELED) with the next attempt number
+ * and UNKNOWN deliveries are reconciled through the platform reconciler (CONFIRMED →
+ * SUCCESS, INCONCLUSIVE → NEEDS_ATTENTION, non-uncertain states untouched). Mocked
+ * dependencies, no Spring context.
  */
 class PublicationServiceTest {
 
@@ -544,7 +543,7 @@ class PublicationServiceTest {
 		assertThat(result.externalRef()).isEqualTo("mastodon:status:42");
 		ArgumentCaptor<ReconcileContext> captor = ArgumentCaptor.forClass(ReconcileContext.class);
 		verify(this.reconciler).reconcile(captor.capture());
-		// UC-07 Mastodon slice: the frozen payload includes the approved stripped image,
+		// Mastodon slice: the frozen payload includes the approved stripped image
 		// so an idempotent replay resends exactly it
 		assertThat(captor.getValue().idempotencyKey()).isEqualTo(PUB + ":" + DELIVERY);
 		assertThat(captor.getValue().media()).hasSize(1);
@@ -650,14 +649,14 @@ class PublicationServiceTest {
 		String hash2 = this.service.payloadHashFor(WS, REVISION_ID);
 
 		assertThat(hash1).hasSize(64);
-		assertThat(hash1).isNotEqualTo(hash2); // changed image -> changed hash (UC-10
+		assertThat(hash1).isNotEqualTo(hash2); // changed image -> changed hash (
 												// NEEDS_REVIEW)
 	}
 
 	@Test
 	void executeDeliveryPassesApprovedStrippedMediaBytesToThePublisher() {
 		byte[] outgoing = { 9, 8, 7 }; // the metadata-stripped derivative, not the
-										// original (ADR-016)
+										// original
 		String sha = "e".repeat(64);
 		given(this.deliveries.findByIdAndWorkspaceId(DELIVERY, WS)).willReturn(Optional.of(pendingDelivery()));
 		given(this.attempts.findTopByDeliveryIdOrderByAttemptNoDesc(DELIVERY)).willReturn(Optional.empty());
@@ -761,7 +760,7 @@ class PublicationServiceTest {
 		assertThat(source.sha256()).isEqualTo(sha);
 		assertThat(source.url()).contains("/media/grants/77");
 		assertThat(source.altText()).isEqualTo("Chart");
-		// ADR-008 step 5: a confirmed provider write retires the delivery's grants
+		// A confirmed provider write retires the delivery's grants
 		verify(this.importGrants).revokeActiveForDelivery(eq(WS), eq(DELIVERY), any(OffsetDateTime.class));
 	}
 

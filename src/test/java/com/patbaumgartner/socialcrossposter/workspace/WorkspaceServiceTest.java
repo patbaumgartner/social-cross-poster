@@ -18,10 +18,10 @@ import static org.mockito.Mockito.verify;
 
 /**
  * Unit tests for {@link WorkspaceService#create} and
- * {@link WorkspaceService#updateSettings} (UC-15 steps 1-2, ADR-013): fail-closed
- * validation of slug/label/color/timezone, duplicate-slug rejection, defaults, and the
- * persisted field mapping — update keeps the id, slug and created_at of the existing row.
- * Mocked repository, no Spring context.
+ * {@link WorkspaceService#updateSettings}: fail-closed validation of
+ * slug/label/color/timezone, duplicate-slug rejection, defaults, and the persisted field
+ * mapping — update keeps the id, slug and created_at of the existing row. Mocked
+ * repository, no Spring context.
  */
 class WorkspaceServiceTest {
 
@@ -139,7 +139,7 @@ class WorkspaceServiceTest {
 
 	@Test
 	void updateSettingsPreservesTheAiConfigurationFields() {
-		// UC-16 (V20): the existing row carries a full AI configuration via the 20-arg
+		// (V20): the existing row carries a full AI configuration via the 20-arg
 		// ctor
 		OffsetDateTime createdAt = OffsetDateTime.parse("2026-11-30T10:00:00Z");
 		Workspace existing = new Workspace(7L, "acme", "Acme", "#3b82f6", "Europe/Zurich", createdAt, "de", "Calm.",

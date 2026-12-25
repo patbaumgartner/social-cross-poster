@@ -77,23 +77,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * UC-13 first slice end-to-end (ADR-004, ADR-008, ADR-013, ADR-016): all media routes
- * require login; a png upload lands in the private library (row + bytes on disk) and the
- * authenticated download returns the exact bytes with the stored content type; attach
- * needs a non-blank alt text and lands on the current revision; publishing a revision
- * with attached media is blocked fail-closed (UC-13 later slice) while a text-only
- * revision publishes; media links are copied into new revisions and into UC-11
- * duplicates; foreign-workspace access to an asset file is a 404 and a foreign attach
- * fails closed. The worker is off in tests. Cleanup is FK-safe: revision_media before
- * media_asset.
+ * All media routes require login; a png upload lands in the private library (row + bytes
+ * on disk) and the authenticated download returns the exact bytes with the stored content
+ * type; attach needs a non-blank alt text and lands on the current revision; publishing a
+ * revision with attached media is blocked fail-closed while a text-only revision
+ * publishes; media links are copied into new revisions and into duplicates;
+ * foreign-workspace access to an asset file is a 404 and a foreign attach fails closed.
+ * The worker is off in tests. Cleanup is FK-safe: revision_media before media_asset.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 class MediaFlowTest {
 
 	/**
-	 * A real PNG carrying fake GPS metadata — the outgoing derivative must be stripped
-	 * (ADR-016).
+	 * A real PNG carrying fake GPS metadata — the outgoing derivative must be stripped.
 	 */
 	private static final byte[] PNG = TestImages.pngWithGpsText();
 
@@ -185,7 +182,7 @@ class MediaFlowTest {
 	@AfterEach
 	void resetState() {
 		// notification_delivery references notification_event/notification_channel —
-		// delete outbox rows and channels first (FK-safe order, UC-12 second slice).
+		// delete outbox rows and channels first.
 		this.notificationDeliveries.deleteAll();
 		this.notificationChannels.deleteAll();
 		this.notificationEvents.deleteAll();
@@ -196,7 +193,7 @@ class MediaFlowTest {
 		this.jobs.deleteAll();
 		this.attempts.deleteAll();
 		// delivery_media references delivery — delete before deliveries; the V15
-		// media_import_grant rows reference delivery too (UC-13 fourth slice).
+		// media_import_grant rows reference delivery too.
 		this.deliveryMedia.deleteAll();
 		this.importGrantRows.deleteAll();
 		this.deliveries.deleteAll();
@@ -264,14 +261,14 @@ class MediaFlowTest {
 		assertThat(this.mediaAssets.findAllByWorkspaceIdOrderByIdDesc(workspaceId)).hasSize(1);
 
 		// authenticated download returns the exact original bytes incl. metadata
-		// (ADR-008: no public URL)
+		//
 		this.mockMvc.perform(get("/w/private/media/" + asset.id() + "/file").session(session))
 			.andExpect(status().isOk())
 			.andExpect(header().string("Content-Type", containsString("image/png")))
 			.andExpect(content().bytes(PNG));
 		assertThat(new String(PNG, StandardCharsets.ISO_8859_1)).contains("GPS: 48.1867N");
 
-		// attach without alt text is rejected (ADR-016)
+		// attach without alt text is rejected
 		this.mockMvc
 			.perform(post("/w/private/posts/" + postId + "/media/attach").with(csrf())
 				.session(session)
@@ -294,11 +291,11 @@ class MediaFlowTest {
 		assertThat(links.get(0).position()).isEqualTo(1);
 		assertThat(links.get(0).altText()).isEqualTo("Sales chart Q3");
 
-		// telegram supports media upload — no media blocker (UC-13 second slice)
+		// telegram supports media upload — no media blocker
 		assertThat(this.publicationService.blockersOf(workspaceId, revisionId)).isEmpty();
 
 		// publishing a revision with attached media succeeds and uploads the private
-		// bytes — but only the metadata-stripped outgoing derivative (ADR-016)
+		// bytes — but only the metadata-stripped outgoing derivative
 		this.mockMvc
 			.perform(post("/w/private/posts/" + postId + "/publish").with(csrf())
 				.session(session)
@@ -363,7 +360,7 @@ class MediaFlowTest {
 				.param("altText", "Chart"))
 			.andExpect(status().is3xxRedirection());
 
-		// saving a new revision inherits the media links (UC-13 copy semantics)
+		// saving a new revision inherits the media links
 		this.mockMvc
 			.perform(post("/w/private/posts/" + postId).with(csrf())
 				.session(session)
@@ -375,10 +372,10 @@ class MediaFlowTest {
 		Long rev2 = this.posts.findById(postId).orElseThrow().currentRevisionId();
 		assertThat(rev2).isNotEqualTo(revisionId);
 		assertThat(this.revisionMedia.findAllByRevisionIdOrderByPositionAsc(rev2)).hasSize(1);
-		// the old revision keeps its link (immutable, ADR-015)
+		// the old revision keeps its link
 		assertThat(this.revisionMedia.findAllByRevisionIdOrderByPositionAsc(revisionId)).hasSize(1);
 
-		// UC-11 duplicate copies the current revision's media links into the new post
+		// duplicate copies the current revision's media links into the new post
 		this.mockMvc.perform(post("/w/private/posts/" + postId + "/duplicate").with(csrf()).session(session))
 			.andExpect(status().is3xxRedirection());
 		Post copy = this.posts.findAllByWorkspaceIdOrderByUpdatedAtDesc(workspaceId)
@@ -399,7 +396,7 @@ class MediaFlowTest {
 		// another workspace cannot download the file (404, no bytes leaked)
 		this.mockMvc.perform(get("/w/socrates-ch/media/" + asset.id() + "/file").session(session))
 			.andExpect(status().isNotFound());
-		// and cannot attach it to its own post (fail-closed, ADR-013)
+		// and cannot attach it to its own post
 		Long foreignPostId = createPost(session, "socrates-ch", "Foreign", "hi", seedDestination("socrates-ch", "Ch"));
 		this.mockMvc
 			.perform(post("/w/socrates-ch/posts/" + foreignPostId + "/media/attach").with(csrf())
@@ -427,7 +424,7 @@ class MediaFlowTest {
 			.get(0)
 			.id();
 
-		// UC-13 fourth slice: mint one short-lived revocable grant for the approved image
+		// Mint one short-lived revocable grant for the approved image
 		OffsetDateTime now = OffsetDateTime.now();
 		ImportGrantService.MintedGrant minted = this.importGrants.mint(workspaceId, deliveryId, asset.sha256(),
 				ImportGrantService.PURPOSE_PLATFORM_IMPORT, now);
@@ -436,7 +433,7 @@ class MediaFlowTest {
 		String sig = minted.url().substring(minted.url().indexOf("sig=") + 4);
 
 		// the signed URL is the bearer capability: no login needed, only the
-		// metadata-stripped derivative is served, and never cacheable (ADR-008, ADR-016)
+		// metadata-stripped derivative is served, and never cacheable
 		byte[] stripped = OutgoingImageSanitizer.strip("image/png", PNG);
 		this.mockMvc.perform(get(path))
 			.andExpect(status().isOk())
@@ -444,14 +441,14 @@ class MediaFlowTest {
 			.andExpect(header().string("Cache-Control", containsString("no-store")))
 			.andExpect(content().bytes(stripped));
 
-		// only the sha256 of the signature is persisted — never the signed URL (ADR-007)
+		// only the sha256 of the signature is persisted — never the signed URL
 		List<MediaImportGrant> rows = new ArrayList<>();
 		this.importGrantRows.findAll().forEach(rows::add);
 		assertThat(rows).hasSize(1);
 		assertThat(rows.get(0).tokenHash()).hasSize(64);
 		assertThat(rows.get(0).tokenHash()).isNotEqualTo(sig);
 
-		// a tampered signature or an unknown grant is an indistinguishable 404 (ADR-013)
+		// a tampered signature or an unknown grant is an indistinguishable 404
 		char flipped = sig.charAt(sig.length() - 1) == 'a' ? 'b' : 'a';
 		String tampered = path.substring(0, path.indexOf("sig=") + 4) + sig.substring(0, sig.length() - 1) + flipped;
 		this.mockMvc.perform(get(tampered)).andExpect(status().isNotFound());

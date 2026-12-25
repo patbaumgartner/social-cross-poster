@@ -18,16 +18,16 @@ import org.springframework.web.client.RestClient;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Tests for {@link BlueskyRemoteActor} (UC-08 second slice) against a real local
- * {@link HttpServer} on 127.0.0.1 playing well-known DID, DID document and PDS (same
- * pattern as {@link BlueskyPublisherTest}): EDIT replaces the record via
+ * Tests for {@link BlueskyRemoteActor} against a real local {@link HttpServer} on
+ * 127.0.0.1 playing well-known DID, DID document and PDS (same pattern as
+ * {@link BlueskyPublisherTest}): EDIT replaces the record via
  * {@code com.atproto.repo.putRecord} with the same rkey and the same mention facets as a
  * fresh publish, DELETE removes it via {@code com.atproto.repo.deleteRecord}; the post is
  * addressed by the confirmed {@code at://<did>/app.bsky.feed.post/<rkey>} external ref
- * and the app password travels only in the Authorization header. 4xx = FAILED,
- * 5xx/transport = UNKNOWN, sanitized details (ADR-007). Fail-closed: malformed
- * credential, a non-post external ref, an external ref of another account (no write
- * call), empty replacement text.
+ * and the app password travels only in the Authorization header. 4xx = FAILED
+ * 5xx/transport = UNKNOWN, sanitized details. Fail-closed: malformed credential, a
+ * non-post external ref, an external ref of another account (no write call), empty
+ * replacement text.
  */
 class BlueskyRemoteActorTest {
 

@@ -39,13 +39,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * UC-02 third slice (Mastodon OAuth): full web flow of the authorization-code grant —
- * start persists a workspace-bound single-use grant and redirects to the provider, the
- * callback resolves the workspace from the grant (never from the URL), claims it exactly
- * once, exchanges the code and connects via the regular probe path (mode {@code oauth});
- * replays and unknown states fail closed; both routes sit behind the owner login
- * (ADR-005). The Mastodon OAuth flow and probe beans are mocked; their real HTTP/SSRF
- * behavior is covered by {@code MastodonOAuthTest}/{@code MastodonProbeTest}.
+ * third slice (Mastodon OAuth): full web flow of the authorization-code grant — start
+ * persists a workspace-bound single-use grant and redirects to the provider, the callback
+ * resolves the workspace from the grant (never from the URL), claims it exactly once
+ * exchanges the code and connects via the regular probe path (mode {@code oauth});
+ * replays and unknown states fail closed; both routes sit behind the owner login. The
+ * Mastodon OAuth flow and probe beans are mocked; their real HTTP/SSRF behavior is
+ * covered by {@code MastodonOAuthTest}/{@code MastodonProbeTest}.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -124,7 +124,7 @@ class OauthFlowTest {
 		MockHttpSession session = login();
 		Long workspaceId = workspaceId("private");
 
-		// step 1: start — redirect to the provider, grant persisted (state hashed, secret
+		// Start — redirect to the provider, grant persisted (state hashed, secret
 		// sealed)
 		MvcResult start = this.mockMvc
 			.perform(post("/w/private/accounts/oauth/start").with(csrf())
@@ -148,7 +148,7 @@ class OauthFlowTest {
 		assertThat(grant.usedAt()).isNull();
 		assertThat(grant.expiresAt()).isAfter(grant.createdAt());
 
-		// step 2: callback — workspace resolved from the grant, claimed once, connected
+		// Callback — workspace resolved from the grant, claimed once, connected
 		this.mockMvc.perform(get("/oauth/callback").session(session).param("state", state).param("code", "code-9"))
 			.andExpect(status().is3xxRedirection())
 			.andExpect(redirectedUrl("/w/private/accounts"))
@@ -161,7 +161,7 @@ class OauthFlowTest {
 		assertThat(conn.get().enabled()).isTrue();
 		assertThat(this.grants.findById(grant.id()).orElseThrow().usedAt()).isNotNull();
 
-		// step 3: replay of the same state fails closed
+		// Replay of the same state fails closed
 		this.mockMvc.perform(get("/oauth/callback").session(session).param("state", state).param("code", "code-9"))
 			.andExpect(status().is3xxRedirection())
 			.andExpect(redirectedUrl("/"))

@@ -37,10 +37,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * UC-15 step 1 end-to-end through the security filter chain (ADR-005/ADR-013): the owner
- * creates a new workspace from the picker. The H2 database is shared across tests in this
- * context, so created workspaces are removed before and after each test; the V1 seed rows
- * are never touched.
+ * step 1 end-to-end through the security filter chain: the owner creates a new workspace
+ * from the picker. The H2 database is shared across tests in this context, so created
+ * workspaces are removed before and after each test; the V1 seed rows are never touched.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -587,7 +586,7 @@ class WorkspaceFlowTest {
 		assertThat(kept.aiBudgetCents()).isEqualTo(6000);
 		assertThat(kept.aiSecretCipher()).isEqualTo(enabled.aiSecretCipher());
 
-		// an archived workspace cannot change AI settings (UC-15 step 6 guard)
+		// an archived workspace cannot change AI settings
 		this.mockMvc.perform(post("/w/acme/archive").with(csrf()).session(session))
 			.andExpect(status().is3xxRedirection())
 			.andExpect(redirectedUrl("/w/acme/settings"));

@@ -10,7 +10,7 @@ import java.util.zip.CRC32;
 import javax.imageio.ImageIO;
 
 /**
- * Real encodable image bytes for tests. The UC-13 outgoing sanitizer rejects unparsable
+ * Real encodable image bytes for tests. The outgoing sanitizer rejects unparsable
  * "images" fail-closed, so tests must upload real containers, not magic-byte stubs.
  * Helpers also allow injecting metadata chunks/segments to prove stripping.
  */
@@ -112,7 +112,7 @@ public final class TestImages {
 		out.write(0);
 		out.write(0);
 		out.writeBytes(new byte[] { 0, 0, 0, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF }); // GCT:
-																						// black,
+																						// black
 																						// white
 		// comment extension (0x21 0xFE) — metadata to strip
 		out.write(0x21);
@@ -133,7 +133,7 @@ public final class TestImages {
 	}
 
 	/**
-	 * A minimal RIFF/WEBP: VP8X (EXIF|XMP|ICC|ALPHA|ANIM flags), EXIF chunk, XMP chunk,
+	 * A minimal RIFF/WEBP: VP8X (EXIF|XMP|ICC|ALPHA|ANIM flags), EXIF chunk, XMP chunk
 	 * VP8L chunk.
 	 */
 	public static byte[] webpWithExifXmp() {
@@ -144,7 +144,7 @@ public final class TestImages {
 		chunk(body, "EXIF", new byte[] { 'g', 'p', 's', '!' });
 		chunk(body, "XMP ", new byte[] { 'x', 'm', 'p', '!' });
 		chunk(body, "VP8L", new byte[] { 0x2F, 0, 0, 0, 0 }); // odd size -> pad byte
-																// added by chunk()
+																// added by chunk
 		byte[] bodyBytes = body.toByteArray();
 		ByteArrayOutputStream out = new ByteArrayOutputStream(12 + bodyBytes.length);
 		out.writeBytes("RIFF".getBytes(StandardCharsets.ISO_8859_1));

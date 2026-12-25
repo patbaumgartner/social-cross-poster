@@ -19,12 +19,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Tests for {@link ResponsesAiProvider} (UC-16 second slice, ADR-014) against a real
- * local {@link HttpServer} on 127.0.0.1: the request is a stateless bounded Responses
- * call (POST {endpoint}/v1/responses, Bearer auth, {@code store:false},
- * {@code max_output_tokens}, escaped JSON body, never logging the key), the reply is
- * parsed from {@code output_text} (fallback: output blocks) plus reported usage, and
- * 4xx/5xx/unparseable/empty responses map to the sanitized REJECTED/UNKNOWN kinds.
+ * Tests for {@link ResponsesAiProvider} against a real local {@link HttpServer} on
+ * 127.0.0.1: the request is a stateless bounded Responses call (POST
+ * {endpoint}/v1/responses, Bearer auth, {@code store:false}, {@code max_output_tokens}
+ * escaped JSON body, never logging the key), the reply is parsed from {@code output_text}
+ * (fallback: output blocks) plus reported usage, and 4xx/5xx/unparseable/empty responses
+ * map to the sanitized REJECTED/UNKNOWN kinds.
  */
 class ResponsesAiProviderTest {
 
