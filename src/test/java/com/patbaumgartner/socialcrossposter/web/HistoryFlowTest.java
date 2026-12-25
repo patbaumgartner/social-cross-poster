@@ -57,15 +57,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * UC-06 first slice end-to-end (ADR-004, ADR-013, ADR-015): the history routes require
- * login, the list shows each publication with content summary, timestamps, aggregate
- * state and per-destination states, filters by destination/platform/state/text/date and
- * paginates, the detail shows the approved revision, actual payloads, provider identity,
- * external refs and redacted attempts, and foreign-workspace or unknown publication ids
- * fail closed (ADR-013). Publications are seeded directly through the repositories; each
- * test creates its connection/account once because (workspace, platform, provider
- * principal) is unique. The H2 database is shared across tests in this context, so
- * cleanup runs in FK-safe order before and after each test.
+ * The history routes require login, the list shows each publication with content summary,
+ * timestamps, aggregate state and per-destination states, filters by
+ * destination/platform/state/text/date and paginates, the detail shows the approved
+ * revision, actual payloads, provider identity, external refs and redacted attempts, and
+ * foreign-workspace or unknown publication ids fail closed. Publications are seeded
+ * directly through the repositories; each test creates its connection/account once
+ * because (workspace, platform, provider principal) is unique. The H2 database is shared
+ * across tests in this context, so cleanup runs in FK-safe order before and after each
+ * test.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -145,7 +145,7 @@ class HistoryFlowTest {
 	void resetState() {
 		// notification_event references publication/delivery/schedule, so it goes first.
 		// notification_delivery references notification_event/notification_channel —
-		// delete outbox rows and channels first (FK-safe order, UC-12 second slice).
+		// delete outbox rows and channels first.
 		this.notificationDeliveries.deleteAll();
 		this.notificationChannels.deleteAll();
 		this.notificationEvents.deleteAll();
@@ -288,7 +288,7 @@ class HistoryFlowTest {
 		Seed signalSeed = seedPublication(signal, "Signal chat", "Signal post", "key-sig",
 				PublicationService.P_PUBLISHED, "signal payload", PublicationService.D_SUCCESS, "signal:msg:1");
 
-		// UC-14: the permanent "experimental / unofficial" label renders next to the
+		// the permanent "experimental / unofficial" label renders next to the
 		// signal delivery on the list — and only there (the telegram row has none).
 		this.mockMvc.perform(get("/w/private/history").session(session))
 			.andExpect(status().isOk())

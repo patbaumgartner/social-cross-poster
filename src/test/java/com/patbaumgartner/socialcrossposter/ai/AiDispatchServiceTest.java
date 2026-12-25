@@ -26,13 +26,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 /**
- * Unit tests for {@link AiDispatchService} (UC-16 second slice, ADR-014/ADR-016): the
- * fail-closed guard chain (unknown slug, archived, not enabled, region mismatch, bad
- * input, foreign base post, concurrency bound, spending cap), the reserve → dispatch →
- * reconcile flow on {@code ai_request} rows, conservative reconciliation when usage is
- * unreported or the outcome is unknown, and that the sealed key is opened only for the
- * provider call. Mocked repositories + provider, real
- * {@link SecretCipher}/{@link AiPricing}.
+ * Unit tests for {@link AiDispatchService}: the fail-closed guard chain (unknown slug
+ * archived, not enabled, region mismatch, bad input, foreign base post, concurrency
+ * bound, spending cap), the reserve → dispatch → reconcile flow on {@code ai_request}
+ * rows, conservative reconciliation when usage is unreported or the outcome is unknown
+ * and that the sealed key is opened only for the provider call. Mocked repositories +
+ * provider, real {@link SecretCipher}/{@link AiPricing}.
  */
 class AiDispatchServiceTest {
 
@@ -102,7 +101,7 @@ class AiDispatchServiceTest {
 		assertThat(outcome.reservedCents()).isEqualTo(31);
 		assertThat(outcome.actualCents()).isEqualTo(90);
 		assertThat(outcome.requestId()).isEqualTo(99L);
-		// UC-16 third slice: the suggestion is persisted for the diff/accept flow
+		// The suggestion is persisted for the diff/accept flow
 		assertThat(outcome.suggestionId()).isEqualTo(7L);
 		verify(this.suggestions).store(eq(this.enabled), eq(99L), any(AiDispatchOutcome.class));
 		// the sealed key was opened with the right AAD and used only for the provider
@@ -141,7 +140,7 @@ class AiDispatchServiceTest {
 	@Test
 	void spendingCapExhaustionFailsClosedBeforeAnyReservation() {
 		given(this.aiRequests.sumActualSettled(WS_ID)).willReturn(99_990L); // 10 cents
-																			// remain,
+																			// remain
 																			// estimate is
 																			// 31
 

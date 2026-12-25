@@ -80,15 +80,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * UC-10 first slice end-to-end (ADR-004, ADR-009, ADR-013, ADR-015, ADR-016): schedule
- * routes require login; approving a schedule persists one PENDING row with the frozen
- * revision, a 64-hex payload hash, a workspace-scoped {@code sched-} submission key and
- * the resolved UTC instant; DST gaps are rejected and overlaps require an explicit offset
- * (never shifted/picked automatically); past times, missing destinations and foreign post
- * ids fail closed; cancel only works on PENDING schedules; and dispatch (driven manually
- * because the worker is off in tests) creates at most one publication per schedule
- * through the UC-05/UC-07 path, expires schedules beyond the scheduled-instant + 15 min
- * cutoff, and flags a changed payload hash as NEEDS_REVIEW. The H2 database is shared
+ * Schedule routes require login; approving a schedule persists one PENDING row with the
+ * frozen revision, a 64-hex payload hash, a workspace-scoped {@code sched-} submission
+ * key and the resolved UTC instant; DST gaps are rejected and overlaps require an
+ * explicit offset (never shifted/picked automatically); past times missing destinations
+ * and foreign post ids fail closed; cancel only works on PENDING schedules; and dispatch
+ * (driven manually because the worker is off in tests) creates at most one publication
+ * per schedule through the / path, expires schedules beyond the scheduled-instant + 15
+ * min cutoff, and flags a changed payload hash as NEEDS_REVIEW. The H2 database is shared
  * across tests in this context, so cleanup runs in FK-safe order (schedule rows reference
  * publication/post, so they go before both).
  */
@@ -182,7 +181,7 @@ class ScheduleFlowTest {
 	void resetState() {
 		// notification_event references publication/delivery/schedule, so it goes first.
 		// notification_delivery references notification_event/notification_channel —
-		// delete outbox rows and channels first (FK-safe order, UC-12 second slice).
+		// delete outbox rows and channels first.
 		this.notificationDeliveries.deleteAll();
 		this.notificationChannels.deleteAll();
 		this.notificationEvents.deleteAll();
@@ -313,7 +312,7 @@ class ScheduleFlowTest {
 		String hash = this.publicationService.payloadHashFor(workspaceId, seed.revisionId());
 		OffsetDateTime now = OffsetDateTime.now();
 		// 20 min in the past: beyond the scheduled instant + 15 min cutoff, but run-now
-		// is the owner's explicit renewed approval (ADR-016) — dispatch anyway
+		// is the owner's explicit renewed approval — dispatch anyway
 		PublicationSchedule s = insertSchedule(workspaceId, seed.postId(), seed.revisionId(), "sched-rnow", hash,
 				LocalDateTime.now().minusMinutes(20), "UTC", now.minusMinutes(20), ScheduleService.S_PENDING);
 
@@ -335,7 +334,7 @@ class ScheduleFlowTest {
 		assertThat(ds.get(0).payloadText()).isEqualTo("hello run-now");
 
 		// a second run-now is rejected — only PENDING schedules can run now, and the
-		// created publication stays in history (no duplicate dispatch, ADR-015)
+		// created publication stays in history
 		this.mockMvc.perform(post("/w/private/schedules/" + s.id() + "/run-now").with(csrf()).session(session))
 			.andExpect(status().is3xxRedirection())
 			.andExpect(flash().attribute("error", containsString("only PENDING")));
@@ -600,7 +599,7 @@ class ScheduleFlowTest {
 		assertThat(ds.get(0).payloadText()).isEqualTo("hello");
 		verify(this.telegramPublisher, times(1)).publish(any(PublishContext.class));
 
-		// Running the tick again must not create a second publication (ADR-015).
+		// Running the tick again must not create a second publication.
 		this.schedules.runDueSchedules(now);
 		assertThat(publicationsOf(workspaceId)).hasSize(1);
 		verify(this.telegramPublisher, times(1)).publish(any(PublishContext.class));
@@ -623,7 +622,7 @@ class ScheduleFlowTest {
 		OffsetDateTime now = OffsetDateTime.now();
 		insertSchedule(workspaceId, seed.postId(), seed.revisionId(), "sched-view", hash,
 				LocalDateTime.now().minusMinutes(1), "UTC", now.minusMinutes(1), ScheduleService.S_PENDING);
-		// dispatch within the cutoff (UC-10 step 4)
+		// dispatch within the cutoff
 		this.schedules.runDueSchedules(now);
 
 		this.mockMvc.perform(get("/w/private/schedules").session(session))
@@ -634,7 +633,7 @@ class ScheduleFlowTest {
 			.andExpect(content().string(containsString("delay")))
 			.andExpect(content().string(containsString("SUCCESS")));
 
-		// workspace isolation: the other workspace's schedules view stays empty (ADR-013)
+		// workspace isolation: the other workspace's schedules view stays empty
 		this.mockMvc.perform(get("/w/socrates-ch/schedules").session(session))
 			.andExpect(status().isOk())
 			.andExpect(content().string(containsString("No schedules yet")))
@@ -651,7 +650,7 @@ class ScheduleFlowTest {
 		PublicationSchedule s = insertSchedule(workspaceId, seed.postId(), seed.revisionId(), "sched-cap", hash,
 				LocalDateTime.now().minusMinutes(1), "UTC", now.minusMinutes(1), ScheduleService.S_PENDING);
 
-		// UC-10 step 5: the owner disabled the connection after approval — rights
+		// The owner disabled the connection after approval — rights
 		// changed, so dispatch must stop at NEEDS_REVIEW instead of publishing
 		Connection conn = this.connections.findAllByWorkspaceIdOrderByPlatformAscProviderPrincipalAsc(workspaceId)
 			.get(0);
@@ -674,7 +673,6 @@ class ScheduleFlowTest {
 		String hash = this.publicationService.payloadHashFor(workspaceId, seed.revisionId);
 		OffsetDateTime now = OffsetDateTime.now();
 		// Scheduled 20 minutes ago: beyond the scheduled instant + 15 min cutoff
-		// (ADR-016).
 		PublicationSchedule s = insertSchedule(workspaceId, seed.postId, seed.revisionId, "sched-late", hash,
 				LocalDateTime.now().minusMinutes(20), "UTC", now.minusMinutes(20), ScheduleService.S_PENDING);
 

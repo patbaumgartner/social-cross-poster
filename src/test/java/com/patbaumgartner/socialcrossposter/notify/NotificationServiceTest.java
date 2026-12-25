@@ -22,13 +22,12 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 /**
- * Unit tests for {@link NotificationService} (UC-12, ADR-013, ADR-015): {@code record}
- * deduplicates on an existing {@code (workspace, event_key)} and returns the existing row
- * without saving or enqueueing, saves new events and enqueues deduplicated webhook outbox
- * rows for them (second slice), {@code eventsOf} delegates to the workspace-scoped
- * finder, and the emit helpers build the expected redacted keys, categories and summaries
- * — summaries must never contain the payload text. Mocked repositories/services, no
- * Spring context.
+ * Unit tests for {@link NotificationService}: {@code record} deduplicates on an existing
+ * {@code (workspace, event_key)} and returns the existing row without saving or
+ * enqueueing, saves new events and enqueues deduplicated webhook outbox rows for them
+ * {@code eventsOf} delegates to the workspace-scoped finder, and the emit helpers build
+ * the expected redacted keys, categories and summaries — summaries must never contain the
+ * payload text. Mocked repositories/services, no Spring context.
  */
 class NotificationServiceTest {
 
@@ -67,7 +66,7 @@ class NotificationServiceTest {
 		assertThat(saved.publicationId()).isEqualTo(100L);
 		assertThat(saved.deliveryId()).isEqualTo(5L);
 		verify(this.events).save(any(NotificationEvent.class));
-		// UC-12 second slice: a newly recorded event enqueues outbox rows per channel
+		// A newly recorded event enqueues outbox rows per channel
 		verify(this.deliveries).enqueueForEvent(saved);
 	}
 
@@ -107,7 +106,7 @@ class NotificationServiceTest {
 		assertThat(e.publicationId()).isEqualTo(100L);
 		assertThat(e.deliveryId()).isEqualTo(5L);
 		assertThat(e.scheduleId()).isNull();
-		// redaction (UC-12 alternative flow 4): destination identity is in, payload is
+		// redaction: destination identity is in, payload is
 		// out
 		assertThat(e.summary()).contains("telegram").contains("News channel").doesNotContain("secret draft text");
 	}
@@ -211,7 +210,7 @@ class NotificationServiceTest {
 		assertThat(e.deliveryId()).isEqualTo(5L);
 		assertThat(e.scheduleId()).isNull();
 		assertThat(e.connectionId()).isNull();
-		// redaction (UC-12 alternative flow 4): platform + hour window + first-seen
+		// redaction: platform + hour window + first-seen
 		// delivery only — never the payload text or the destination label
 		assertThat(e.summary()).contains("telegram")
 			.contains("2026-11-16T17Z")

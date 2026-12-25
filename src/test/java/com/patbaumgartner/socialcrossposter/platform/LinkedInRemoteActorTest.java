@@ -18,16 +18,16 @@ import org.springframework.web.client.RestClient;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Tests for {@link LinkedInRemoteActor} (UC-08 third + fourth slices) against a real
- * local {@link HttpServer} on 127.0.0.1 (allow-listed API base, same pattern as
- * {@link LinkedInProbeTest}): DELETE goes to {@code DELETE /v2/ugcPosts/{encoded urn}}
- * and EDIT to {@code POST /rest/posts/{encoded urn}} with {@code X-RestLi-Method:
+ * Tests for {@link LinkedInRemoteActor} against a real local {@link HttpServer} on
+ * 127.0.0.1 (allow-listed API base, same pattern as {@link LinkedInProbeTest}): DELETE
+ * goes to {@code DELETE /v2/ugcPosts/{encoded urn}} and EDIT to {@code POST
+ * /rest/posts/{encoded urn}} with {@code X-RestLi-Method:
  * PARTIAL_UPDATE} + {@code Linkedin-Version}, in both cases with the token only in the
  * Authorization header; 2xx confirms SUCCESS with the unchanged external ref, 404 also
  * confirms the delete (idempotent), other 4xx is FAILED, 5xx/transport is UNKNOWN, and
- * details never contain the token, a body or the replacement text (ADR-007). Blank or
- * over-limit replacement text fails closed without any HTTP call, as do a malformed
- * credential, a non-share external ref and a non-allow-listed private base.
+ * details never contain the token, a body or the replacement text. Blank or over-limit
+ * replacement text fails closed without any HTTP call, as do a malformed credential, a
+ * non-share external ref and a non-allow-listed private base.
  */
 class LinkedInRemoteActorTest {
 

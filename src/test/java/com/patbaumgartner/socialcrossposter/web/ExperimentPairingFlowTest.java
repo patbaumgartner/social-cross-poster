@@ -32,8 +32,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * UC-14 fifth slice with the opt-in flag ON, a feasibility record for {@code signal} and
- * a wired bridge adapter (mocked probe reporting platform {@code signal}): the setup page
+ * fifth slice with the opt-in flag ON, a feasibility record for {@code signal} and a
+ * wired bridge adapter (mocked probe reporting platform {@code signal}): the setup page
  * offers the protected pairing form only for that available target, and the pair action
  * either fails closed (adapter without pairing support) or returns sanitized instructions
  * — persisting nothing yet, because session/credential storage lands with a real bridge.
@@ -91,7 +91,7 @@ class ExperimentPairingFlowTest {
 		this.mockMvc.perform(post("/w/private/experiments/signal/pair").with(csrf()).session(session))
 			.andExpect(status().is3xxRedirection())
 			.andExpect(flash().attribute("notice", containsString("link code")));
-		// UC-14 step 2: the path is protected and fail-closed; session/credential
+		// The path is protected and fail-closed; session/credential
 		// persistence lands with a real bridge adapter, so nothing is saved here
 		assertThat(this.connections.findAll()).isEmpty();
 	}

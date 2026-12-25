@@ -74,15 +74,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * UC-12 first slice end-to-end (ADR-004, ADR-013, ADR-015): the dashboard requires login
- * and lists the workspace's in-app events; a confirmed provider failure during publish
- * records one deduplicated {@code delivery:<id>:failed} event (republishing the same
- * submission key creates no second event) and the dashboard shows category, redacted
- * summary and the authenticated publication link; an expired schedule records a
- * {@code schedule:<id>:expired} event; events are strictly workspace-scoped. The worker
- * is off in tests, so {@code runDueSchedules} is driven manually. The H2 database is
- * shared across tests in this context, so cleanup runs in FK-safe order — notification
- * rows reference publication/delivery/schedule, so they go first.
+ * The dashboard requires login and lists the workspace's in-app events; a confirmed
+ * provider failure during publish records one deduplicated {@code delivery:<id>:failed}
+ * event (republishing the same submission key creates no second event) and the dashboard
+ * shows category, redacted summary and the authenticated publication link; an expired
+ * schedule records a {@code schedule:<id>:expired} event; events are strictly
+ * workspace-scoped. The worker is off in tests, so {@code runDueSchedules} is driven
+ * manually. The H2 database is shared across tests in this context, so cleanup runs in
+ * FK-safe order — notification rows reference publication/delivery/schedule, so they go
+ * first.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -173,7 +173,7 @@ class NotificationFlowTest {
 	@AfterEach
 	void resetState() {
 		// notification_delivery references notification_event/notification_channel —
-		// delete outbox rows and channels first (FK-safe order, UC-12 second slice).
+		// delete outbox rows and channels first.
 		this.notificationDeliveries.deleteAll();
 		this.notificationChannels.deleteAll();
 		this.notificationEvents.deleteAll();
@@ -243,7 +243,7 @@ class NotificationFlowTest {
 		assertThat(event.summary()).contains("telegram").contains("News channel").doesNotContain("hello");
 
 		// The dashboard shows the event with its category, summary and the authenticated
-		// publication link (UC-12 steps 3 and 5).
+		// publication link.
 		this.mockMvc.perform(get("/w/private/dashboard").session(session))
 			.andExpect(status().isOk())
 			.andExpect(content().string(containsString("DELIVERY_FAILED")))
@@ -299,7 +299,6 @@ class NotificationFlowTest {
 		assertThat(this.notificationEvents.findTop50ByWorkspaceIdOrderByIdDesc(workspaceId)).hasSize(1);
 
 		// The other workspace's dashboard shows no events and no private payload text
-		// (ADR-013).
 		this.mockMvc.perform(get("/w/socrates-ch/dashboard").session(session))
 			.andExpect(status().isOk())
 			.andExpect(content().string(containsString("No events yet")))

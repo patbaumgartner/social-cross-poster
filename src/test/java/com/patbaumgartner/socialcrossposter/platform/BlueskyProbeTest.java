@@ -19,15 +19,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Tests for {@link BlueskyProbe} (UC-02 fourth slice) against a real local
- * {@link HttpServer} on 127.0.0.1 (allow-listed via
- * {@code app.platforms.allowed-internal-hosts} in the test config, same pattern as
- * {@link MastodonProbeTest}): the pasted {@code <handle> <app-password>} pair is verified
- * through the documented read-only AT Protocol chain — {@code /.well-known/atproto-did} →
- * DID document → PDS {@code app.bsky.actor.getProfile} — with the app password only in
- * the Authorization header of the getProfile call, the stable DID as principal, every
- * host SSRF-validated with fresh DNS (incl. the DID-doc-controlled PDS endpoint), and
- * failures sanitized (never the password, never response bodies).
+ * Tests for {@link BlueskyProbe} against a real local {@link HttpServer} on 127.0.0.1
+ * (allow-listed via {@code app.platforms.allowed-internal-hosts} in the test config, same
+ * pattern as {@link MastodonProbeTest}): the pasted {@code <handle> <app-password>} pair
+ * is verified through the documented read-only AT Protocol chain —
+ * {@code /.well-known/atproto-did} → DID document → PDS {@code app.bsky.actor.getProfile}
+ * — with the app password only in the Authorization header of the getProfile call, the
+ * stable DID as principal, every host SSRF-validated with fresh DNS (incl. the
+ * DID-doc-controlled PDS endpoint), and failures sanitized (never the password, never
+ * response bodies).
  */
 class BlueskyProbeTest {
 

@@ -20,12 +20,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Tests for {@link MastodonOAuth} (UC-02 third slice) against a real local
- * {@link HttpServer} on 127.0.0.1 (allow-listed via
- * {@code app.platforms.allowed-internal-hosts} in the test config, same pattern as
- * {@link MastodonProbeTest}): app registration posts to {@code /api/v1/apps}, the
- * authorize URL carries the encoded parameters, the code exchange posts to
- * {@code /oauth/token}, secrets travel only in the body of the one call that needs them,
+ * Tests for {@link MastodonOAuth} against a real local {@link HttpServer} on 127.0.0.1
+ * (allow-listed via {@code app.platforms.allowed-internal-hosts} in the test config, same
+ * pattern as {@link MastodonProbeTest}): app registration posts to {@code /api/v1/apps}
+ * the authorize URL carries the encoded parameters, the code exchange posts to
+ * {@code /oauth/token}, secrets travel only in the body of the one call that needs them
  * failures are sanitized (never the code/secret/body), and the instance host is
  * SSRF-validated with fresh DNS on every call.
  */

@@ -19,10 +19,10 @@ import org.springframework.web.client.RestClient;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Tests for {@link MastodonPublisher} (UC-05 Mastodon slice) against a real local
- * {@link HttpServer} on 127.0.0.1 (allow-listed in test config): the status is POSTed
- * form-urlencoded to {@code /api/v1/statuses} with the token only in the Authorization
- * header plus the workspace-scoped {@code Idempotency-Key}, the external ref is
+ * Tests for {@link MastodonPublisher} against a real local {@link HttpServer} on
+ * 127.0.0.1 (allow-listed in test config): the status is POSTed form-urlencoded to
+ * {@code /api/v1/statuses} with the token only in the Authorization header plus the
+ * workspace-scoped {@code Idempotency-Key}, the external ref is
  * {@code mastodon:status:<id>}, 4xx is FAILED and 5xx/transport is UNKNOWN with sanitized
  * details that never contain the token, over-limit text and media fail closed, and a
  * hostile instance host is rejected by the shared SSRF rules without any HTTP call.

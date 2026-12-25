@@ -28,14 +28,13 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 /**
- * Unit tests for {@link ImportGrantService} (UC-13 fourth slice, ADR-008 steps 3/5,
- * ADR-007, ADR-013): a minted grant is a signed bearer URL bound to key id, workspace,
- * delivery, sha256, purpose and expiry — only the signature's SHA-256 hash is persisted,
- * never the URL itself; resolution is fail-closed (unknown or wrongly signed → UNKNOWN,
- * expired → EXPIRED, revoked → REVOKED, over the per-grant fetch rate limit →
- * RATE_LIMITED, asset gone → UNKNOWN); a re-mint revokes the delivery's still-active
- * grants first; revoke is workspace-scoped and idempotent. Mocked repositories, no Spring
- * context.
+ * Unit tests for {@link ImportGrantService} ( fourth slice, steps 3/5, ): a minted grant
+ * is a signed bearer URL bound to key id, workspace, delivery, sha256, purpose and expiry
+ * — only the signature's SHA-256 hash is persisted, never the URL itself; resolution is
+ * fail-closed (unknown or wrongly signed → UNKNOWN, expired → EXPIRED, revoked → REVOKED
+ * over the per-grant fetch rate limit → RATE_LIMITED, asset gone → UNKNOWN); a re-mint
+ * revokes the delivery's still-active grants first; revoke is workspace-scoped and
+ * idempotent. Mocked repositories, no Spring context.
  */
 class ImportGrantServiceTest {
 
@@ -205,7 +204,7 @@ class ImportGrantServiceTest {
 	void revokeIsWorkspaceScopedAndIdempotent() {
 		MediaImportGrant grant = new MediaImportGrant(77L, WS, DELIVERY, SHA,
 				ImportGrantService.PURPOSE_PLATFORM_IMPORT, "test-v1", "h".repeat(64), NOW.plusMinutes(30), null, NOW);
-		// foreign workspace id: nothing found, nothing saved (ADR-013)
+		// foreign workspace id: nothing found, nothing saved
 		given(this.grants.findByIdAndWorkspaceId(77L, 999L)).willReturn(Optional.empty());
 		this.service.revoke(999L, 77L, NOW);
 		verify(this.grants, never()).save(any());

@@ -17,9 +17,9 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
 /**
- * Unit tests for {@link MentionResolver} (ADR-003 points 5-7): token parsing, native vs.
- * fallback resolution, ambiguity, archived contacts and unknown tokens — with mocked
- * repositories, no Spring context.
+ * Unit tests for {@link MentionResolver}: token parsing, native vs. fallback resolution
+ * ambiguity, archived contacts and unknown tokens — with mocked repositories, no Spring
+ * context.
  */
 class MentionResolverTest {
 

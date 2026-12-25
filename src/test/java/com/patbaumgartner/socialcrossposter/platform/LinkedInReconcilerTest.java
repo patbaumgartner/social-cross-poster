@@ -18,8 +18,8 @@ import org.springframework.web.client.RestClient;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Tests for {@link LinkedInReconciler} (UC-07 LinkedIn slice) against a real local
- * {@link HttpServer} on 127.0.0.1 (allow-listed, API base pointed via
+ * Tests for {@link LinkedInReconciler} against a real local {@link HttpServer} on
+ * 127.0.0.1 (allow-listed, API base pointed via
  * {@code PlatformProperties.linkedinApiBase}, same pattern as {@link LinkedInProbeTest}).
  * The UGC Posts API has no idempotency key, so reconciliation is a read-only check of the
  * author's own posts ({@code GET /v2/ugcPosts?q=authors&author=<urn>&count=100}): an
@@ -27,8 +27,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * non-full page means the write did not happen (NOT_CONFIRMED, repeat of the frozen
  * payload allowed); no match on a full page is INCONCLUSIVE (never a blind repeat). Token
  * only in the Authorization header; 4xx/5xx/transport are INCONCLUSIVE with sanitized
- * details (ADR-007); malformed credential, non-URN target, blank text and media payloads
- * fail closed with zero HTTP calls.
+ * details; malformed credential, non-URN target, blank text and media payloads fail
+ * closed with zero HTTP calls.
  */
 class LinkedInReconcilerTest {
 

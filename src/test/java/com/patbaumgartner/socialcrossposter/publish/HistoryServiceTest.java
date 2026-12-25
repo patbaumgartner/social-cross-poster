@@ -19,12 +19,12 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
 /**
- * Unit tests for {@link HistoryService} (UC-06 first slice, ADR-004, ADR-013, ADR-015):
- * the list returns summaries newest-first with content summary, revision number,
- * aggregate state and per-destination states; filters by account, platform, state, text
- * (title or payload, case-insensitive) and inclusive date range work; pagination clamps
- * page/size; the detail returns the full graph with redacted attempts; unknown or foreign
- * publication ids fail closed. Mocked repositories, no Spring context.
+ * Unit tests for {@link HistoryService}: the list returns summaries newest-first with
+ * content summary, revision number, aggregate state and per-destination states; filters
+ * by account, platform, state, text (title or payload, case-insensitive) and inclusive
+ * date range work; pagination clamps page/size; the detail returns the full graph with
+ * redacted attempts; unknown or foreign publication ids fail closed. Mocked repositories
+ * no Spring context.
  */
 class HistoryServiceTest {
 

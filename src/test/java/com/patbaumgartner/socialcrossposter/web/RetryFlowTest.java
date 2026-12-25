@@ -69,16 +69,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * UC-07 first slice end-to-end (ADR-013, ADR-015): a confirmed provider failure settles
- * to RETRY_WAIT with a PENDING job on the backoff schedule (aggregate IN_PROGRESS), the
- * owner retry action schedules the job immediately, a manual {@code runDueJobs} tick
- * claims the due job through its lease and delivers successfully (job SUCCEEDED,
- * aggregate PUBLISHED, attempts appended), ticks ignore jobs scheduled in the future,
- * retrying a successful delivery fails closed, UNKNOWN outcomes are reconciled — never
- * blindly retried — to NEEDS_ATTENTION with a CANCELED job, and foreign workspaces fail
- * closed. The scheduled worker is disabled in tests ({@code app.worker.enabled=false});
- * ticks are driven manually. Telegram publisher mocked; the stored secret is really
- * sealed/opened through {@link SecretCipher}.
+ * A confirmed provider failure settles to RETRY_WAIT with a PENDING job on the backoff
+ * schedule (aggregate IN_PROGRESS), the owner retry action schedules the job immediately,
+ * a manual {@code runDueJobs} tick claims the due job through its lease and delivers
+ * successfully (job SUCCEEDED, aggregate PUBLISHED attempts appended), ticks ignore jobs
+ * scheduled in the future, retrying a successful delivery fails closed, UNKNOWN outcomes
+ * are reconciled — never blindly retried — to NEEDS_ATTENTION with a CANCELED job, and
+ * foreign workspaces fail closed. The scheduled worker is disabled in tests
+ * ({@code app.worker.enabled=false}); ticks are driven manually. Telegram publisher
+ * mocked; the stored secret is really sealed/opened through {@link SecretCipher}.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -164,7 +163,7 @@ class RetryFlowTest {
 
 	@BeforeEach
 	void stubBlueskyPlatform() {
-		// UC-07 Bluesky slice: publisher mocked; real HTTP behavior is covered by
+		// Bluesky slice: publisher mocked; real HTTP behavior is covered by
 		// BlueskyPublisherTest/BlueskyReconcilerTest.
 		given(this.blueskyPublisher.platform()).willReturn("bluesky");
 	}
@@ -174,7 +173,7 @@ class RetryFlowTest {
 	void resetState() {
 		// notification_event references publication/delivery/schedule, so it goes first.
 		// notification_delivery references notification_event/notification_channel —
-		// delete outbox rows and channels first (FK-safe order, UC-12 second slice).
+		// delete outbox rows and channels first.
 		this.notificationDeliveries.deleteAll();
 		this.notificationChannels.deleteAll();
 		this.notificationEvents.deleteAll();
@@ -377,7 +376,7 @@ class RetryFlowTest {
 		Long workspaceId = workspaceId("private");
 		Long postId = createPost(session, "private", "Launch", "hello", accountId);
 		given(this.blueskyPublisher.platform()).willReturn("bluesky");
-		// UC-07 Bluesky slice: first write is UNKNOWN, the reconcile replay with the SAME
+		// Bluesky slice: first write is UNKNOWN, the reconcile replay with the SAME
 		// idempotency key dedupes provider-side (deterministic rkey) and confirms.
 		given(this.blueskyPublisher.publish(any(PublishContext.class)))
 			.willReturn(PublishResult.unknown("Bluesky write could not be confirmed (HTTP 500)."))
