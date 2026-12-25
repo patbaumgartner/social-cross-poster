@@ -14,7 +14,7 @@ This review covers the original README/plan, ADRs, use cases and arc42 views. Th
 - Latest stable technologies, Buildpacks-first application images and the canonical [source repository](https://github.com/patbaumgartner/social-cross-poster) remain required.
 - Confirmed reference deployment: Synology DS918+, Intel x86_64, 12 GB installed RAM shared with other containers, Docker Engine 24.0.2, Compose 2.20.1 and Traefik; public HTTPS without VPN is possible. These owner-reported inputs still require compatibility tests. Every installation configures its own `APP_BASE_URL`, networking and trusted proxy; neither the owner's hostname nor an exact Traefik version is needed to implement the product. Additional host/proxy version details are diagnostics; available capacity remains to be measured.
 - The owner administers LinkedIn pages and nominates 42talents for app onboarding, but has no developer apps/API access configured. Legal-organization eligibility/details, app verification/registration, scopes and live probes remain open; see the [onboarding record](platforms/README.md#linkedin-onboarding-status).
-- The owner accepted the timing, media, retention, AI-configuration and emergency-pause proposals in [ADR-016](adr/ADR-016-operational-and-editorial-policies.md). Other recommendations remain proposals; all scope/architecture decisions may still be challenged explicitly.
+- The owner accepted the timing, media, retention, AI-configuration and emergency-pause proposals. Other recommendations remain proposals; all scope/architecture decisions may still be challenged explicitly.
 - WhatsApp Business and the previously removed integrations stay outside scope.
 
 ## Critical findings and resolutions
@@ -52,7 +52,7 @@ Existing ADRs are amended before implementation. Accepted decisions describe int
 | Workspace archive/content export | Operations scope | Keep event history and a usable exit path |
 | Workspace-local calendar and campaign labels | Later convenience | Plan announcements without cross-workspace dispatch |
 | Explicit link/UTM suggestions and saved text snippets | Later convenience | Reduce repetition while preserving reviewed links |
-| Emergency dispatch pause; scheduled creation cutoff on every retry | Accepted in ADR-016 | Preserve recovery information; pause scope/other mutations and publish-now expiry still need design decisions |
+| Emergency dispatch pause; scheduled creation cutoff on every retry | Accepted | Preserve recovery information; pause scope/other mutations and publish-now expiry still need design decisions |
 | Shared users, team approval roles, automatic repeats and permanent image hosting | Excluded | Outside the clarified product |
 
 ## Remaining implementation evidence
