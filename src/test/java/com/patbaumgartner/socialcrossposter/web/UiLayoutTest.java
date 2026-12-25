@@ -83,6 +83,24 @@ class UiLayoutTest {
 	}
 
 	@Test
+	void stylesheetShipsTheDesignSystem() throws Exception {
+		this.mockMvc.perform(get("/assets/app.css"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("--accent:")))
+			.andExpect(content().string(containsString(".brand-mark")))
+			.andExpect(content().string(containsString(".login-brand")))
+			.andExpect(content().string(containsString(".diff-added")));
+	}
+
+	@Test
+	void loginPageShowsTheBrandHeader() throws Exception {
+		this.mockMvc.perform(get("/login"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("One draft, every channel.")))
+			.andExpect(content().string(containsString("login-brand")));
+	}
+
+	@Test
 	void scriptWrapsTablesAfterLoadAndHtmxSwaps() throws Exception {
 		this.mockMvc.perform(get("/assets/app.js"))
 			.andExpect(status().isOk())
