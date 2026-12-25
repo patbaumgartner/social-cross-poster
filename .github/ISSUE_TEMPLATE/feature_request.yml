@@ -34,11 +34,11 @@ body:
     attributes:
       label: Area
       options:
-        - Editorial / composer (UC-04, UC-09, UC-16)
-        - Publishing / scheduling (UC-05, UC-10, UC-11)
-        - Accounts / integrations (UC-02, UC-13, UC-14, platforms catalog)
-        - History / recovery (UC-06, UC-07, UC-08, UC-12)
-        - Workspace / operations (UC-01, UC-15, operations docs)
+        - Editorial / composer
+        - Publishing / scheduling
+        - Accounts / integrations
+        - History / recovery
+        - Workspace / operations
         - Repository / CI
     validations:
       required: true

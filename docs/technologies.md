@@ -12,7 +12,7 @@ Canonical source repository: [patbaumgartner/social-cross-poster](https://github
 | Java | Java 27; use latest security patch for selected distribution | [Java releases](https://www.oracle.com/java/technologies/downloads/); [Boot compatibility](https://docs.spring.io/spring-boot/system-requirements.html) includes Java 27; do not default to an older LTS |
 | Maven | 3.10.0 | [Official download](https://maven.apache.org/download.cgi); pin through Maven Wrapper with checksum |
 | Thymeleaf | 3.1.7.RELEASE | [Official download](https://www.thymeleaf.org/download.html); use the current Boot integration and verify compatibility |
-| HTMX | 4.0.1 | [Upstream release](https://github.com/bigskysoftware/htmx/releases/tag/v4.0.1); use [v4 documentation](https://four.htmx.org/docs/), not v2 snippets or an npm dist-tag |
+| HTMX | 4.0.1 | [Upstream release](https://github.com/bigskysoftware/htmx/releases/tag/v4.0.1); use [v4 documentation], not v2 snippets or an npm dist-tag |
 | PostgreSQL | 18.7 | [Official announcement](https://www.postgresql.org/about/news/postgresql-187-1712-1616-1520-1425-and-19-rc-2-released-3442/); PostgreSQL 19 RC2 is a prerelease |
 | Flyway Engine | 13.12.2 | [Release notes](https://documentation.red-gate.com/fd/release-notes-for-flyway-engine-179732572.html); align engine and PostgreSQL module, test migrations |
 | Paketo Noble Java Tiny builder | 0.0.212 | [Builder release](https://github.com/paketo-buildpacks/builder-noble-java-tiny/releases/tag/v0.0.212); candidate until Java/image-processing/architecture probes pass |
@@ -36,7 +36,7 @@ Java patch numbers differ by distribution. The Java download source identifies O
 
 ## Buildpacks first
 
-Use the Spring Boot Maven plugin's [Cloud Native Buildpacks support](https://docs.spring.io/spring-boot/maven-plugin/build-image.html) with a current Paketo builder and matching run image. Configure `BP_JVM_VERSION=27` for this baseline and inspect the resulting runtime; never rely on the builder's default Java version. See [Paketo Java configuration](https://paketo.io/docs/howto/java/).
+Use the Spring Boot Maven plugin's [Cloud Native Buildpacks support](https://docs.spring.io/spring-boot/maven-plugin/build-image.html) with a current Paketo builder and matching run image. Configure `BP_JVM_VERSION=27` for this baseline and inspect the resulting runtime; never rely on the builder's default Java version. See [Paketo Java configuration].
 
 Build/test separately for `linux/amd64` and `linux/arm64`, preferably on native runners. The plugin's image-platform setting selects one platform; it does not create a multi-platform manifest. Combine successfully tested architecture images into one OCI index and record all digests.
 
@@ -58,4 +58,4 @@ The P0 scaffold was resolved and built on 2026-11-14; `./mvnw clean verify` is g
 | PostgreSQL image | 18.7 | `docker-compose.yml` pins `postgres:18.7@sha256:9f4fd4aa918f52ae3d6f3b687f1de90d8f867cd4d520021545a9a50c120eae3b` (tag digest from Docker Hub, 2026-11-14) |
 | Image (planned) | `ghcr.io/patbaumgartner/social-cross-poster` | Buildpacks via `spring-boot:build-image`, `BP_JVM_VERSION=27`; **not published yet** |
 
-Spring Boot 4 API drift encountered during scaffolding and resolved: `@AutoConfigureMockMvc` lives in `org.springframework.boot.webmvc.test.autoconfigure` (starter `spring-boot-starter-webmvc-test`), `formLogin()` is `SecurityMockMvcRequestBuilders.formLogin` (Spring Security 7.1.1), actuator's `EndpointRequest` is `org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest`, and the `RestClient.Builder` auto-configuration moved into the dedicated `spring-boot-starter-restclient` starter (added to the pom for the UC-02 provider probes, 2026-11-14).
+Spring Boot 4 API drift encountered during scaffolding and resolved: `@AutoConfigureMockMvc` lives in `org.springframework.boot.webmvc.test.autoconfigure` (starter `spring-boot-starter-webmvc-test`), `formLogin` is `SecurityMockMvcRequestBuilders.formLogin` (Spring Security 7.1.1), actuator's `EndpointRequest` is `org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest`, and the `RestClient.Builder` auto-configuration moved into the dedicated `spring-boot-starter-restclient` starter.
