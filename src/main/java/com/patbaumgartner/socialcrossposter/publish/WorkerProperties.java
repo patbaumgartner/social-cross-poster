@@ -3,9 +3,9 @@ package com.patbaumgartner.socialcrossposter.publish;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Durable retry worker configuration (UC-07, ADR-015), bound from APP_WORKER_* env vars.
- * Defaults implement UC-07 step 4: at most {@code maxAttempts} attempts per delivery (4 =
- * the initial attempt + three automatic retries), exponential backoff starting at
+ * Durable retry worker configuration, bound from APP_WORKER_* env vars. Defaults
+ * implement step 4: at most {@code maxAttempts} attempts per delivery (4 = the initial
+ * attempt + three automatic retries), exponential backoff starting at
  * {@code backoffBaseSeconds} capped at {@code backoffCapSeconds}, and a
  * {@code leaseTtlSeconds} lease so a crashed worker's jobs are reclaimed.
  * {@code instanceId} names this worker in lease rows (default: a random id per boot).

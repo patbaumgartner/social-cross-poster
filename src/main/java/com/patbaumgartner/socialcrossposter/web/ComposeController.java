@@ -35,11 +35,11 @@ import com.patbaumgartner.socialcrossposter.workspace.Workspace;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 
 /**
- * UC-04: compose page, drafts list, post detail and per-destination preview fragment.
- * Every route carries the explicit workspace slug; unknown slugs or foreign post ids fail
- * closed back to the workspace page (ADR-013). Saving always creates a new immutable
- * revision (ADR-015); media upload, AI assistance, autosave and publication land with
- * UC-13/UC-16/ UC-09/UC-05. The composer reuses the UC-03 mention autocomplete endpoint.
+ * compose page, drafts list, post detail and per-destination preview fragment. Every
+ * route carries the explicit workspace slug; unknown slugs or foreign post ids fail
+ * closed back to the workspace page. Saving always creates a new immutable revision;
+ * media upload, AI assistance, autosave and publication land with // /. The composer
+ * reuses the mention autocomplete endpoint.
  */
 @Controller
 public class ComposeController {
@@ -114,8 +114,7 @@ public class ComposeController {
 	}
 
 	/**
-	 * Post detail: current immutable revision, selected destinations, overrides,
-	 * previews.
+	 * Post detail: current immutable revision, selected destinations, overrides previews.
 	 */
 	@GetMapping("/w/{slug}/posts/{id}")
 	public String post(@PathVariable String slug, @PathVariable Long id,
@@ -126,7 +125,7 @@ public class ComposeController {
 				PostRevision revision = this.posts.currentRevision(workspace.id(), id);
 				List<RevisionDestination> selected = this.posts.destinationsOf(revision.id());
 				List<RevisionOverride> overrides = this.posts.overridesOf(revision.id());
-				// UC-16 step 6: after accepting an AI suggestion, the destination
+				// After accepting an AI suggestion, the destination
 				// previews
 				// below are re-run for the new current revision; show an explicit notice
 				// only when the accepted suggestion really produced this revision.
@@ -175,7 +174,7 @@ public class ComposeController {
 	/**
 	 * Saves the post as a new immutable revision (next revision_no), never in place. The
 	 * form sends the post's optimistic {@code expectedVersion}; on a concurrent-change
-	 * conflict nothing is saved (UC-09 alternative flow 1 — never last-write-wins).
+	 * conflict nothing is saved.
 	 */
 	@PostMapping("/w/{slug}/posts/{id}")
 	public String save(@PathVariable String slug, @PathVariable Long id, @RequestParam(required = false) String title,
@@ -204,9 +203,9 @@ public class ComposeController {
 	}
 
 	/**
-	 * Restores an earlier revision as a new revision (UC-09 step 4): text, destinations
-	 * and overrides of the chosen revision are copied into the next immutable revision.
-	 * Nothing is deleted or modified; foreign post/revision ids fail closed (ADR-013).
+	 * Restores an earlier revision as a new revision: text, destinations and overrides of
+	 * the chosen revision are copied into the next immutable revision. Nothing is deleted
+	 * or modified; foreign post/revision ids fail closed.
 	 */
 	@PostMapping("/w/{slug}/posts/{id}/restore/{revisionId}")
 	public String restore(@PathVariable String slug, @PathVariable Long id, @PathVariable Long revisionId,
@@ -226,11 +225,11 @@ public class ComposeController {
 	}
 
 	/**
-	 * Duplicates the post into a new independent draft in the same workspace (UC-11 steps
-	 * 1–3): the current revision's text, destinations and overrides are copied into the
-	 * new post's first revision; approval, schedules, submission keys, external ids and
+	 * Duplicates the post into a new independent draft in the same workspace (steps 1–3):
+	 * the current revision's text, destinations and overrides are copied into the new
+	 * post's first revision; approval, schedules, submission keys, external ids and
 	 * delivery outcomes are not copied. The source post is never changed; foreign post
-	 * ids fail closed (ADR-013).
+	 * ids fail closed.
 	 */
 	@PostMapping("/w/{slug}/posts/{id}/duplicate")
 	public String duplicate(@PathVariable String slug, @PathVariable Long id, RedirectAttributes redirect) {
@@ -249,9 +248,8 @@ public class ComposeController {
 	}
 
 	/**
-	 * HTMX preview fragment (UC-04 step 6): per-destination preview of the current
-	 * revision. An optional {@code text} parameter previews unsaved edits without
-	 * creating a revision.
+	 * HTMX preview fragment: per-destination preview of the current revision. An optional
+	 * {@code text} parameter previews unsaved edits without creating a revision.
 	 */
 	@GetMapping("/w/{slug}/posts/{id}/preview")
 	public String preview(@PathVariable String slug, @PathVariable Long id, @RequestParam(required = false) String text,

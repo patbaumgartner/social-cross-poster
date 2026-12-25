@@ -29,15 +29,15 @@ import com.patbaumgartner.socialcrossposter.workspace.WorkspaceException;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 
 /**
- * UC-05 first slice: publish confirmation page and the publish-now action. The
- * confirmation page shows the final per-destination previews and blockers with a
- * generated workspace-scoped submission key (UC-05 steps 1-2); the POST creates the
- * publication (idempotent under the key), executes every PENDING delivery synchronously
- * in the request via {@link DeliveryJobService#executeInitialAndSettle} — which also
- * settles the durable outcome (retryable failures become RETRY_WAIT with a scheduled job,
- * UNKNOWN outcomes are reconciled; the worker and owner actions live in UC-07) — and
- * refreshes the ADR-015 aggregate. Notifications land with UC-12. Every route carries the
- * explicit workspace slug; unknown slugs or foreign post ids fail closed (ADR-013).
+ * Publish confirmation page and the publish-now action. The confirmation page shows the
+ * final per-destination previews and blockers with a generated workspace-scoped
+ * submission key; the POST creates the publication (idempotent under the key), executes
+ * every PENDING delivery synchronously in the request via
+ * {@link DeliveryJobService#executeInitialAndSettle} — which also settles the durable
+ * outcome (retryable failures become RETRY_WAIT with a scheduled job, UNKNOWN outcomes
+ * are reconciled; the worker and owner actions live in ) — and refreshes the aggregate.
+ * Notifications land with. Every route carries the explicit workspace slug; unknown slugs
+ * or foreign post ids fail closed.
  */
 @Controller
 public class PublishController {
@@ -62,8 +62,8 @@ public class PublishController {
 	}
 
 	/**
-	 * Confirmation page (UC-05 step 1): final previews, blockers and a generated
-	 * submission key. Blocking previews disable the submit button.
+	 * Confirmation page: final previews, blockers and a generated submission key.
+	 * Blocking previews disable the submit button.
 	 */
 	@GetMapping("/w/{slug}/posts/{id}/publish")
 	public String confirm(@PathVariable String slug, @PathVariable Long id, Model model) {
@@ -92,10 +92,10 @@ public class PublishController {
 	}
 
 	/**
-	 * Publishes now (UC-05 steps 2-5): creates the publication under the submitted key —
-	 * a repeated submit with the same approved payload returns the existing publication
-	 * (ADR-015) — executes every PENDING delivery synchronously in the request and
-	 * settles each durable outcome (UC-07), then refreshes the aggregate state.
+	 * Publishes now: creates the publication under the submitted key — a repeated submit
+	 * with the same approved payload returns the existing publication — executes every
+	 * PENDING delivery synchronously in the request and settles each durable outcome then
+	 * refreshes the aggregate state.
 	 */
 	@PostMapping("/w/{slug}/posts/{id}/publish")
 	public String publish(@PathVariable String slug, @PathVariable Long id, @RequestParam String submissionKey,

@@ -7,14 +7,14 @@ import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * One OAuth authorization-code grant in flight (UC-02 third slice, Flyway V23,
- * ADR-006/ADR-007/ADR-013). {@code workspaceId} is the binding that decides where the
- * credentials land — the callback resolves the workspace from this row, never from the
- * URL, so a tab switch cannot retarget the grant. {@code stateHash} stores only the
- * SHA-256 of the random state token; {@code usedAt} makes the callback single-use via a
- * conditional claim, and {@code expiresAt} bounds the lifetime (10 minutes by default).
- * The app {@code clientSecret} is sealed with AAD bound to workspace + platform + state
- * hash (ADR-007) and never rendered.
+ * One OAuth authorization-code grant in flight ( third slice, Flyway V23, //).
+ * {@code workspaceId} is the binding that decides where the credentials land — the
+ * callback resolves the workspace from this row, never from the URL, so a tab switch
+ * cannot retarget the grant. {@code stateHash} stores only the SHA-256 of the random
+ * state token; {@code usedAt} makes the callback single-use via a conditional claim, and
+ * {@code expiresAt} bounds the lifetime (10 minutes by default). The app
+ * {@code clientSecret} is sealed with AAD bound to workspace + platform + state hash and
+ * never rendered.
  */
 @Table("oauth_grant")
 public record OAuthGrant(@Id @Column("id") Long id, @Column("workspace_id") Long workspaceId,

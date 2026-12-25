@@ -16,18 +16,17 @@ import com.patbaumgartner.socialcrossposter.workspace.Workspace;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceRepository;
 
 /**
- * Durable retry/reconcile orchestration for deliveries (UC-07, ADR-015). The UC-05
- * synchronous initial attempt stays in the web request via
- * {@link #executeInitialAndSettle}; this service owns everything after that: bounded
- * retries with exponential backoff, lease-guarded job execution, and UNKNOWN
- * reconciliation. It depends on {@link PublicationService} and the workspace repository
- * only — never the reverse, so no circular dependency. All lookups are workspace-scoped
- * and fail closed for foreign ids (ADR-013).
+ * Durable retry/reconcile orchestration for deliveries. The synchronous initial attempt
+ * stays in the web request via {@link #executeInitialAndSettle}; this service owns
+ * everything after that: bounded retries with exponential backoff, lease-guarded job
+ * execution, and UNKNOWN reconciliation. It depends on {@link PublicationService} and the
+ * workspace repository only — never the reverse, so no circular dependency. All lookups
+ * are workspace-scoped and fail closed for foreign ids.
  */
 @Service
 public class DeliveryJobService {
 
-	/** Job states (ADR-015): PENDING, RUNNING, SUCCEEDED, EXHAUSTED, CANCELED. */
+	/** Job states: PENDING, RUNNING, SUCCEEDED, EXHAUSTED, CANCELED. */
 	public static final String J_PENDING = "PENDING";
 
 	public static final String J_RUNNING = "RUNNING";
@@ -73,9 +72,9 @@ public class DeliveryJobService {
 	}
 
 	/**
-	 * UC-05/UC-07 handoff: runs the synchronous initial attempt of one PENDING delivery
-	 * and then settles the durable outcome — a retryable failure becomes RETRY_WAIT with
-	 * a PENDING job on the backoff schedule, an UNKNOWN outcome is reconciled first.
+	 * handoff: runs the synchronous initial attempt of one PENDING delivery and then
+	 * settles the durable outcome — a retryable failure becomes RETRY_WAIT with a PENDING
+	 * job on the backoff schedule, an UNKNOWN outcome is reconciled first.
 	 */
 	@Transactional
 	public Delivery executeInitialAndSettle(Long workspaceId, String workspaceSlug, Long deliveryId) {
@@ -84,9 +83,9 @@ public class DeliveryJobService {
 	}
 
 	/**
-	 * Owner-triggered retry (UC-07 step 1): moves a retryable delivery to RETRY_WAIT and
-	 * schedules its job to run now. Throws when the delivery is not retryable, when the
-	 * attempt budget is exhausted, or when a live lease holds the job.
+	 * Owner-triggered retry: moves a retryable delivery to RETRY_WAIT and schedules its
+	 * job to run now. Throws when the delivery is not retryable, when the attempt budget
+	 * is exhausted, or when a live lease holds the job.
 	 */
 	@Transactional
 	public DeliveryJob retryNow(Long workspaceId, Long publicationId, Long deliveryId) {
@@ -118,9 +117,9 @@ public class DeliveryJobService {
 	}
 
 	/**
-	 * Owner-triggered reconciliation (UC-07 step 2): resolves an UNKNOWN/NEEDS_ATTENTION
-	 * delivery through the platform reconciler and settles the result. Throws for
-	 * non-uncertain deliveries.
+	 * Owner-triggered reconciliation: resolves an UNKNOWN/NEEDS_ATTENTION delivery
+	 * through the platform reconciler and settles the result. Throws for non-uncertain
+	 * deliveries.
 	 */
 	@Transactional
 	public Delivery reconcileNow(Long workspaceId, Long publicationId, Long deliveryId) {
@@ -139,11 +138,10 @@ public class DeliveryJobService {
 	}
 
 	/**
-	 * One worker tick (UC-07 step 3): claims every due job exactly once via the
-	 * conditional {@code claim} (only the winner executes), runs it, and settles. A job
-	 * that throws is released back to PENDING with the base backoff so one bad delivery
-	 * cannot block the queue. Each step commits separately — no wrapping transaction
-	 * across jobs.
+	 * One worker tick: claims every due job exactly once via the conditional
+	 * {@code claim} (only the winner executes), runs it, and settles. A job that throws
+	 * is released back to PENDING with the base backoff so one bad delivery cannot block
+	 * the queue. Each step commits separately — no wrapping transaction across jobs.
 	 */
 	public void runDueJobs(OffsetDateTime now) {
 		for (Long jobId : this.jobs.findDueIds(now)) {
@@ -186,11 +184,11 @@ public class DeliveryJobService {
 	}
 
 	/**
-	 * Settles one delivery outcome (UC-07 steps 1-2, 4): UNKNOWN is reconciled first;
-	 * SUCCESS/SKIPPED close the job as SUCCEEDED; FAILED with budget left becomes
-	 * RETRY_WAIT with a PENDING job on the backoff schedule, without budget the job is
-	 * EXHAUSTED; NEEDS_ATTENTION/NEEDS_REVIEW cancel the job for manual review. Always
-	 * refreshes the ADR-015 aggregate afterwards.
+	 * Settles one delivery outcome: UNKNOWN is reconciled first; SUCCESS/SKIPPED close
+	 * the job as SUCCEEDED; FAILED with budget left becomes RETRY_WAIT with a PENDING job
+	 * on the backoff schedule, without budget the job is EXHAUSTED;
+	 * NEEDS_ATTENTION/NEEDS_REVIEW cancel the job for manual review. Always refreshes the
+	 * aggregate afterwards.
 	 */
 	@Transactional
 	public Delivery settle(Long workspaceId, String workspaceSlug, Delivery delivery, OffsetDateTime now) {
@@ -223,7 +221,7 @@ public class DeliveryJobService {
 		}
 		if (unknownBefore && PublicationService.D_UNKNOWN.equals(delivery.state())) {
 			this.notifications.notifyDeliveryUnknown(workspaceId, delivery);
-			// UC-12 alternative flow 6: an UNKNOWN-stuck outcome is the outage class
+			// alternative flow 6: an UNKNOWN-stuck outcome is the outage class
 			// (provider 5xx/transport) — also record the rate-limited per-platform
 			// summary
 			this.notifications.notifyProviderOutage(workspaceId, delivery, now);
@@ -233,9 +231,9 @@ public class DeliveryJobService {
 	}
 
 	/**
-	 * Bounded exponential backoff (UC-07 step 4): {@code base * 2^(n-1)} scaled by a
-	 * 0.8-1.2 jitter, then capped at {@code cap} and floored at 1 second, where {@code n}
-	 * is the attempt count so far — the result never exceeds the cap.
+	 * Bounded exponential backoff: {@code base * 2^(n-1)} scaled by a 0.8-1.2 jitter then
+	 * capped at {@code cap} and floored at 1 second, where {@code n} is the attempt count
+	 * so far — the result never exceeds the cap.
 	 */
 	public long backoffSeconds(long attemptCount) {
 		long n = Math.max(1L, attemptCount);

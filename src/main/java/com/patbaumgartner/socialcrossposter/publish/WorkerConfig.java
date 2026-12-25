@@ -5,8 +5,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
- * Binds the durable retry worker settings (APP_WORKER_*, ADR-015) and enables scheduling
- * for the {@link DeliveryWorker} (UC-07).
+ * Binds the durable retry worker settings and enables scheduling for the
+ * {@link DeliveryWorker}.
  */
 @Configuration
 @EnableScheduling

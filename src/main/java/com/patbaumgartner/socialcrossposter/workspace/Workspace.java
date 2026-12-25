@@ -7,23 +7,21 @@ import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * A workspace is the logical tenant/account-set boundary of one installation (ADR-013).
- * The owner can open every workspace; services still verify resource ownership per
- * request. {@code languages} (csv of language tags) and {@code brandVoice} are the
- * workspace profile (Flyway V16, UC-15 third slice); {@code eventFacts} and
- * {@code eventLinks} (csv of http(s) URLs) are the protected event anchors (Flyway V17,
- * UC-15 fourth slice) — all nullable, NULL means unset. {@code notifySnippets} is the
- * notification payload default (Flyway V18, UC-15 fifth slice): FALSE (the default) keeps
- * external notification payloads redacted, TRUE opts in to a bounded post-text snippet
- * (UC-12 alternative flow 4). {@code archived} (Flyway V19, UC-15 seventh slice, main
- * flow step 6) blocks new publication, scheduling and AI assistance while the workspace
- * is archived; {@code archivedAt} records when the owner archived it (NULL when active).
- * The {@code ai*} components (Flyway V20, UC-16 first slice, ADR-014/ADR-016) are the
- * workspace AI configuration: {@code aiEnabled} is the opt-in and AI stays disabled until
- * opt-in + model + processing region + spending cap + sealed API credential are all set;
- * the credential is stored sealed (ADR-007) in
- * {@code aiSecretCipher}/{@code aiSecretNonce}/ {@code aiSecretKeyId}, NULL when no key
- * is stored. The content export redacts the secret columns by name.
+ * A workspace is the logical tenant/account-set boundary of one installation. The owner
+ * can open every workspace; services still verify resource ownership per request.
+ * {@code languages} (csv of language tags) and {@code brandVoice} are the workspace
+ * profile; {@code eventFacts} and {@code eventLinks} (csv of http(s) URLs) are the
+ * protected event anchors (Flyway V17, fourth slice) — all nullable, NULL means unset.
+ * {@code notifySnippets} is the notification payload default: FALSE (the default) keeps
+ * external notification payloads redacted, TRUE opts in to a bounded post-text snippet.
+ * {@code archived} (Flyway V19, seventh slice, main flow step 6) blocks new publication
+ * scheduling and AI assistance while the workspace is archived; {@code archivedAt}
+ * records when the owner archived it (NULL when active). The {@code ai*} components are
+ * the workspace AI configuration: {@code aiEnabled} is the opt-in and AI stays disabled
+ * until opt-in + model + processing region + spending cap + sealed API credential are all
+ * set; the credential is stored sealed in {@code aiSecretCipher}/{@code aiSecretNonce}/
+ * {@code aiSecretKeyId}, NULL when no key is stored. The content export redacts the
+ * secret columns by name.
  */
 @Table("workspace")
 public record Workspace(@Id @Column("id") Long id, @Column("slug") String slug, @Column("label") String label,
@@ -39,8 +37,8 @@ public record Workspace(@Id @Column("id") Long id, @Column("slug") String slug, 
 
 	/**
 	 * Convenience constructor for rows without a configured profile (V1-era rows and
-	 * freshly created workspaces): languages/brand voice/event anchors are unset,
-	 * snippets are opted out, the workspace is active and AI is disabled with no key.
+	 * freshly created workspaces): languages/brand voice/event anchors are unset snippets
+	 * are opted out, the workspace is active and AI is disabled with no key.
 	 */
 	public Workspace(Long id, String slug, String label, String color, String timezone, OffsetDateTime createdAt) {
 		this(id, slug, label, color, timezone, createdAt, null, null, null, null, false, false, null, false, null, null,

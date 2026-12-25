@@ -19,19 +19,19 @@ import com.patbaumgartner.socialcrossposter.workspace.WorkspaceException;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 
 /**
- * UC-16 second + third slice: the assistant page of one workspace. Every route carries
- * the explicit workspace slug; an unknown slug returns to the picker. {@code GET
- * /w/{slug}/ai} shows the action form (what will leave the installation is the selected
- * text only — ADR-014 editing contract step 1-2) plus the workspace's PENDING suggestions
- * (optionally filtered by {@code post}); {@code POST /w/{slug}/ai/run} dispatches a
- * bounded request behind the owner login + CSRF and renders the suggestion as untrusted
- * text with its provenance (model, prompt-template version, base post/version,
- * reserved/actual cents — estimates are not provider billing). {@code GET
- * /w/{slug}/ai/suggestions/{id}} shows one persisted suggestion beside the original base
- * revision with a line diff and anchor-change warnings; {@code POST .../accept} applies
- * it as a NEW immutable revision only when the base version still matches (stale-base
- * rejection otherwise); {@code POST .../reject} discards it. Any failure flashes a
- * sanitized error and the draft is untouched. All behind owner login + CSRF (ADR-005).
+ * The assistant page of one workspace. Every route carries the explicit workspace slug;
+ * an unknown slug returns to the picker. {@code GET /w/{slug}/ai} shows the action form
+ * (what will leave the installation is the selected text only — editing contract step
+ * 1-2) plus the workspace's PENDING suggestions (optionally filtered by {@code post});
+ * {@code POST /w/{slug}/ai/run} dispatches a bounded request behind the owner login +
+ * CSRF and renders the suggestion as untrusted text with its provenance (model,
+ * prompt-template version, base post/version reserved/actual cents — estimates are not
+ * provider billing). {@code GET /w/{slug}/ai/suggestions/{id}} shows one persisted
+ * suggestion beside the original base revision with a line diff and anchor-change
+ * warnings; {@code POST.../accept} applies it as a NEW immutable revision only when the
+ * base version still matches (stale-base rejection otherwise); {@code POST.../reject}
+ * discards it. Any failure flashes a sanitized error and the draft is untouched. All
+ * behind owner login + CSRF.
  */
 @Controller
 public class AiController {
@@ -88,7 +88,7 @@ public class AiController {
 					"Suggestion accepted — saved as a new immutable revision (id #" + accepted.newRevisionId()
 							+ ") of the post. Destination previews are re-run below; publishing or "
 							+ "scheduling still needs separate human confirmation.");
-			// UC-16 step 6: land on the post page with aiAccepted set — the destination
+			// Land on the post page with aiAccepted set — the destination
 			// previews there are recomputed for the new current revision.
 			return "redirect:/w/" + slug + "/posts/" + accepted.basePostId() + "?aiAccepted=" + id;
 		}

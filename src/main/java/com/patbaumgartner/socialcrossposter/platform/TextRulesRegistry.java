@@ -8,15 +8,15 @@ import java.util.TreeMap;
 import org.springframework.stereotype.Component;
 
 /**
- * Registry of {@link TextRules} keyed by platform (UC-04, ADR-003 point 2). Platforms
- * without a wired rule set fall back to a conservative default limit instead of being
- * unlimited — an unknown limit is never treated as "no limit".
+ * Registry of {@link TextRules} keyed by platform. Platforms without a wired rule set
+ * fall back to a conservative default limit instead of being unlimited — an unknown limit
+ * is never treated as "no limit".
  */
 @Component
 public class TextRulesRegistry {
 
 	/**
-	 * Conservative fallback when a platform has no wired rules yet (UC-04 first slice).
+	 * Conservative fallback when a platform has no wired rules yet.
 	 */
 	public static final int DEFAULT_MAX_TEXT_LENGTH = 4096;
 

@@ -1,8 +1,8 @@
 package com.patbaumgartner.socialcrossposter.export;
 
 /**
- * UC-15 step 5 (secret-free export): sanitized, user-presentable failure when the export
- * archive cannot be built (ADR-007). Never carries secrets or internal details.
+ * step 5 (secret-free export): sanitized, user-presentable failure when the export
+ * archive cannot be built. Never carries secrets or internal details.
  */
 public class WorkspaceExportException extends RuntimeException {
 

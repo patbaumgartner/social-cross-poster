@@ -28,18 +28,17 @@ import com.patbaumgartner.socialcrossposter.platform.TextRules;
 import com.patbaumgartner.socialcrossposter.platform.TextRulesRegistry;
 
 /**
- * Workspace-scoped remote action service (UC-08 first slice, ADR-001, ADR-013, ADR-015).
- * {@link #requestEdit} / {@link #requestDelete} queue a SEPARATE remote action on a
- * confirmed (SUCCESS with external ref) delivery of the given publication and execute it
- * synchronously in the request, mirroring the UC-05 initial attempt. Guards (UC-08 steps
- * 1-3): the delivery must belong to the publication, be SUCCESS with a confirmed external
- * ref, the platform actor must exist and support the action, the replacement text must
- * pass the same {@link TextRules} as publishing (preview and execution never disagree),
- * and at most one action per delivery may be active. The original delivery and the
- * publication aggregate are NEVER modified — a provider rejection does not turn a
- * formerly SUCCESS delivery into FAILED (ADR-015); attempts are appended, redacted and
- * credential-free (ADR-007). All lookups are workspace-scoped and fail closed for foreign
- * ids (ADR-013).
+ * Workspace-scoped remote action service. {@link #requestEdit} / {@link #requestDelete}
+ * queue a SEPARATE remote action on a confirmed (SUCCESS with external ref) delivery of
+ * the given publication and execute it synchronously in the request, mirroring the
+ * initial attempt. Guards (steps 1-3): the delivery must belong to the publication, be
+ * SUCCESS with a confirmed external ref, the platform actor must exist and support the
+ * action, the replacement text must pass the same {@link TextRules} as publishing
+ * (preview and execution never disagree), and at most one action per delivery may be
+ * active. The original delivery and the publication aggregate are NEVER modified — a
+ * provider rejection does not turn a formerly SUCCESS delivery into FAILED; attempts are
+ * appended, redacted and credential-free. All lookups are workspace-scoped and fail
+ * closed for foreign ids.
  */
 @Service
 public class RemoteActionService {
@@ -48,7 +47,7 @@ public class RemoteActionService {
 
 	public static final String ACTION_DELETE = PlatformRemoteActor.ACTION_DELETE;
 
-	// Remote action states (ADR-015): the action lifecycle mirrors delivery states.
+	// Remote action states: the action lifecycle mirrors delivery states.
 	public static final String A_PENDING = "PENDING";
 
 	public static final String A_RUNNING = "RUNNING";
@@ -96,9 +95,9 @@ public class RemoteActionService {
 	}
 
 	/**
-	 * Queues and executes a verified remote EDIT of one confirmed delivery (UC-08 step
-	 * 2): the last confirmed payload is replaced by {@code newText} after the same text
-	 * rules as publishing pass. The replacement text is stored immutably on the action.
+	 * Queues and executes a verified remote EDIT of one confirmed delivery (step 2): the
+	 * last confirmed payload is replaced by {@code newText} after the same text rules as
+	 * publishing pass. The replacement text is stored immutably on the action.
 	 */
 	@Transactional
 	public RemoteAction requestEdit(Long workspaceId, String workspaceSlug, Long publicationId, Long deliveryId,
@@ -121,9 +120,9 @@ public class RemoteActionService {
 	}
 
 	/**
-	 * Queues and executes a verified remote DELETE of one confirmed delivery (UC-08 step
-	 * 3); the owner confirms destination and external identity in the UI before this
-	 * runs. No payload is stored for DELETE.
+	 * Queues and executes a verified remote DELETE of one confirmed delivery (step 3);
+	 * the owner confirms destination and external identity in the UI before this runs. No
+	 * payload is stored for DELETE.
 	 */
 	@Transactional
 	public RemoteAction requestDelete(Long workspaceId, String workspaceSlug, Long publicationId, Long deliveryId) {
@@ -137,7 +136,7 @@ public class RemoteActionService {
 
 	/**
 	 * Remote actions of one delivery with their attempts, workspace-scoped and fail
-	 * closed for foreign ids (ADR-013) — feeds the history detail (UC-08 step 5).
+	 * closed for foreign ids — feeds the history detail.
 	 */
 	public List<RemoteActionDetail> actionsOfDelivery(Long workspaceId, Long deliveryId) {
 		this.publications.requireDelivery(workspaceId, deliveryId);
@@ -207,7 +206,7 @@ public class RemoteActionService {
 	 * AAD, calls the platform actor and appends a redacted attempt. Missing/disabled
 	 * connection or destination, an undecryptable secret, or a missing actor become a
 	 * FAILED action with an {@code authorize} attempt. The original delivery and the
-	 * publication aggregate are never modified (ADR-015).
+	 * publication aggregate are never modified.
 	 */
 	private RemoteAction execute(Long workspaceId, String workspaceSlug, Delivery delivery, PlatformRemoteActor actor,
 			RemoteAction action) {

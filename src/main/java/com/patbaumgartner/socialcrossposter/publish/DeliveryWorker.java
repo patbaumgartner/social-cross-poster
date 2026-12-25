@@ -7,9 +7,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Scheduled durable retry worker (UC-07 step 3, ADR-015). Polls for due delivery jobs and
- * lets {@link DeliveryJobService} claim, execute and settle them with lease-guarded
- * backoff. Disabled with {@code APP_WORKER_ENABLED=false} — tests drive
+ * Scheduled durable retry worker. Polls for due delivery jobs and lets
+ * {@link DeliveryJobService} claim, execute and settle them with lease-guarded backoff.
+ * Disabled with {@code APP_WORKER_ENABLED=false} — tests drive
  * {@link DeliveryJobService#runDueJobs} manually instead.
  */
 @Component

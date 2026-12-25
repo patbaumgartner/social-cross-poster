@@ -16,8 +16,8 @@ public interface WorkspaceRepository extends CrudRepository<Workspace, Long> {
 	List<Workspace> findAllByOrderByLabelAsc();
 
 	/**
-	 * Test/maintenance helper (UC-15): removes a workspace row by slug; workspace-scoped
-	 * FK rows must be cleared first by the caller.
+	 * Test/maintenance helper: removes a workspace row by slug; workspace-scoped FK rows
+	 * must be cleared first by the caller.
 	 */
 	@Transactional
 	@Modifying

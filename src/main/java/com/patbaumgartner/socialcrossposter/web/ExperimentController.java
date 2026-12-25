@@ -16,13 +16,12 @@ import com.patbaumgartner.socialcrossposter.platform.ProbeException;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 
 /**
- * UC-14 step 2 (ADR-010): the locally protected setup/pairing path for experimental
- * bridges (personal WhatsApp Status, Signal). The routes sit behind the owner login and
- * CSRF on the loopback-only deployment (ADR-005, ADR-009, ADR-012) — there is no public
- * pairing/admin UI, and sessions stay isolated per workspace and connection. Without a
- * wired bridge adapter the gate fails closed and no pairing wizard is fabricated (UC-14
- * alternative flow 1): the page only states the precise unavailability reason, and the
- * pair action never persists anything.
+ * The locally protected setup/pairing path for experimental bridges (personal WhatsApp
+ * Status, Signal). The routes sit behind the owner login and CSRF on the loopback-only
+ * deployment — there is no public pairing/admin UI, and sessions stay isolated per
+ * workspace and connection. Without a wired bridge adapter the gate fails closed and no
+ * pairing wizard is fabricated ( alternative flow 1): the page only states the precise
+ * unavailability reason, and the pair action never persists anything.
  */
 @Controller
 public class ExperimentController {
@@ -60,7 +59,7 @@ public class ExperimentController {
 	public String pair(@PathVariable String slug, @PathVariable String platform, RedirectAttributes redirect) {
 		return this.workspaces.findBySlug(slug).map((workspace) -> {
 			try {
-				// UC-14 / ADR-010: excluded platforms are always rejected; the protected
+				// /: excluded platforms are always rejected; the protected
 				// pairing path exists only for experimental targets and only when the
 				// opt-in flag + dated feasibility record + wired bridge adapter all hold.
 				this.experimentals.requireConnectable(platform);

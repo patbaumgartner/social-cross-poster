@@ -8,8 +8,8 @@ import org.springframework.data.relational.core.mapping.Table;
 
 /**
  * One selectable destination (profile/page/chat/channel) exposed by a workspace-local
- * connection (ADR-006, ADR-013). Several destinations of the same platform may coexist;
- * platform alone is never a uniqueness key.
+ * connection. Several destinations of the same platform may coexist; platform alone is
+ * never a uniqueness key.
  */
 @Table("account")
 public record AccountDestination(@Id @Column("id") Long id, @Column("workspace_id") Long workspaceId,

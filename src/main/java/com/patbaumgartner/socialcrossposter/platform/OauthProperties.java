@@ -5,9 +5,9 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * OAuth deployment settings (UC-02 third slice, UC-02 seventh slice — LinkedIn OAuth).
- * {@code publicBaseUrl} is the public base URL of this deployment as reachable by the
- * owner's browser and the provider — the OAuth redirect URI is {@code
+ * OAuth deployment settings. {@code publicBaseUrl} is the public base URL of this
+ * deployment as reachable by the owner's browser and the provider — the OAuth redirect
+ * URI is {@code
  * <publicBaseUrl>/oauth/callback}. {@code grantTtl} bounds how long a started grant stays
  * valid (default 10 minutes).
  *
@@ -24,7 +24,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record OauthProperties(String publicBaseUrl, Duration grantTtl, Linkedin linkedin) {
 
 	/**
-	 * Pre-registered LinkedIn app credentials + fixed OAuth base (UC-02 seventh slice).
+	 * Pre-registered LinkedIn app credentials + fixed OAuth base.
 	 */
 	public record Linkedin(String clientId, String clientSecret, String baseUrl) {
 

@@ -7,12 +7,12 @@ import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * One persisted AI suggestion (Flyway V22, UC-16 third slice, ADR-014): the assistant
- * output of a completed {@code ai_request}, bound to the base post/version it was
- * computed against. Status lifecycle: PENDING (until {@code expires_at}, default 7 days —
- * unaccepted suggestions expire) → ACCEPTED (with {@code newRevisionId}) | REJECTED |
- * EXPIRED. Acceptance is explicit, human, and creates a NEW immutable revision via the
- * base-version guard; the draft is never silently overwritten.
+ * One persisted AI suggestion: the assistant output of a completed {@code ai_request}
+ * bound to the base post/version it was computed against. Status lifecycle: PENDING
+ * (until {@code expires_at}, default 7 days — unaccepted suggestions expire) → ACCEPTED
+ * (with {@code newRevisionId}) | REJECTED | EXPIRED. Acceptance is explicit, human, and
+ * creates a NEW immutable revision via the base-version guard; the draft is never
+ * silently overwritten.
  */
 @Table("ai_suggestion")
 public record AiSuggestion(@Id @Column("id") Long id, @Column("workspace_id") Long workspaceId,

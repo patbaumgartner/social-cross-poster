@@ -10,8 +10,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Component;
 
 /**
- * In-memory login throttling (ADR-005): after {@value #MAX_ATTEMPTS} failed attempts for
- * one username/IP pair, further login attempts are rejected for {@value #LOCK_DURATION}.
+ * In-memory login throttling: after {@value #MAX_ATTEMPTS} failed attempts for one
+ * username/IP pair, further login attempts are rejected for {@value #LOCK_DURATION}.
  * State is per process and resets on restart.
  */
 @Component

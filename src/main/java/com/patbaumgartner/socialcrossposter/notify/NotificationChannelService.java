@@ -14,13 +14,13 @@ import com.patbaumgartner.socialcrossposter.accounts.SecretCipher;
 import com.patbaumgartner.socialcrossposter.accounts.SecretCipher.SealedSecret;
 
 /**
- * External notification channel management (UC-12 second + third slices, step 1, ADR-004,
- * ADR-007, ADR-013). Webhook channels: the URL is validated by the SSRF guard and a fresh
- * random HMAC secret is generated server-side and stored only sealed (AAD
+ * External notification channel management ( second + third slices, step 1, ). Webhook
+ * channels: the URL is validated by the SSRF guard and a fresh random HMAC secret is
+ * generated server-side and stored only sealed (AAD
  * {@code "<slug>:notify-webhook:<label>"}). SMTP channels: host/port/TLS are validated by
  * {@link OutboundSmtpGuard} and the owner-supplied password is stored only sealed (AAD
  * {@code "<slug>:notify-smtp:<label>"}), so no plaintext credential is ever persisted or
- * displayed. All lookups are workspace-scoped and fail closed for foreign ids (ADR-013).
+ * displayed. All lookups are workspace-scoped and fail closed for foreign ids.
  */
 @Service
 public class NotificationChannelService {
@@ -75,7 +75,7 @@ public class NotificationChannelService {
 	 * Creates an SMTP channel. The host/port/TLS combination must pass the SSRF guard
 	 * (canonical mapping 25=NONE allow-listed only, 465=IMPLICIT_TLS, 587=STARTTLS); from
 	 * and to must be valid ASCII addresses (header-injection safe); the password is
-	 * required when a username is given and is stored only sealed (ADR-007).
+	 * required when a username is given and is stored only sealed.
 	 */
 	@Transactional
 	public NotificationChannel createSmtp(Long workspaceId, String workspaceSlug, String label, String host,
@@ -90,7 +90,7 @@ public class NotificationChannelService {
 			throw new NotificationException("SMTP port must be a number between 1 and 65535.");
 		}
 		String cleanTlsMode = this.smtpGuard.validate(host, port, tlsMode); // safe
-																			// reason,
+																			// reason
 																			// normalized
 		String cleanFrom = cleanAddress(from, "SMTP from address");
 		List<String> recipientList = Arrays.stream(to == null ? new String[0] : to.split(","))
@@ -123,8 +123,8 @@ public class NotificationChannelService {
 	}
 
 	/**
-	 * Opens the sealed credential of a channel owned by the workspace (ADR-007 AAD
-	 * check). The AAD purpose is type-aware: {@code notify-webhook} for webhook channels,
+	 * Opens the sealed credential of a channel owned by the workspace ( AAD check). The
+	 * AAD purpose is type-aware: {@code notify-webhook} for webhook channels
 	 * {@code notify-smtp} for SMTP channels — a ciphertext can never be opened under the
 	 * other type or another workspace slug.
 	 */
@@ -138,7 +138,7 @@ public class NotificationChannelService {
 		return this.channels.findAllByWorkspaceIdOrderByIdAsc(workspaceId);
 	}
 
-	/** Workspace-scoped lookup that fails closed for foreign or unknown ids (ADR-013). */
+	/** Workspace-scoped lookup that fails closed for foreign or unknown ids. */
 	public NotificationChannel requireById(Long workspaceId, Long channelId) {
 		return this.channels.findByIdAndWorkspaceId(channelId, workspaceId)
 			.orElseThrow(() -> new NotificationException("Unknown notification channel."));

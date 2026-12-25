@@ -12,24 +12,23 @@ import com.patbaumgartner.socialcrossposter.workspace.WorkspaceRepository;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 
 /**
- * UC-16 first slice (configuration; UC-15 step 2 deviation "AI
- * settings/budget/credentials", ADR-014 + ADR-016): stores the per-workspace AI
- * configuration on the {@code workspace} row (Flyway V20) — opt-in flag, model id,
- * processing region, spending cap in whole cents and the provider API key sealed with the
- * ADR-007 cipher (AAD {@code <slug>:ai:api-key}).
+ * first slice (configuration; step 2 deviation "AI settings/budget/credentials", + ):
+ * stores the per-workspace AI configuration on the {@code workspace} row (Flyway V20) —
+ * opt-in flag, model id, processing region, spending cap in whole cents and the provider
+ * API key sealed with the cipher (AAD {@code <slug>:ai:api-key}).
  *
  * <p>
  * Fail-closed rules: an unknown/blank slug persists nothing; an <em>archived</em>
- * workspace cannot change AI settings (UC-15 step 6 guard,
+ * workspace cannot change AI settings (step 6 guard
  * {@link WorkspaceService#assertActive}); enabling requires model + region + spending cap
  * + a key (stored or newly entered) — AI stays disabled until all are configured and
- * nothing is inferred from the owner's location or subscription (ADR-016). A blank
- * API-key field keeps the stored key; the key itself is never returned, logged or
- * exported (the content export redacts the {@code ai_secret_*} columns by name).
+ * nothing is inferred from the owner's location or subscription. A blank API-key field
+ * keeps the stored key; the key itself is never returned, logged or exported (the content
+ * export redacts the {@code ai_secret_*} columns by name).
  *
  * <p>
  * No provider calls happen here — dispatch, suggestions and acceptance into a new
- * revision are later UC-16 slices.
+ * revision are later slices.
  */
 @Service
 public class AiSettingsService {
@@ -59,9 +58,8 @@ public class AiSettingsService {
 	}
 
 	/**
-	 * Whether the workspace has AI assistance fully configured and enabled (ADR-016): the
-	 * opt-in plus model, processing region, spending cap and a sealed key must all be
-	 * set.
+	 * Whether the workspace has AI assistance fully configured and enabled: the opt-in
+	 * plus model, processing region, spending cap and a sealed key must all be set.
 	 */
 	public static boolean isEnabled(Workspace workspace) {
 		return workspace != null && workspace.aiEnabled() && workspace.aiModel() != null && workspace.aiRegion() != null
@@ -85,7 +83,7 @@ public class AiSettingsService {
 		String normalizedSlug = slug == null ? "" : slug.trim();
 		Workspace existing = this.workspaces.findBySlug(normalizedSlug)
 			.orElseThrow(() -> new AiException("Unknown workspace."));
-		// UC-15 step 6: an archived workspace blocks AI work, including configuration
+		// An archived workspace blocks AI work, including configuration
 		// changes.
 		WorkspaceService.assertActive(existing);
 

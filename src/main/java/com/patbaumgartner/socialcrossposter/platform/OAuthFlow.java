@@ -1,13 +1,13 @@
 package com.patbaumgartner.socialcrossposter.platform;
 
 /**
- * Server-side OAuth 2.0 authorization-code flow for one platform (UC-02 third slice,
- * ADR-006). Implementations are stateless beans: every method takes the instance
- * {@code host} as user input and validates it with the shared SSRF host rules on every
- * call (fresh DNS resolution — DNS-rebinding safe, arc42 section 8), never log secrets,
- * and throw sanitized {@link ProbeException}s that never contain tokens or response
- * bodies. The grant state itself (state token, workspace binding, single-use claim) is
- * owned by the accounts layer — this interface only speaks to the provider.
+ * Server-side OAuth 2.0 authorization-code flow for one platform. Implementations are
+ * stateless beans: every method takes the instance {@code host} as user input and
+ * validates it with the shared SSRF host rules on every call (fresh DNS resolution —
+ * DNS-rebinding safe, arc42 section 8), never log secrets, and throw sanitized
+ * {@link ProbeException}s that never contain tokens or response bodies. The grant state
+ * itself (state token, workspace binding, single-use claim) is owned by the accounts
+ * layer — this interface only speaks to the provider.
  */
 public interface OAuthFlow {
 
@@ -28,25 +28,24 @@ public interface OAuthFlow {
 	/**
 	 * Exchanges the authorization {@code code} for tokens (documented
 	 * {@code POST /oauth/token} for Mastodon).
-	 * @return the access token (handled as a secret from here on, ADR-007) plus the
-	 * refresh token when the grant issues one (UC-02 fifth slice)
+	 * @return the access token plus the refresh token when the grant issues one
 	 * @throws ProbeException sanitized when the exchange is rejected
 	 */
 	TokenExchange exchangeCode(String host, String clientId, String clientSecret, String code, String redirectUri);
 
 	/**
-	 * The stored credential shape for a completed grant (UC-02 seventh slice): the
-	 * default is {@code "<host> <access-token>"} (Mastodon); platforms whose pasted
-	 * credential is a bare token (LinkedIn) override this to return only the access
-	 * token, so the post-callback probe sees exactly the pasted shape.
+	 * The stored credential shape for a completed grant: the default is
+	 * {@code "<host> <access-token>"} (Mastodon); platforms whose pasted credential is a
+	 * bare token (LinkedIn) override this to return only the access token, so the
+	 * post-callback probe sees exactly the pasted shape.
 	 */
 	default String credentialForGrant(String host, String accessToken) {
 		return (host == null ? "" : host) + " " + accessToken;
 	}
 
 	/**
-	 * Whether this flow can refresh an expired access token (UC-02 alternative flow 2).
-	 * Defaults to {@code false} — platforms without a refresh grant reconnect manually.
+	 * Whether this flow can refresh an expired access token. Defaults to {@code false} —
+	 * platforms without a refresh grant reconnect manually.
 	 */
 	default boolean supportsRefresh() {
 		return false;
@@ -54,7 +53,7 @@ public interface OAuthFlow {
 
 	/**
 	 * Refreshes an expired access token via the stored refresh token
-	 * ({@code grant_type=refresh_token}); only wired when {@link #supportsRefresh()}.
+	 * ({@code grant_type=refresh_token}); only wired when {@link #supportsRefresh}.
 	 * @return the new access token plus the replacement refresh token when the provider
 	 * rotates it (otherwise the stored one stays valid)
 	 * @throws ProbeException sanitized when the refresh is rejected

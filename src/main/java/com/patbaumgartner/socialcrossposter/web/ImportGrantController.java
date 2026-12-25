@@ -20,13 +20,13 @@ import com.patbaumgartner.socialcrossposter.media.MediaImportGrant;
 import com.patbaumgartner.socialcrossposter.media.MediaService;
 
 /**
- * Public, grant-gated fetch route for short-lived revocable import grants (UC-13 fourth
- * slice, ADR-008 step 3): {@code GET/HEAD /media/grants/{grantId}?exp=…&sig=…}. The route
- * is the only permit-all endpoint besides login/assets — the signed URL itself is the
- * bearer capability. It serves the metadata-stripped outgoing derivative (never the
- * private original) with {@code Cache-Control: no-store}; unknown or wrongly signed
- * grants are indistinguishable 404s, expired/revoked grants are 410, over-limit fetches
- * are 429. The URL, signature and token hash are never logged (ADR-007).
+ * Public, grant-gated fetch route for short-lived revocable import grants ( fourth slice
+ * {@code GET/HEAD /media/grants/{grantId}?exp=…&sig=…}. The route is the only permit-all
+ * endpoint besides login/assets — the signed URL itself is the bearer capability. It
+ * serves the metadata-stripped outgoing derivative (never the private original) with
+ * {@code Cache-Control: no-store}; unknown or wrongly signed grants are indistinguishable
+ * 404s, expired/revoked grants are 410, over-limit fetches are 429. The URL, signature
+ * and token hash are never logged.
  */
 @RestController
 public class ImportGrantController {
@@ -59,7 +59,7 @@ public class ImportGrantController {
 		}
 		final byte[] bytes;
 		try {
-			// Only the metadata-stripped derivative ever leaves the app (ADR-016).
+			// Only the metadata-stripped derivative ever leaves the app.
 			bytes = this.media.outgoingBytes(grant.workspaceId(), grant.sha256());
 		}
 		catch (MediaException ex) {

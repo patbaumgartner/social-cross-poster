@@ -7,10 +7,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Neutral local mention token format {@code {{contact:<uuid>}}} (ADR-003 point 5). Draft
- * text stores only this token; adapters resolve it through the contact's platform handles
- * at preview/execution time, so a contact can be renamed or re-identified without
- * touching existing drafts.
+ * Neutral local mention token format {@code {{contact:<uuid>}}}. Draft text stores only
+ * this token; adapters resolve it through the contact's platform handles at
+ * preview/execution time, so a contact can be renamed or re-identified without touching
+ * existing drafts.
  */
 public final class MentionToken {
 
