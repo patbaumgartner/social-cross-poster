@@ -7,7 +7,73 @@
 
 A self-hosted application for writing, reviewing, and publishing content across several brands and social accounts. Inspired by [crosspost](https://github.com/humanwhocodes/crosspost), with a browser UI and a Docker Compose deployment for a NAS.
 
-**Status:** all P0–P2 features implemented 2026-11-14…2026-12-11 (635/635 tests green): owner login and workspace picker; workspace-scoped accounts, destinations, contacts and mention previews for Bluesky, Mastodon, Telegram and LinkedIn (personal + company page), with OAuth authorization-code flows and token refresh where providers support them; immutable drafts/revisions with per-destination previews, layered overrides and explicit approval; idempotent post-now submissions with SUCCESS/FAILED/UNKNOWN classification; durable retry jobs with bounded backoff and UNKNOWN reconciliation; read-only publication history; guarded remote edit/delete on confirmed deliveries; draft restore with a version-conflict guard; one-time schedules with explicit timezone and owner-resolved DST handling; same-workspace post duplication; failure notifications (in-app events, signed webhooks, SMTP, rate-limited outage summaries); a private media library with metadata-stripped derivatives, direct uploads and import grants; experimental-target gating; workspace creation, settings, profile, protected event facts/links, secret-free export and archive/reopen; optional AI assistance with budgeted dispatch and an explicit-accept suggestion lifecycle. P3 (X, Instagram, Threads) and P4 (Facebook Pages, WhatsApp Status/Signal feasibility) remain roadmap. A Compose baseline (`docker-compose.yml`, app + private PostgreSQL) exists, but no release image is published yet, so there is no packaged quick start.
+## Status
+
+✅ **All P0–P2 features implemented** (2026-12-11) — **635 tests passing**
+
+### Implemented (P0–P2)
+
+- Owner login and workspace picker
+- Workspace-scoped accounts, destinations, contacts with mention previews
+- **Platforms**: Bluesky, Mastodon, Telegram, LinkedIn (personal + company page)
+- OAuth authorization-code flows and token refresh
+- Immutable drafts/revisions with per-destination previews
+- Explicit approval workflow with layered overrides
+- Idempotent post-now submissions (SUCCESS/FAILED/UNKNOWN)
+- Durable retry jobs with bounded backoff
+- UNKNOWN reconciliation via platform APIs
+- Read-only publication history
+- Guarded remote edit/delete on confirmed deliveries
+- Draft restore with version-conflict guard
+- One-time schedules with timezone/DST handling
+- Same-workspace post duplication
+- Failure notifications (in-app, webhooks, SMTP)
+- Private media library with metadata-stripped derivatives
+- Experimental-target gating with feasibility records
+- Workspace management (create, settings, archive/export)
+- Optional AI assistance with budgeted dispatch
+
+### Roadmap
+
+- **P3**: X, Instagram, Threads integration
+- **P4**: Facebook Pages, WhatsApp Status/Signal
+
+## Getting Started
+
+### Prerequisites
+
+- Java 27
+- Docker Compose (for production deployment)
+
+### Development
+
+Requires Java 27. The Maven Wrapper is pinned with a checksum.
+
+```sh
+# Fail-closed owner login: generate an adaptive hash, e.g.
+# htpasswd -bnBC 10 "" "your-password" | cut -d: -f2 # -> $2a$10$...
+export APP_USER=owner
+export APP_PASSWORD_HASH='{bcrypt}$2a$10$...'
+# Fail-closed workspace secret encryption key: 32 random bytes,
+# base64-encoded. Generate once: openssl rand -base64 32
+export APP_SECRETS_KEY="$(openssl rand -base64 32)"
+export APP_SECRETS_KEY_ID=v1
+# Public base URL of this deployment (browser + provider reachable); the OAuth
+# redirect URI is <base>/oauth/callback. Started grants expire after APP_OAUTH_GRANT_TTL.
+export APP_OAUTH_PUBLIC_BASE_URL=http://localhost:8080
+export APP_OAUTH_GRANT_TTL=10m
+# Optional — LinkedIn OAuth connect needs a pre-registered app (LinkedIn Developer
+# Portal, redirect URL <base>/oauth/callback); without these the start fails closed:
+# export APP_OAUTH_LINKEDIN_CLIENT_ID=...
+# export APP_OAUTH_LINKEDIN_CLIENT_SECRET=...
+./mvnw clean verify  # format check + build + tests (H2 in PostgreSQL mode)
+./mvnw spring-boot:run  # serves on :8080; actuator/health on :8081
+```
+
+### Deployment (Docker Compose)
+
+Deploy baseline: copy `.env.example` to `.env`, fill in the values, then
+`docker compose up -d` — see [docs/operations/README.md](docs/operations/README.md) for deployment instructions.
 
 ## One owner per installation, several account sets
 
@@ -31,7 +97,7 @@ AI never publishes or schedules. Manual editing and publishing remain available 
 
 The initial delivery includes **Bluesky, Mastodon, Telegram channel/group posts, LinkedIn personal profiles, and LinkedIn company pages**. LinkedIn page access and required app permissions must be proven before the initial release is complete.
 
-X, Instagram, and Threads follow through the [integration catalog]. Facebook Pages are optional later work; no provider access for them is certified yet.
+X, Instagram, and Threads follow through the [integration catalog](docs/platforms/README.md). Facebook Pages are optional later work; no provider access for them is certified yet.
 
 **WhatsApp Business is not supported:** no Cloud API, Business onboarding, messaging, or OAuth. Personal WhatsApp Status and Signal remain separate optional unofficial feasibility work.
 
@@ -39,46 +105,19 @@ X, Instagram, and Threads follow through the [integration catalog]. Facebook Pag
 
 Published images must be stored by the destination platform. The app keeps private source files for drafts, previews, scheduling, and retries; it does not serve permanent public images or insert its own image URLs into published posts.
 
-Use a Spring Boot/Java monolith with Thymeleaf + HTMX, PostgreSQL, workspace-scoped private storage, and a durable publishing queue. Approved revisions and delivery attempts remain auditable. Credentials are encrypted with keys supplied outside the database. Follow the [latest stable technology baseline] and Cloud Native Buildpacks/Paketo image policy.
+Use a Spring Boot/Java monolith with Thymeleaf + HTMX, PostgreSQL, workspace-scoped private storage, and a durable publishing queue. Approved revisions and delivery attempts remain auditable. Credentials are encrypted with keys supplied outside the database. Follow the [latest stable technology baseline](docs/technologies.md) and Cloud Native Buildpacks/Paketo image policy.
 
 Source repository: [patbaumgartner/social-cross-poster](https://github.com/patbaumgartner/social-cross-poster).
 
-## Development
-
-Requires Java 27. The Maven Wrapper is pinned with a checksum.
-
-```sh
-# Fail-closed owner login: generate an adaptive hash, e.g.
-# htpasswd -bnBC 10 "" "your-password" | cut -d: -f2 # -> $2a$10$...
-export APP_USER=owner
-export APP_PASSWORD_HASH='{bcrypt}$2a$10$...'
-# Fail-closed workspace secret encryption key: 32 random bytes,
-# base64-encoded. Generate once: openssl rand -base64 32
-export APP_SECRETS_KEY="$(openssl rand -base64 32)"
-export APP_SECRETS_KEY_ID=v1
-# Public base URL of this deployment (browser + provider reachable); the OAuth
-# redirect URI is <base>/oauth/callback. Started grants expire after APP_OAUTH_GRANT_TTL.
-export APP_OAUTH_PUBLIC_BASE_URL=http://localhost:8080
-export APP_OAUTH_GRANT_TTL=10m
-# Optional — LinkedIn OAuth connect needs a pre-registered app (LinkedIn Developer
-# Portal, redirect URL <base>/oauth/callback); without these the start fails closed:
-# export APP_OAUTH_LINKEDIN_CLIENT_ID=...
-# export APP_OAUTH_LINKEDIN_CLIENT_SECRET=...
-./mvnw clean verify # format check + build + tests (H2 in PostgreSQL mode)
-./mvnw spring-boot:run # serves:8080; actuator/health on:8081
-```
-
-Deploy baseline (no published image yet): `cp.env.example.env`, fill it in, then
-`docker compose up -d` — see [docs/operations/README.md].
-
 ## Documentation
 
-- [Product plan and delivery gates]
-- [Latest technology versions and Buildpacks policy]
-- [Critical review and additional ideas]
-- [arc42 architecture]
-- [Integration catalog]
-- [Operations and recovery]
+- [Product plan](Plan.md) and delivery gates
+- [Latest technology versions](docs/technologies.md) and Buildpacks policy
+- [Documentation review](docs/documentation-review.md) and ideas
+- [arc42 architecture](docs/arc42/00-index.md)
+- [Integration catalog](docs/platforms/README.md)
+- [Operations](docs/operations/README.md)
+- [Changelog](CHANGELOG.md)
 
 ## Community
 
@@ -86,6 +125,10 @@ Deploy baseline (no published image yet): `cp.env.example.env`, fill it in, then
 - [Code of conduct](CODE_OF_CONDUCT.md)
 - [Security policy](SECURITY.md)
 - [Support](SUPPORT.md)
+
+## Versioning
+
+Changes are tracked in the [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

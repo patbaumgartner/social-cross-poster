@@ -1,8 +1,46 @@
 # Plan — Social Cross-Poster
 
-**State:** reviewed 2026-11-13; all P0–P2 features implemented 2026-11-14…2026-12-11 (635/635 tests green): owner login and workspace picker; workspace-scoped accounts, destinations, contacts and mention previews for Bluesky, Mastodon, Telegram and LinkedIn (personal + company page), with OAuth authorization-code flows and token refresh where providers support them; immutable drafts/revisions with per-destination previews, layered overrides and explicit approval; idempotent post-now submissions with SUCCESS/FAILED/UNKNOWN classification; durable retry jobs, leases and bounded-backoff workers; read-only publication history; guarded remote edit/delete on confirmed deliveries; draft restore with a version-conflict guard; one-time schedules with explicit IANA timezone, DST gap/overlap handling and capability revalidation at dispatch; same-workspace post duplication; failure notifications (in-app events, signed webhooks, SMTP, rate-limited outage summaries, connection health events); a private media library with metadata-stripped derivatives, direct uploads and short-lived import grants; experimental-target gating with config-bound feasibility records; workspace creation, settings, profile, protected event facts/links, notification snippets, secret-free export and archive/reopen; optional AI assistance (workspace configuration, budgeted dispatch, suggestion lifecycle with diff and explicit accept). P3 (X, Instagram, Threads) and P4 (Facebook Pages, WhatsApp Status/Signal feasibility, calendar) remain roadmap; no provider access is certified.
+**Implementation Status:** ✅ **All P0–P2 features implemented** (2026-12-11) — **635 tests passing**
 
-Source: [patbaumgartner/social-cross-poster](https://github.com/patbaumgartner/social-cross-poster). Follow the [latest-stable technology inventory and Buildpacks-first policy](docs/technologies.md).
+## Implementation Status Matrix
+
+| Phase | Status | Features |
+|-------|--------|----------|
+| P0 | ✅ Complete | Owner login, workspace picker, DB/migrations, workspace-scoped accounts/destinations, encrypted secrets |
+| P1 | ✅ Complete | Drafts/media/contacts/overrides, optional AI, previews/approval, durable post-now/history for Bluesky, Mastodon, Telegram, LinkedIn |
+| P2 | ✅ Complete | One-time schedules, post duplication, safe retry, edit/delete, notifications, archive/export, restore |
+| P3 | 📋 Planned | X, Instagram, Threads integration |
+| P4 | 📋 Planned | Facebook Pages, WhatsApp Status/Signal, calendar |
+
+### Implemented: P0–P2 Features
+
+- Owner login and workspace picker
+- Workspace-scoped accounts, destinations, contacts and mention previews for Bluesky, Mastodon, Telegram and LinkedIn (personal + company page)
+- OAuth authorization-code flows and token refresh where providers support them
+- Immutable drafts/revisions with per-destination previews, layered overrides and explicit approval
+- Idempotent post-now submissions with SUCCESS/FAILED/UNKNOWN classification
+- Durable retry jobs, leases and bounded-backoff workers
+- Read-only publication history
+- Guarded remote edit/delete on confirmed deliveries
+- Draft restore with a version-conflict guard
+- One-time schedules with explicit IANA timezone, DST gap/overlap handling and capability revalidation at dispatch
+- Same-workspace post duplication
+- Failure notifications (in-app events, signed webhooks, SMTP, rate-limited outage summaries, connection health events)
+- Private media library with metadata-stripped derivatives, direct uploads and import grants
+- Experimental-target gating with config-bound feasibility records
+- Workspace creation, settings, profile, protected event facts/links, notification snippets, secret-free export and archive/reopen
+- Optional AI assistance (workspace configuration, budgeted dispatch, suggestion lifecycle with diff and explicit accept)
+
+### Missing: P3/P4 Roadmap Items
+
+- **P3 - X**: Twitter API integration (requires developer access, handles rate limits and media constraints)
+- **P3 - Instagram**: Official publishing API for eligible accounts (requires login product, scopes, captions)
+- **P3 - Threads**: Official publishing API (platform import from temporary URLs, length/quota rules)
+- **P4 - Facebook Pages**: Page API after permissions verification (explicit page identity, app access, media rules)
+- **P4 - WhatsApp Status**: Unofficial bridge feasibility only (no promised REST contract)
+- **P4 - Signal**: Unofficial signal-cli-based bridge (messages and stories are separate capabilities)
+
+---
 
 ## 1. Product goals
 
@@ -36,7 +74,7 @@ These are examples, not claims about actual connected accounts. A workspace owns
 
 One connection represents a provider authorization; one account represents a selectable profile/page/chat. Several destinations can share a connection inside one workspace. No platform-only uniqueness constraint or implicit global credential fallback.
 
-“Private” names an account set, not a promise that a social-network post is private. Show the real audience/visibility supported by each destination.
+"Private" names an account set, not a promise that a social-network post is private. Show the real audience/visibility supported by each destination.
 
 ## 4. Integration and image policy
 
@@ -81,11 +119,15 @@ To announce again, copy the post into a new draft in the **same workspace**, pre
 |---|---|
 | Wrong brand/account | Workspace-local selection and ownership checks, persistent identity/audience preview |
 | Duplicate remote post | Local submission/schedule uniqueness, provider idempotency where available, UNKNOWN reconciliation |
-| AI changes event facts | Selected context, diff/anchor warnings, human acceptance and factual review |
+| AI alters event facts | Selected context, diff/anchor warnings, human acceptance and factual review; no factual guarantee |
 | API access or media-policy mismatch | Early LinkedIn access/upload probes; per-target capability gates and clear unavailable modes |
 | Credential expiry or rate limits | Connection-scoped repair/refresh and actual provider quota scopes |
 | Delayed announcement | Explicit local time, bounded catch-up, review after stale schedule |
 | NAS data/key loss | Consistent DB/private media backups, separately protected keys, isolated dispatch-disabled restore |
+| Latest release incompatibility or stale builder JVM | Dated inventory, dependency/SBOM review, compatibility tests and explicit exception owner/date |
+| Optional unofficial bridge instability/session leakage | Feasibility gate, isolated pinned sessions, no audience fallback; outside core release |
+| Single host/local media storage | Downtime; restore-tested operations; multi-replica/HA needs a separate design |
+| Provider still depends on temporary source after apparent import | Broken published image; verify platform ingestion and source-independent media; revoke grant in integration tests; no permanent hosting fallback |
 
 ## 9. Definition of done
 
