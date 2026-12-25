@@ -22,13 +22,13 @@ Available memory/disk budget, workload, backup destination/frequency and recover
 
 ## Dispatch pause and retention
 
-Implement the emergency dispatch pause agreed in [ADR-016](../adr/ADR-016-operational-and-editorial-policies.md): prevent new publishing attempts, preserve durable intent and recovery records, and allow read-only reconciliation. Requests already in flight may complete. On resume, recheck scheduled creation deadlines; never reset their 15-minute allowance. Pause scope and handling of other remote mutations still need an implementation decision.
+Implement the emergency dispatch pause agreed in the operational policies: prevent new publishing attempts, preserve durable intent and recovery records, and allow read-only reconciliation. Requests already in flight may complete. On resume, recheck scheduled creation deadlines; never reset their 15-minute allowance. Pause scope and handling of other remote mutations still need an implementation decision.
 
 Keep approved history and required private source media without automatic expiry. Prune unapproved autosave revisions only after 30 days and only when they are not current or needed by retained approvals, schedules, independent copies, active AI requests, delivery/recovery or grants. Delete media only after checking all retained dependencies. This revision policy does not define backup retention or authorize workspace purge. Outgoing image derivatives strip GPS/camera metadata; originals remain private.
 
 ## Backup contract
 
-Back up PostgreSQL, private immutable source media and derivatives, deployment configuration, signing-key versions, encryption keys, and enabled bridge session data. The per-workspace content export (`GET /w/{slug}/export`, UC-15 step 5) is such a content export: a ZIP with the workspace's whitelisted tables as JSON (every column whose name contains cipher/nonce/key_id/secret/password/token redacted), the private media files and a `manifest.json` with per-entry SHA-256 checksums and the Flyway schema version. It excludes secrets by construction and cannot replace a disaster-recovery backup.
+Back up PostgreSQL, private immutable source media and derivatives, deployment configuration, signing-key versions, encryption keys, and enabled bridge session data. The per-workspace content export is such a content export: a ZIP with the workspace's whitelisted tables as JSON (every column whose name contains cipher/nonce/key_id/secret/password/token redacted), the private media files and a `manifest.json` with per-entry SHA-256 checksums and the Flyway schema version. It excludes secrets by construction and cannot replace a disaster-recovery backup.
 
 1. Enter maintenance mode: stop schedule dispatch, publication/AI/notification job claims, uploads, and edits; drain active work where possible. Mark ambiguous remote effects for later reconciliation.
 2. Create a consistent `pg_dump` with a compatible client and copy the now-stable media set with a checksum manifest. Preserve schema/app versions, selected image digests, workspace counts, key IDs, and backup timestamp.

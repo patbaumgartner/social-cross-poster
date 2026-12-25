@@ -38,4 +38,4 @@ flowchart TD
 | `notify` | Transactional events, workspace recipient resolution, deduplication and bounded delivery |
 | `persistence` | Composite tenant foreign keys, unique keys, Flyway, leased job claims and fenced result writes |
 
-[ADR-004](../adr/ADR-004-domain-model-and-feature-scope.md) defines the entity model. Network calls never hold scheduler DB row locks. AI has no dependency that grants it publication authority or access to social secrets. Each job/callback resolves its persisted workspace rather than browser/thread-global state.
+The domain model defines the entity model. Network calls never hold scheduler DB row locks. AI has no dependency that grants it publication authority or access to social secrets. Each job/callback resolves its persisted workspace rather than browser/thread-global state.
