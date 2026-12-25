@@ -10,8 +10,8 @@ import com.patbaumgartner.socialcrossposter.workspace.Workspace;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 
 /**
- * Scheduled outbox worker for external notification channels (UC-12 second slice step 4,
- * ADR-015). Polls every workspace for due notification deliveries. Disabled with
+ * Scheduled outbox worker for external notification channels ( second slice step 4, ).
+ * Polls every workspace for due notification deliveries. Disabled with
  * {@code APP_NOTIFY_WORKER_ENABLED=false} — tests drive
  * {@link NotificationDeliveryService#runDue} manually instead.
  */

@@ -6,7 +6,7 @@ import java.util.Optional;
 import org.springframework.data.repository.CrudRepository;
 
 /**
- * Workspace-scoped access to {@link NotificationChannel} (ADR-013). The
+ * Workspace-scoped access to {@link NotificationChannel}. The
  * {@code (workspace_id, label)} unique constraint is the label-dedup backstop.
  */
 public interface NotificationChannelRepository extends CrudRepository<NotificationChannel, Long> {
@@ -18,7 +18,7 @@ public interface NotificationChannelRepository extends CrudRepository<Notificati
 	List<NotificationChannel> findAllByWorkspaceIdOrderByIdAsc(Long workspaceId);
 
 	/**
-	 * Only enabled channels are considered when enqueueing outbox rows (UC-12 step 2).
+	 * Only enabled channels are considered when enqueueing outbox rows.
 	 */
 	List<NotificationChannel> findAllByWorkspaceIdAndEnabledTrueOrderByIdAsc(Long workspaceId);
 

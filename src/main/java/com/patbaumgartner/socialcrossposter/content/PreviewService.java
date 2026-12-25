@@ -16,12 +16,12 @@ import com.patbaumgartner.socialcrossposter.platform.TextRules;
 import com.patbaumgartner.socialcrossposter.platform.TextRulesRegistry;
 
 /**
- * Builds per-destination previews for one revision (UC-04, ADR-003 points 1-3). Uses the
- * same deterministic adapters as execution: override precedence destination → platform →
- * default, mention resolution via {@link MentionResolver}, and the platform's
- * {@link TextRules} for the counter. Over-limit or explicitly cleared text becomes a
- * blocker — the preview never silently truncates, splits, or drops content (ADR-003 point
- * 3). All lookups are workspace-scoped and fail closed for foreign ids (ADR-013).
+ * Builds per-destination previews for one revision. Uses the same deterministic adapters
+ * as execution: override precedence destination → platform → default, mention resolution
+ * via {@link MentionResolver}, and the platform's {@link TextRules} for the counter.
+ * Over-limit or explicitly cleared text becomes a blocker — the preview never silently
+ * truncates, splits, or drops content (point 3). All lookups are workspace-scoped and
+ * fail closed for foreign ids.
  */
 @Service
 public class PreviewService {

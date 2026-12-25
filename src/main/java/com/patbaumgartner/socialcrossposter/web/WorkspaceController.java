@@ -36,22 +36,22 @@ import com.patbaumgartner.socialcrossposter.workspace.WorkspaceException;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 
 /**
- * UC-01: workspace picker and workspace dashboard. Every workspace-scoped route carries
- * the explicit workspace slug; an unknown slug returns to the picker without selecting
+ * workspace picker and workspace dashboard. Every workspace-scoped route carries the
+ * explicit workspace slug; an unknown slug returns to the picker without selecting
  * another workspace's resources. The dashboard also lists the workspace's in-app
- * notification events (UC-12 step 5), newest first, and its webhook channels with the
- * recent outbox rows (UC-12 second slice). UC-15 step 1: the owner creates a new
- * workspace from the picker; validation failures fail closed and persist nothing. UC-15
- * step 2: the owner edits an existing workspace's label/color/timezone, profile
- * (languages/brand voice) and protected event facts/links on /w/{slug}/settings, and the
- * notification payload default (snippet opt-in) on /w/{slug}/settings/notifications — the
- * slug is immutable (ADR-013). UC-15 step 5: /w/{slug}/export downloads the workspace's
- * secret-free content export as a ZIP (ADR-007). UC-15 step 6: /w/{slug}/archive shows
- * what archiving would cancel/acknowledge, POST archives the workspace (cancels unclaimed
- * work, acknowledges unresolved deliveries, blocks new work), POST reopens it — history
- * and media are retained throughout. UC-16 first slice: /w/{slug}/settings/ai stores the
- * workspace AI configuration (opt-in, model, processing region, spending cap, sealed API
- * key; ADR-014/ADR-016) — fail-closed, and blocked on archived workspaces.
+ * notification events, newest first, and its webhook channels with the recent outbox
+ * rows. step 1: the owner creates a new workspace from the picker; validation failures
+ * fail closed and persist nothing. step 2: the owner edits an existing workspace's
+ * label/color/timezone, profile (languages/brand voice) and protected event facts/links
+ * on /w/{slug}/settings, and the notification payload default (snippet opt-in) on
+ * /w/{slug}/settings/notifications — the slug is immutable. step 5: /w/{slug}/export
+ * downloads the workspace's secret-free content export as a ZIP. step 6:
+ * /w/{slug}/archive shows what archiving would cancel/acknowledge, POST archives the
+ * workspace (cancels unclaimed work, acknowledges unresolved deliveries, blocks new
+ * work), POST reopens it — history and media are retained throughout. first slice:
+ * /w/{slug}/settings/ai stores the workspace AI configuration (opt-in, model, processing
+ * region, spending cap, sealed API key; /) — fail-closed, and blocked on archived
+ * workspaces.
  */
 @Controller
 public class WorkspaceController {
@@ -91,9 +91,8 @@ public class WorkspaceController {
 	}
 
 	/**
-	 * UC-15 step 1: create a new workspace. Validation failures are flashed as a
-	 * sanitized error and nothing is persisted; success enters the new workspace's
-	 * dashboard directly.
+	 * Create a new workspace. Validation failures are flashed as a sanitized error and
+	 * nothing is persisted; success enters the new workspace's dashboard directly.
 	 */
 	@PostMapping("/workspaces")
 	public String create(@RequestParam String slug, @RequestParam String label,
@@ -112,14 +111,14 @@ public class WorkspaceController {
 	}
 
 	/**
-	 * UC-15 step 2: settings form for one workspace. An unknown slug returns to the
-	 * picker without touching another workspace's settings.
+	 * Settings form for one workspace. An unknown slug returns to the picker without
+	 * touching another workspace's settings.
 	 */
 	@GetMapping("/w/{slug}/settings")
 	public String settingsForm(@PathVariable String slug, Model model) {
 		return this.workspaces.findBySlug(slug).map((workspace) -> {
 			model.addAttribute("workspace", workspace);
-			// UC-16: the settings page shows whether a sealed AI key is stored, never the
+			// the settings page shows whether a sealed AI key is stored, never the
 			// key.
 			model.addAttribute("aiKeyStored", workspace.aiSecretCipher() != null);
 			model.addAttribute("aiEnabled", AiSettingsService.isEnabled(workspace));
@@ -128,10 +127,10 @@ public class WorkspaceController {
 	}
 
 	/**
-	 * UC-15 step 2: save label/color/timezone plus the profile (languages, brand voice)
-	 * and the protected event anchors (event facts, event links). The slug is immutable
-	 * and never read from the form. Validation failures are flashed as a sanitized error
-	 * and the stored row is left unchanged; success flashes a notice and returns to the
+	 * Save label/color/timezone plus the profile (languages, brand voice) and the
+	 * protected event anchors (event facts, event links). The slug is immutable and never
+	 * read from the form. Validation failures are flashed as a sanitized error and the
+	 * stored row is left unchanged; success flashes a notice and returns to the
 	 * dashboard.
 	 */
 	@PostMapping("/w/{slug}/settings")
@@ -156,10 +155,10 @@ public class WorkspaceController {
 	}
 
 	/**
-	 * UC-15 step 2 (notification defaults) / UC-12 alternative flow 4: toggles the
-	 * workspace's snippet opt-in for external notification payloads (checkbox: present =
-	 * opted in, absent = redacted default). The slug is immutable and never read from the
-	 * form; an unknown slug returns to the picker without touching another workspace.
+	 * step 2 (notification defaults) / alternative flow 4: toggles the workspace's
+	 * snippet opt-in for external notification payloads (checkbox: present = opted in
+	 * absent = redacted default). The slug is immutable and never read from the form; an
+	 * unknown slug returns to the picker without touching another workspace.
 	 */
 	@PostMapping("/w/{slug}/settings/notifications")
 	public String updateNotificationDefaults(@PathVariable String slug,
@@ -180,11 +179,11 @@ public class WorkspaceController {
 	}
 
 	/**
-	 * UC-16 first slice (UC-15 step 2 deviation): saves the workspace AI configuration
-	 * (opt-in checkbox, model, processing region, spending cap in cents, API key). A
-	 * blank API key keeps the stored sealed key. Validation failures and archived
-	 * workspaces flash a sanitized error and the stored row is left unchanged; an unknown
-	 * slug returns to the picker. The key itself is never rendered back.
+	 * Saves the workspace AI configuration (opt-in checkbox, model processing region,
+	 * spending cap in cents, API key). A blank API key keeps the stored sealed key.
+	 * Validation failures and archived workspaces flash a sanitized error and the stored
+	 * row is left unchanged; an unknown slug returns to the picker. The key itself is
+	 * never rendered back.
 	 */
 	@PostMapping("/w/{slug}/settings/ai")
 	public String updateAiSettings(@PathVariable String slug, @RequestParam(required = false) String enabled,
@@ -229,11 +228,11 @@ public class WorkspaceController {
 	}
 
 	/**
-	 * UC-15 step 5: secret-free content export of one workspace as a ZIP download —
-	 * whitelisted tables as JSON with secret-looking columns redacted, the private media
-	 * files, and a manifest.json with SHA-256 checksums and the schema version. Never
-	 * credentials; not a recovery backup. An unknown slug returns to the picker; the
-	 * route sits behind the owner login like every other route (ADR-005).
+	 * Secret-free content export of one workspace as a ZIP download — whitelisted tables
+	 * as JSON with secret-looking columns redacted, the private media files, and a
+	 * manifest.json with SHA-256 checksums and the schema version. Never credentials; not
+	 * a recovery backup. An unknown slug returns to the picker; the route sits behind the
+	 * owner login like every other route.
 	 */
 	@GetMapping("/w/{slug}/export")
 	public Object export(@PathVariable String slug, RedirectAttributes redirect) {
@@ -258,8 +257,8 @@ public class WorkspaceController {
 	}
 
 	/**
-	 * UC-15 step 6: confirmation page for archiving one workspace — lists the pending
-	 * schedules, unclaimed jobs and unresolved deliveries that archiving would cancel or
+	 * Confirmation page for archiving one workspace — lists the pending schedules,
+	 * unclaimed jobs and unresolved deliveries that archiving would cancel or
 	 * acknowledge. An unknown slug returns to the picker; an already archived workspace
 	 * flashes an error and returns to settings.
 	 */
@@ -282,10 +281,10 @@ public class WorkspaceController {
 	}
 
 	/**
-	 * UC-15 step 6: archives one workspace — cancels its PENDING schedules and jobs,
-	 * acknowledges its unresolved deliveries and sets the archived flag (new publication,
-	 * scheduling and AI are then blocked by the service guards). History and private
-	 * media are retained; nothing is deleted. The counts are flashed as a notice.
+	 * Archives one workspace — cancels its PENDING schedules and jobs acknowledges its
+	 * unresolved deliveries and sets the archived flag (new publication scheduling and AI
+	 * are then blocked by the service guards). History and private media are retained;
+	 * nothing is deleted. The counts are flashed as a notice.
 	 */
 	@PostMapping("/w/{slug}/archive")
 	public String archive(@PathVariable String slug, RedirectAttributes redirect) {
@@ -308,9 +307,9 @@ public class WorkspaceController {
 	}
 
 	/**
-	 * UC-15 step 6: reopens an archived workspace — clears the archived flag so new
-	 * publication, scheduling and AI work again. Canceled schedules and jobs are NOT
-	 * resumed; they stay canceled and need a fresh owner approval.
+	 * Reopens an archived workspace — clears the archived flag so new publication,
+	 * scheduling and AI work again. Canceled schedules and jobs are NOT resumed; they
+	 * stay canceled and need a fresh owner approval.
 	 */
 	@PostMapping("/w/{slug}/reopen")
 	public String reopen(@PathVariable String slug, RedirectAttributes redirect) {

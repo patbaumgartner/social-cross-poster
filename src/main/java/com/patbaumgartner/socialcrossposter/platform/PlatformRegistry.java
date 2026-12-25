@@ -8,11 +8,11 @@ import java.util.TreeMap;
 import org.springframework.stereotype.Component;
 
 /**
- * Registry of the available {@link PlatformProbe}s, keyed by platform (ADR-001). Only
- * platforms with a verified adapter are offered in the UI; the web layer lists exactly
- * these, so no unsupported credential mode is ever promised (ADR-006). The index is
- * rebuilt on access: probes are stateless beans, so this stays cheap and always reflects
- * the current beans (including test overrides).
+ * Registry of the available {@link PlatformProbe}s, keyed by platform. Only platforms
+ * with a verified adapter are offered in the UI; the web layer lists exactly these, so no
+ * unsupported credential mode is ever promised. The index is rebuilt on access: probes
+ * are stateless beans, so this stays cheap and always reflects the current beans
+ * (including test overrides).
  */
 @Component
 public class PlatformRegistry {

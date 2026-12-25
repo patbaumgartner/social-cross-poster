@@ -5,11 +5,11 @@ import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 /**
- * Mastodon mention contract (ADR-003 point 6, UC-05 Mastodon slice): Mastodon natively
- * resolves {@code @user@instance} mentions in status text, so a contact identity that is
- * a full {@code user@instance} handle (in the handle itself or as handle + host) is a
- * NATIVE mention rendered exactly as entered — the contract never invents an identifier.
- * Any other identity kind falls back to the display name with an explanatory note.
+ * Mastodon mention contract: Mastodon natively resolves {@code @user@instance} mentions
+ * in status text, so a contact identity that is a full {@code user@instance} handle (in
+ * the handle itself or as handle + host) is a NATIVE mention rendered exactly as entered
+ * — the contract never invents an identifier. Any other identity kind falls back to the
+ * display name with an explanatory note.
  */
 @Component
 public class MastodonMentionContract implements MentionContract {

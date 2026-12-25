@@ -22,11 +22,10 @@ import com.patbaumgartner.socialcrossposter.workspace.Workspace;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 
 /**
- * UC-13 first slice: private workspace media library. Upload, authenticated download,
- * attach/detach on the current revision and asset delete — all workspace-scoped and
- * fail-closed (ADR-008, ADR-013, ADR-016). The download route is authenticated like every
- * other page (ADR-005); images are never exposed as public URLs (ADR-008). Platform
- * upload/import is a later UC-13 slice.
+ * Private workspace media library. Upload, authenticated download attach/detach on the
+ * current revision and asset delete — all workspace-scoped and fail-closed. The download
+ * route is authenticated like every other page; images are never exposed as public URLs.
+ * Platform upload/import is a later slice.
  */
 @Controller
 public class MediaController {
@@ -62,12 +61,12 @@ public class MediaController {
 	}
 
 	/**
-	 * Authenticated download of one private source image (never a public URL, ADR-008).
+	 * Authenticated download of one private source image.
 	 */
 	@GetMapping("/w/{slug}/media/{mediaId}/file")
 	public ResponseEntity<ByteArrayResource> file(@PathVariable String slug, @PathVariable Long mediaId) {
 		// Foreign workspace or unknown asset both map to 404 — existence is not leaked
-		// across workspaces (ADR-013).
+		// across workspaces.
 		return this.workspaces.findBySlug(slug).map((workspace) -> {
 			try {
 				MediaAsset asset = this.media.requireAsset(workspace.id(), mediaId);

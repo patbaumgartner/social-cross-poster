@@ -26,11 +26,11 @@ import com.patbaumgartner.socialcrossposter.workspace.WorkspaceException;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 
 /**
- * One-time schedule endpoints (UC-10, ADR-013, ADR-016): approve a schedule for a post's
- * current revision with an explicit local time + IANA timezone (DST gap/overlap resolved
- * explicitly by the owner), cancel a pending schedule, run a pending one now, and show
- * the workspace-wide schedules view. All routes are workspace-scoped and fail closed for
- * foreign ids — errors are sanitized and never leak another workspace's data.
+ * One-time schedule endpoints: approve a schedule for a post's current revision with an
+ * explicit local time + IANA timezone (DST gap/overlap resolved explicitly by the owner)
+ * cancel a pending schedule, run a pending one now, and show the workspace-wide schedules
+ * view. All routes are workspace-scoped and fail closed for foreign ids — errors are
+ * sanitized and never leak another workspace's data.
  */
 @Controller
 public class ScheduleController {
@@ -55,20 +55,19 @@ public class ScheduleController {
 	}
 
 	/**
-	 * One row of the workspace-wide schedules view (UC-10 step 6): the schedule with its
-	 * resolved UTC instant, the owning post, and — once dispatched — the linked
-	 * publication with its state, actual execution time, delay against the scheduled
-	 * instant, and the individual delivery outcomes.
+	 * One row of the workspace-wide schedules view: the schedule with its resolved UTC
+	 * instant, the owning post, and — once dispatched — the linked publication with its
+	 * state, actual execution time, delay against the scheduled instant, and the
+	 * individual delivery outcomes.
 	 */
 	public record ScheduleRow(PublicationSchedule schedule, String postTitle, Publication publication,
 			Long delaySeconds, List<Delivery> deliveries) {
 	}
 
 	/**
-	 * Workspace-wide schedules view (UC-10 step 6): every schedule of the workspace with
-	 * state, time (local + UTC), and — for CREATED schedules — the linked publication,
-	 * actual execution time, delay and per-delivery outcomes (fail-closed per workspace,
-	 * ADR-013).
+	 * Workspace-wide schedules view: every schedule of the workspace with state, time
+	 * (local + UTC), and — for CREATED schedules — the linked publication, actual
+	 * execution time, delay and per-delivery outcomes (fail-closed per workspace, ).
 	 */
 	@GetMapping("/w/{slug}/schedules")
 	public String list(@PathVariable String slug, org.springframework.ui.Model model) {
@@ -93,11 +92,11 @@ public class ScheduleController {
 	}
 
 	/**
-	 * Approves and persists a one-time schedule (UC-10 steps 1-3): local date/time, IANA
-	 * timezone (the form defaults to the workspace timezone), and an optional offset for
-	 * a DST overlap. The notice shows the resolved UTC instant; errors (DST gap, overlap
-	 * without an explicit choice, past time, blockers, foreign post) are shown as-is
-	 * because they are sanitized (ADR-013).
+	 * Approves and persists a one-time schedule: local date/time, IANA timezone (the form
+	 * defaults to the workspace timezone), and an optional offset for a DST overlap. The
+	 * notice shows the resolved UTC instant; errors (DST gap, overlap without an explicit
+	 * choice, past time, blockers, foreign post) are shown as-is because they are
+	 * sanitized.
 	 */
 	@PostMapping("/w/{slug}/posts/{id}/schedule")
 	public String schedule(@PathVariable String slug, @PathVariable Long id, @RequestParam String localDateTime,
@@ -118,12 +117,11 @@ public class ScheduleController {
 	}
 
 	/**
-	 * Run-now (UC-10 alternative flow 1): the owner explicitly dispatches a PENDING
-	 * schedule immediately — this counts as the renewed time approval ADR-016 requires,
-	 * so the scheduled-instant-plus-15-minutes cutoff is not enforced. Only PENDING
-	 * schedules run now; other states are rejected with a sanitized error (ADR-013). On
-	 * dispatch the owner is sent to history where the created publication and its
-	 * delivery outcomes are shown (UC-10 step 6).
+	 * Run-now: the owner explicitly dispatches a PENDING schedule immediately — this
+	 * counts as the renewed time approval requires, so the
+	 * scheduled-instant-plus-15-minutes cutoff is not enforced. Only PENDING schedules
+	 * run now; other states are rejected with a sanitized error. On dispatch the owner is
+	 * sent to history where the created publication and its delivery outcomes are shown.
 	 */
 	@PostMapping("/w/{slug}/schedules/{scheduleId}/run-now")
 	public String runNow(@PathVariable String slug, @PathVariable Long scheduleId, RedirectAttributes redirect) {
@@ -147,11 +145,10 @@ public class ScheduleController {
 	}
 
 	/**
-	 * Edits the time of a PENDING schedule (UC-10 alternative flow 2 — renewed approval):
-	 * explicit local time + IANA timezone + optional DST-overlap offset, resolved exactly
-	 * as at approval; the new time must be in the future. Only PENDING schedules are
-	 * editable; a worker-claimed schedule is rejected and its publication stays in
-	 * history (ADR-013/ADR-016).
+	 * Edits the time of a PENDING schedule: explicit local time + IANA timezone +
+	 * optional DST-overlap offset, resolved exactly as at approval; the new time must be
+	 * in the future. Only PENDING schedules are editable; a worker-claimed schedule is
+	 * rejected and its publication stays in history.
 	 */
 	@PostMapping("/w/{slug}/schedules/{scheduleId}/edit")
 	public String edit(@PathVariable String slug, @PathVariable Long scheduleId, @RequestParam String localDateTime,
@@ -172,8 +169,8 @@ public class ScheduleController {
 	}
 
 	/**
-	 * Cancels a PENDING schedule (UC-10 alternative flow 1). A schedule that already
-	 * created its publication is rejected — the publication stays in history.
+	 * Cancels a PENDING schedule. A schedule that already created its publication is
+	 * rejected — the publication stays in history.
 	 */
 	@PostMapping("/w/{slug}/schedules/{scheduleId}/cancel")
 	public String cancel(@PathVariable String slug, @PathVariable Long scheduleId, RedirectAttributes redirect) {

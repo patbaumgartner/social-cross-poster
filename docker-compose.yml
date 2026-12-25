@@ -1,8 +1,8 @@
-# Baseline deployment (ADR-009, ADR-012): the app plus a private PostgreSQL
+# Baseline deployment: the app plus a private PostgreSQL
 # sidecar on a shared compose network. Only the app ports are published, and only
 # on loopback — the management/actuator listener (8081) must stay private.
 #
-#   cp .env.example .env   # fill in APP_USER / APP_PASSWORD_HASH / DB_PASSWORD
+#   cp.env.example.env   # fill in APP_USER / APP_PASSWORD_HASH / DB_PASSWORD
 #   docker compose up -d
 #
 services:
@@ -18,21 +18,21 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${DB_NAME:-socialcrossposter}
       SPRING_DATASOURCE_USERNAME: ${DB_USER:-socialcrossposter}
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
-      # Fail-closed owner login (ADR-005): no defaults, see .env.example.
+      # Fail-closed owner login: no defaults, see.env.example.
       APP_USER: ${APP_USER}
       APP_PASSWORD_HASH: ${APP_PASSWORD_HASH}
-      # Fail-closed secret encryption key (ADR-007): the key itself is passed
+      # Fail-closed secret encryption key: the key itself is passed
       # via the protected environment, never stored in the database.
       APP_SECRETS_KEY: ${APP_SECRETS_KEY}
       APP_SECRETS_KEY_ID: ${APP_SECRETS_KEY_ID:-v1}
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
-      # Private media library lives on a dedicated volume (ADR-008, UC-13) —
+      # Private media library lives on a dedicated volume —
       # never a public image host.
       APP_MEDIA_DIR: /data/media
     ports:
       # Loopback only: single-owner app behind a TLS-terminating reverse proxy.
       - "127.0.0.1:8080:8080"
-      # Loopback only: actuator/health is not behind the owner login (ADR-005).
+      # Loopback only: actuator/health is not behind the owner login.
       - "127.0.0.1:8081:8081"
     volumes:
       - app_data:/data
@@ -44,7 +44,7 @@ services:
       start_period: 60s
 
   db:
-    # Pinned by digest so pulls are reproducible and verified (ADR-012).
+    # Pinned by digest so pulls are reproducible and verified.
     image: postgres:18.7@sha256:9f4fd4aa918f52ae3d6f3b687f1de90d8f867cd4d520021545a9a50c120eae3b
     container_name: social-cross-poster-db
     restart: unless-stopped

@@ -17,12 +17,12 @@ import org.springframework.util.StringUtils;
 import com.patbaumgartner.socialcrossposter.platform.PlatformKeys;
 
 /**
- * UC-03 contact operations (ADR-003, ADR-013). Every method takes the explicit workspace
- * id and fails closed on unknown or foreign ids. Photos are accepted as data: URIs only —
- * the app never fetches external image URLs (ADR-008). Private notes are stored for the
- * owner and are never part of search/autocomplete results (UC-03: AI and providers never
- * receive them by default). Manual handle entry is never marked verified; that flag
- * requires a provider-verified resolution.
+ * contact operations. Every method takes the explicit workspace id and fails closed on
+ * unknown or foreign ids. Photos are accepted as data: URIs only — the app never fetches
+ * external image URLs. Private notes are stored for the owner and are never part of
+ * search/autocomplete results (: AI and providers never receive them by default). Manual
+ * handle entry is never marked verified; that flag requires a provider-verified
+ * resolution.
  */
 @Service
 public class ContactService {
@@ -56,9 +56,9 @@ public class ContactService {
 	}
 
 	/**
-	 * Autocomplete search (UC-03 step 3): non-archived contacts of this workspace whose
-	 * display name contains the query, max 8. Results carry only id, display name, token
-	 * and photo — never private notes.
+	 * Autocomplete search: non-archived contacts of this workspace whose display name
+	 * contains the query, max 8. Results carry only id, display name, token and photo —
+	 * never private notes.
 	 */
 	public List<SearchResult> search(Long workspaceId, String query) {
 		if (!StringUtils.hasText(query)) {
@@ -74,7 +74,7 @@ public class ContactService {
 	}
 
 	/**
-	 * Creates a contact with a fresh neutral mention token (UC-03 step 1).
+	 * Creates a contact with a fresh neutral mention token.
 	 */
 	public ContactView createContact(Long workspaceId, String displayName, String photo, String notes) {
 		if (!StringUtils.hasText(displayName) || displayName.trim().length() > 120) {
@@ -89,9 +89,9 @@ public class ContactService {
 	}
 
 	/**
-	 * Attaches a platform handle to a contact (UC-03 step 2). An exact duplicate
-	 * (platform + handle + host) updates the identity fields of the existing row instead
-	 * of creating a second one. Mastodon handles require an instance host.
+	 * Attaches a platform handle to a contact. An exact duplicate (platform + handle +
+	 * host) updates the identity fields of the existing row instead of creating a second
+	 * one. Mastodon handles require an instance host.
 	 */
 	public HandleView addHandle(Long workspaceId, Long contactId, String platform, String handle, String host,
 			String identityKind, String identityValue) {
@@ -144,9 +144,8 @@ public class ContactService {
 	}
 
 	/**
-	 * Archives/restores a contact (soft delete, UC-03 alternative flow). Archived
-	 * contacts leave the list and autocomplete but their tokens keep resolving so
-	 * existing drafts/snapshots stay stable.
+	 * Archives/restores a contact. Archived contacts leave the list and autocomplete but
+	 * their tokens keep resolving so existing drafts/snapshots stay stable.
 	 */
 	public void setArchived(Long workspaceId, Long contactId, boolean archived) {
 		Contact contact = findRequired(workspaceId, contactId);

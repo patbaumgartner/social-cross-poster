@@ -9,12 +9,11 @@ import java.util.Locale;
 import org.springframework.stereotype.Component;
 
 /**
- * SSRF guard for outbound webhook URLs (UC-12 second slice, arc42 section 8). Validated
- * at channel-save time and re-validated — with fresh DNS resolution — immediately before
- * every send, so a DNS rebinding between save and send cannot retarget a delivery. The
- * host-level rules (hard-denied metadata endpoints,
- * private/loopback/link-local/any-local/ multicast/CGNAT ranges, unresolvable hosts) live
- * in {@link SsrfHostRules} and are shared with {@link OutboundSmtpGuard}.
+ * SSRF guard for outbound webhook URLs. Validated at channel-save time and re-validated —
+ * with fresh DNS resolution — immediately before every send, so a DNS rebinding between
+ * save and send cannot retarget a delivery. The host-level rules (hard-denied metadata
+ * endpoints, private/loopback/link-local/any-local/ multicast/CGNAT ranges, unresolvable
+ * hosts) live in {@link SsrfHostRules} and are shared with {@link OutboundSmtpGuard}.
  *
  * <ul>
  * <li>Scheme must be https; plain http is only accepted when the host is on the

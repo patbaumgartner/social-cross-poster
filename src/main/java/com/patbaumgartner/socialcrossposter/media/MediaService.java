@@ -22,33 +22,30 @@ import com.patbaumgartner.socialcrossposter.content.PostRevision;
 import com.patbaumgartner.socialcrossposter.content.PostService;
 
 /**
- * Private workspace media library (UC-13 first slice, ADR-008, ADR-013, ADR-016).
- * Uploaded images are validated (allow-listed image type, size cap), content-hashed
- * (SHA-256) and deduplicated per workspace, then stored on local disk under the
- * configured {@code app.media.dir} — content-addressed as {@code
- *
+ * Private workspace media library. Uploaded images are validated (allow-listed image
+ * type, size cap), content-hashed (SHA-256) and deduplicated per workspace, then stored
+ * on local disk under the configured {@code app.media.dir} — content-addressed as {@code
+*
 <dir>
  * /<workspaceId>/<sha256>}. Bytes are served only through the authenticated download
- * route; there is no public hosting (ADR-008).
+ * route; there is no public hosting.
  *
  * <p>
  * Attachments ({@link RevisionMedia} links) are created with the revision and inherited
  * by the next revision on save; they can be amended only on the post's current revision
- * so historical revisions stay immutable (ADR-015). Every attached image requires a
- * meaningful local alt text (ADR-016). All lookups are workspace-scoped and fail closed
- * on foreign ids (ADR-013).
+ * so historical revisions stay immutable. Every attached image requires a meaningful
+ * local alt text. All lookups are workspace-scoped and fail closed on foreign ids.
  *
  * <p>
- * UC-13 third slice (ADR-016 metadata policy): every upload additionally gets a
- * metadata-stripped outgoing derivative stored as {@code
- *
+ * Every upload additionally gets a metadata-stripped outgoing derivative stored as {@code
+*
 <dir>
  * /<workspaceId>/out-<sha256>} (EXIF/XMP/IPTC/text/comments removed at the container
  * level by {@link OutgoingImageSanitizer}; pixels, animation and color profile are
  * preserved). The private original keeps its metadata; only the derivative is ever sent
  * to a platform. The derivative is fixed at upload time, so a policy change cannot
- * silently replace the bytes under an existing approval (ADR-016). Unparsable images are
- * rejected fail-closed at upload.
+ * silently replace the bytes under an existing approval. Unparsable images are rejected
+ * fail-closed at upload.
  */
 @Service
 public class MediaService {
@@ -72,10 +69,9 @@ public class MediaService {
 	/**
 	 * Uploads one image into the workspace library. Deduplicated by content hash:
 	 * re-uploading identical bytes returns the existing asset and writes nothing. Next to
-	 * the private original, the metadata-stripped outgoing derivative
-	 * ({@code out-<sha256>}, ADR-016) is stored — the only bytes ever sent to a platform.
-	 * Images that cannot be parsed/sanitized are rejected fail-closed and nothing is
-	 * stored.
+	 * the private original, the metadata-stripped outgoing derivative is stored — the
+	 * only bytes ever sent to a platform. Images that cannot be parsed/sanitized are
+	 * rejected fail-closed and nothing is stored.
 	 */
 	@Transactional
 	public MediaAsset upload(Long workspaceId, String filename, String contentType, byte[] bytes) {
@@ -134,8 +130,8 @@ public class MediaService {
 
 	/**
 	 * Asset lookup by content hash within the workspace — used by the dispatch path to
-	 * resolve the {@code delivery_media} snapshot back to the private source bytes (UC-13
-	 * second slice, ADR-008).
+	 * resolve the {@code delivery_media} snapshot back to the private source bytes (
+	 * second slice, ).
 	 */
 	public Optional<MediaAsset> findBySha(Long workspaceId, String sha256) {
 		return this.assets.findByWorkspaceIdAndSha256(workspaceId, sha256);
@@ -159,10 +155,10 @@ public class MediaService {
 	}
 
 	/**
-	 * The metadata-stripped outgoing derivative of one asset (UC-13 third slice,
-	 * ADR-016), resolved by the asset's content hash. Workspace-scoped and fail-closed: a
-	 * foreign/unknown hash or a missing derivative throws {@link MediaException} — the
-	 * dispatch path turns that into NEEDS_REVIEW without a remote write.
+	 * The metadata-stripped outgoing derivative of one asset, resolved by the asset's
+	 * content hash. Workspace-scoped and fail-closed: a foreign/unknown hash or a missing
+	 * derivative throws {@link MediaException} — the dispatch path turns that into
+	 * NEEDS_REVIEW without a remote write.
 	 */
 	public byte[] outgoingBytes(Long workspaceId, String sha256) {
 		if (sha256 == null || !sha256.matches("[0-9a-f]{64}")) {
@@ -180,9 +176,9 @@ public class MediaService {
 	}
 
 	/**
-	 * Attaches an asset to the post's current revision with a mandatory alt text
-	 * (ADR-016). Attaching to a non-current revision fails closed — save a new revision
-	 * first, older revisions stay immutable (ADR-015).
+	 * Attaches an asset to the post's current revision with a mandatory alt text.
+	 * Attaching to a non-current revision fails closed — save a new revision first, older
+	 * revisions stay immutable.
 	 */
 	@Transactional
 	public RevisionMedia attach(Long workspaceId, Long postId, Long revisionId, Long mediaId, String altText) {
@@ -237,8 +233,8 @@ public class MediaService {
 
 	/**
 	 * All stored files of one workspace's media directory — private originals and
-	 * outgoing derivatives — for the secret-free workspace export (UC-15 step 5). A
-	 * missing directory yields an empty list; an unreadable one fails the export.
+	 * outgoing derivatives — for the secret-free workspace export. A missing directory
+	 * yields an empty list; an unreadable one fails the export.
 	 */
 	public List<Path> mediaFilesOf(Long workspaceId) {
 		Path dir = Path.of(this.props.dir(), workspaceId.toString());

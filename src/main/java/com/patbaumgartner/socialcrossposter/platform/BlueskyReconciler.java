@@ -3,20 +3,18 @@ package com.patbaumgartner.socialcrossposter.platform;
 import org.springframework.stereotype.Component;
 
 /**
- * Bluesky reconciler (UC-07 Bluesky slice, ADR-001, ADR-015). The publisher derives the
- * record key deterministically from the workspace-scoped idempotency key, so replaying
- * the exact frozen payload — text plus the approved images, re-uploaded via
- * {@code com.atproto.repo.uploadBlob} when attached (a re-upload may orphan a blob,
- * harmless) — through {@link BlueskyPublisher} with the SAME idempotency key hits the
- * same rkey: the PDS answers the duplicate {@code createRecord} with HTTP 400 "already
- * exists", which the publisher classifies as deduplicated SUCCESS. Reconciliation is
- * therefore a provider-side idempotent replay, never a blind retry. SUCCESS (original 200
- * or duplicate-rkey 400) maps to CONFIRMED with the {@code at://} ref; any other
- * rejection, 5xx or transport failure maps to INCONCLUSIVE with the publisher's sanitized
- * detail (never the app password, never a provider body, ADR-007), so the delivery
- * becomes NEEDS_ATTENTION and is never blindly repeated. Every host is re-validated with
- * the shared SSRF host rules on each call (arc42 §8). The bean is stateless
- * (PlatformReconciler contract).
+ * Bluesky reconciler. The publisher derives the record key deterministically from the
+ * workspace-scoped idempotency key, so replaying the exact frozen payload — text plus the
+ * approved images, re-uploaded via {@code com.atproto.repo.uploadBlob} when attached (a
+ * re-upload may orphan a blob, harmless) — through {@link BlueskyPublisher} with the SAME
+ * idempotency key hits the same rkey: the PDS answers the duplicate {@code createRecord}
+ * with HTTP 400 "already exists", which the publisher classifies as deduplicated SUCCESS.
+ * Reconciliation is therefore a provider-side idempotent replay, never a blind retry.
+ * SUCCESS (original 200 or duplicate-rkey 400) maps to CONFIRMED with the {@code at://}
+ * ref; any other rejection, 5xx or transport failure maps to INCONCLUSIVE with the
+ * publisher's sanitized detail, so the delivery becomes NEEDS_ATTENTION and is never
+ * blindly repeated. Every host is re-validated with the shared SSRF host rules on each
+ * call (arc42 §8). The bean is stateless (PlatformReconciler contract).
  */
 @Component
 public class BlueskyReconciler implements PlatformReconciler {

@@ -7,11 +7,11 @@ import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * One approved publication of a post revision to the selected destinations (UC-05,
- * ADR-004, ADR-013, ADR-015). {@code submissionKey} is the workspace-scoped idempotency
- * key: resubmitting the same key returns this publication; different content under the
- * same key is rejected. {@code payloadHash} binds the approval to the exact approved
- * payloads; {@code state} is the ADR-015 aggregate derived from the deliveries.
+ * One approved publication of a post revision to the selected destinations.
+ * {@code submissionKey} is the workspace-scoped idempotency key: resubmitting the same
+ * key returns this publication; different content under the same key is rejected.
+ * {@code payloadHash} binds the approval to the exact approved payloads; {@code state} is
+ * the aggregate derived from the deliveries.
  */
 @Table("publication")
 public record Publication(@Id @Column("id") Long id, @Column("workspace_id") Long workspaceId,

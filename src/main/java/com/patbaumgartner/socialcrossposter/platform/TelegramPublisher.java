@@ -18,16 +18,15 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
- * Telegram publisher (ADR-001, ADR-011, ADR-015; UC-13 second slice, ADR-008): posts the
- * approved payload through the Bot API. Without attached images it uses
- * {@code sendMessage} (form-urlencoded); with one image {@code sendPhoto}, with 2–10
- * images {@code sendMediaGroup} (multipart direct upload of the private source bytes — no
- * public URL is ever sent to the provider, ADR-008), with the text as caption. The token
- * is only used in the request URL, never logged or returned; HTTP 4xx is a confirmed
- * FAILED, HTTP 5xx or a transport/timeout failure is UNKNOWN (the write may have
- * happened) and response bodies are never included in any detail (ADR-007). Telegram
- * cannot transmit alt text on photos, so the local alt text stays on the revision and the
- * limitation is shown in the UI (ADR-016).
+ * Telegram publisher: posts the approved payload through the Bot API. Without attached
+ * images it uses {@code sendMessage} (form-urlencoded); with one image {@code sendPhoto}
+ * with 2–10 images {@code sendMediaGroup} (multipart direct upload of the private source
+ * bytes — no public URL is ever sent to the provider, ), with the text as caption. The
+ * token is only used in the request URL, never logged or returned; HTTP 4xx is a
+ * confirmed FAILED, HTTP 5xx or a transport/timeout failure is UNKNOWN (the write may
+ * have happened) and response bodies are never included in any detail. Telegram cannot
+ * transmit alt text on photos, so the local alt text stays on the revision and the
+ * limitation is shown in the UI.
  */
 @Component
 public class TelegramPublisher implements PlatformPublisher {
@@ -204,7 +203,7 @@ public class TelegramPublisher implements PlatformPublisher {
 			return PublishResult.unknown("Telegram returned no message id.");
 		}
 		catch (RestClientResponseException ex) {
-			// Sanitized: never include the response body or the token (ADR-007).
+			// Sanitized: never include the response body or the token.
 			int status = ex.getStatusCode().value();
 			if (status >= 400 && status < 500) {
 				return PublishResult.failed("Telegram rejected the message (HTTP " + status + ").");

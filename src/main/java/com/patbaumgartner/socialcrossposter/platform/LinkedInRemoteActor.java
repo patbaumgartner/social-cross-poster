@@ -17,9 +17,8 @@ import com.patbaumgartner.socialcrossposter.notify.NotificationException;
 import java.nio.charset.StandardCharsets;
 
 /**
- * LinkedIn remote actor (UC-08 third + fourth slices, ADR-001, ADR-015;
- * docs/platforms/README.md): verified EDIT and DELETE of an already published post on the
- * fixed LinkedIn REST API base, addressed by the delivery's confirmed external ref
+ * LinkedIn remote actor: verified EDIT and DELETE of an already published post on the
+ * fixed LinkedIn REST API base addressed by the delivery's confirmed external ref
  * ({@code linkedin:share:<urn>}). The API base host is re-validated with the shared SSRF
  * rules + fresh DNS on every call via {@link LinkedInProbe#validatedBase} (arc42 §8) and
  * the pasted access token travels only in the Authorization header of the one write call.
@@ -31,9 +30,9 @@ import java.nio.charset.StandardCharsets;
  * unchanged external ref.
  *
  * <p>
- * EDIT (fourth slice) uses the newer Posts API because the {@code /v2/ugcPosts} contract
- * used for create/delete has no commentary update: {@code POST
- * {api-base}/rest/posts/{url-encoded urn}} with {@code X-RestLi-Method:
+ * EDIT uses the newer Posts API because the {@code /v2/ugcPosts} contract used for
+ * create/delete has no commentary update: {@code POST {api-base}/rest/posts/{url-encoded
+ * urn}} with {@code X-RestLi-Method:
  * PARTIAL_UPDATE}, {@code Linkedin-Version: 202612} and the JSON patch body
  * {@code {"patch":{"$set":{"commentary": <new text>}}}} — only the commentary is
  * replaced, media attachments of the original post are untouched. The replacement text is
@@ -41,10 +40,10 @@ import java.nio.charset.StandardCharsets;
  * not be blank; both fail closed before any remote write.
  *
  * <p>
- * Classification (ADR-015): 2xx confirms SUCCESS with the unchanged external ref, other
- * 4xx is a confirmed FAILED, 5xx / transport is UNKNOWN (reconcile, never a blind repeat
- * or a replacement create-post), and details never contain the token or a provider body
- * (ADR-007). The bean is stateless (PlatformRemoteActor contract).
+ * Classification: 2xx confirms SUCCESS with the unchanged external ref, other 4xx is a
+ * confirmed FAILED, 5xx / transport is UNKNOWN (reconcile, never a blind repeat or a
+ * replacement create-post), and details never contain the token or a provider body. The
+ * bean is stateless (PlatformRemoteActor contract).
  */
 @Component
 public class LinkedInRemoteActor implements PlatformRemoteActor {
@@ -144,7 +143,7 @@ public class LinkedInRemoteActor implements PlatformRemoteActor {
 			return PublishResult.success(externalRef);
 		}
 		catch (RestClientResponseException ex) {
-			// sanitized: never the body, never the token (ADR-007)
+			// sanitized: never the body, never the token
 			int status = ex.getStatusCode().value();
 			if (status == 404) {
 				// deletion is idempotent — a 404 means the post is already gone
@@ -188,7 +187,7 @@ public class LinkedInRemoteActor implements PlatformRemoteActor {
 		}
 		catch (RestClientResponseException ex) {
 			// sanitized: never the body, never the token, never the replacement text
-			// (ADR-007)
+			//
 			int status = ex.getStatusCode().value();
 			if (status >= 400 && status < 500) {
 				return PublishResult.failed("LinkedIn rejected the edit (HTTP " + status + ").");

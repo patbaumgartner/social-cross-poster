@@ -19,22 +19,22 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Mints, verifies, rate-limits and revokes short-lived import grants (UC-13 fourth slice,
- * ADR-008 steps 3 and 5). A grant is a signed URL
+ * Mints, verifies, rate-limits and revokes short-lived import grants ( fourth slice steps
+ * 3 and 5). A grant is a signed URL
  * {@code <base-url>/media/grants/{id}?exp=<epoch>&sig=<hmac>} whose HMAC-SHA256 signature
  * binds key id, workspace, delivery, sha256, purpose and expiry, so a grant can never be
  * replayed against another workspace, delivery, image, purpose or time. Only the SHA-256
  * hash of the signature is persisted — the signed URL is a bearer capability that is
- * returned exactly once at mint time and never logged or stored (ADR-007). Grants are
- * minted near actual dispatch; a fresh mint for a delivery first revokes that delivery's
- * still-active grants (renewal of the same approved bytes only), and a confirmed provider
- * import retires all of the delivery's grants. Fetches per grant are rate-limited to a
- * bounded sliding window. All lookups fail closed.
+ * returned exactly once at mint time and never logged or stored. Grants are minted near
+ * actual dispatch; a fresh mint for a delivery first revokes that delivery's still-active
+ * grants (renewal of the same approved bytes only), and a confirmed provider import
+ * retires all of the delivery's grants. Fetches per grant are rate-limited to a bounded
+ * sliding window. All lookups fail closed.
  */
 @Service
 public class ImportGrantService {
 
-	/** Grant purpose for platform source-fetch imports (ADR-008 step 3). */
+	/** Grant purpose for platform source-fetch imports. */
 	public static final String PURPOSE_PLATFORM_IMPORT = "platform-import";
 
 	/** Outcome of one grant verification at the public fetch route. */
@@ -72,7 +72,7 @@ public class ImportGrantService {
 	 * Mints one grant for the exact approved derivative of a delivery. Fail-closed: an
 	 * unknown hash for this workspace throws {@link MediaException}. Still-active grants
 	 * of the same delivery are revoked first — a retry renews only the same approved
-	 * bytes (ADR-008 alternative flow "expired grant").
+	 * bytes.
 	 */
 	@Transactional
 	public MintedGrant mint(Long workspaceId, Long deliveryId, String sha256, String purpose, OffsetDateTime now) {
@@ -97,7 +97,7 @@ public class ImportGrantService {
 	 * against the stored grant's bound fields; expiry, revocation, continued asset
 	 * existence and the per-grant rate limit are enforced afterwards. Unknown/invalid
 	 * signatures are indistinguishable ({@link Access#UNKNOWN}) so the route leaks
-	 * nothing (ADR-013).
+	 * nothing.
 	 */
 	public GrantAccess resolve(Long grantId, long expEpoch, String sig, OffsetDateTime now) {
 		if (grantId == null || sig == null || sig.isBlank()) {
@@ -140,8 +140,8 @@ public class ImportGrantService {
 
 	/**
 	 * Revokes all still-active grants of one delivery in the workspace — called when the
-	 * provider confirmed the import (ADR-008 step 5) and when a retry supersedes them.
-	 * Returns the number revoked.
+	 * provider confirmed the import and when a retry supersedes them. Returns the number
+	 * revoked.
 	 */
 	@Transactional
 	public int revokeActiveForDelivery(Long workspaceId, Long deliveryId, OffsetDateTime now) {
@@ -170,8 +170,8 @@ public class ImportGrantService {
 
 	/**
 	 * HMAC-SHA256 over {@code keyId|workspaceId|deliveryId|sha256|purpose|expEpoch} with
-	 * the versioned env key (ADR-007). The key id is part of the signed payload, so a
-	 * signature cannot be replayed under a rotated key id.
+	 * the versioned env key. The key id is part of the signed payload, so a signature
+	 * cannot be replayed under a rotated key id.
 	 */
 	private String sign(Long workspaceId, Long deliveryId, String sha256, String purpose, long expEpoch, String keyId) {
 		String payload = keyId + "|" + workspaceId + "|" + deliveryId + "|" + sha256 + "|" + purpose + "|" + expEpoch;

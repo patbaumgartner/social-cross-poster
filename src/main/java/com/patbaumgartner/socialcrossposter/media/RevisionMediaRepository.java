@@ -5,7 +5,7 @@ import java.util.Optional;
 
 import org.springframework.data.repository.CrudRepository;
 
-/** Workspace-scoped access to revision media links (ADR-013). */
+/** Workspace-scoped access to revision media links. */
 public interface RevisionMediaRepository extends CrudRepository<RevisionMedia, Long> {
 
 	List<RevisionMedia> findAllByRevisionIdOrderByPositionAsc(Long revisionId);

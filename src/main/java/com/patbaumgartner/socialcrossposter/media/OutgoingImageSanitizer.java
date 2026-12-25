@@ -5,16 +5,15 @@ import java.nio.charset.StandardCharsets;
 import java.util.Set;
 
 /**
- * Strips outgoing image metadata at the container level (UC-13 third slice, ADR-016):
- * GPS/camera EXIF, XMP, IPTC, text chunks and comments are removed from the derivative
- * that is uploaded to the platform, while the private original keeps everything
- * (ADR-008/ADR-016). Stripping is done on the byte container — pixels, animation and
- * color profile are preserved byte-for-byte (no re-encode, so animated GIF/APNG/WebP
- * survive), only metadata chunks/segments are dropped. The derivative is computed once at
- * upload time and stored next to the original, so a later policy change can never
- * silently replace the bytes under an existing approval (ADR-016). Malformed input is
- * rejected fail-closed ({@link IllegalArgumentException}) — an unparsable "image" is
- * never uploaded.
+ * Strips outgoing image metadata at the container level: GPS/camera EXIF, XMP, IPTC, text
+ * chunks and comments are removed from the derivative that is uploaded to the platform
+ * while the private original keeps everything. Stripping is done on the byte container —
+ * pixels, animation and color profile are preserved byte-for-byte (no re-encode, so
+ * animated GIF/APNG/WebP survive), only metadata chunks/segments are dropped. The
+ * derivative is computed once at upload time and stored next to the original, so a later
+ * policy change can never silently replace the bytes under an existing approval.
+ * Malformed input is rejected fail-closed ({@link IllegalArgumentException}) — an
+ * unparsable "image" is never uploaded.
  */
 public final class OutgoingImageSanitizer {
 

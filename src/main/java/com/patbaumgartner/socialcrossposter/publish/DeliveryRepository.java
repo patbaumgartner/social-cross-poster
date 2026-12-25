@@ -19,18 +19,17 @@ public interface DeliveryRepository extends CrudRepository<Delivery, Long> {
 	List<Delivery> findAllByWorkspaceId(Long workspaceId);
 
 	/**
-	 * UC-15 step 6: ids of the workspace's unresolved deliveries (active/UNKNOWN states,
-	 * not yet acknowledged at archive time), oldest first.
+	 * Ids of the workspace's unresolved deliveries (active/UNKNOWN states, not yet
+	 * acknowledged at archive time), oldest first.
 	 */
 	@Query("SELECT id FROM delivery WHERE workspace_id = :workspaceId AND state IN (:states) "
 			+ "AND acknowledged_at IS NULL ORDER BY id ASC")
 	List<Long> findUnacknowledgedIds(@Param("workspaceId") Long workspaceId, @Param("states") List<String> states);
 
 	/**
-	 * UC-15 step 6: marks all unresolved (active/UNKNOWN) deliveries of one workspace as
-	 * acknowledged at archive time — the owner explicitly accepts their unresolved
-	 * effects; the rows and their history are retained. Returns the number of
-	 * acknowledged rows.
+	 * Marks all unresolved (active/UNKNOWN) deliveries of one workspace as acknowledged
+	 * at archive time — the owner explicitly accepts their unresolved effects; the rows
+	 * and their history are retained. Returns the number of acknowledged rows.
 	 */
 	@Transactional
 	@Modifying

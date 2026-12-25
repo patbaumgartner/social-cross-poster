@@ -6,14 +6,13 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Host-level SSRF rules shared by the webhook and SMTP outbound guards (UC-12) and the
- * instance-based platform probes (UC-02 second slice, arc42 section 8): {@code localhost}
- * (any suffix), the cloud metadata names and the link-local metadata IP
- * {@code 169.254.169.254} are hard-denied even when allow-listed; every resolved address
- * is checked and loopback, any-local, link-local, site-local (private), multicast and
- * CGNAT 100.64.0.0/10 addresses are denied unless the host itself is on the deployment
- * operator allow-list; unresolvable hosts are denied. All rejections throw
- * {@link NotificationException} with a safe, body-free reason.
+ * Host-level SSRF rules shared by the webhook and SMTP outbound guards and the
+ * instance-based platform probes: {@code localhost} (any suffix), the cloud metadata
+ * names and the link-local metadata IP {@code 169.254.169.254} are hard-denied even when
+ * allow-listed; every resolved address is checked and loopback, any-local, link-local
+ * site-local (private), multicast and CGNAT 100.64.0.0/10 addresses are denied unless the
+ * host itself is on the deployment operator allow-list; unresolvable hosts are denied.
+ * All rejections throw {@link NotificationException} with a safe, body-free reason.
  */
 public final class SsrfHostRules {
 

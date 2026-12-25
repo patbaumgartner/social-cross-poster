@@ -15,17 +15,15 @@ import com.patbaumgartner.socialcrossposter.workspace.Workspace;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceRepository;
 
 /**
- * Notification outbox (UC-12 second + third slices, steps 2 and 4, ADR-013, ADR-015). New
- * events enqueue one deduplicated delivery row per enabled, category-interested channel
- * (webhook or SMTP — the {@code (event_id, channel_id)} unique constraint is the
- * backstop). {@link #runDue} sends due rows with bounded backoff — {@code base * 2^(n-1)}
- * x jitter [0.8, 1.2), capped after jitter — and at most {@code maxAttempts} (3) total
- * attempts. The send dispatches on the channel type: webhook channels get a signed POST,
- * SMTP channels a mail. SENT/terminal rows keep a redacted detail only; failures never
- * create new events, so delivery cannot recurse (UC-12 alternative flow 3). External
- * payloads stay redacted unless the workspace opted in to text snippets
- * ({@code workspace.notify_snippets}, UC-15 fifth slice / UC-12 alternative flow 4); then
- * a bounded snippet of the linked publication's approved revision is appended.
+ * Notification outbox. New events enqueue one deduplicated delivery row per enabled
+ * category-interested channel (webhook or SMTP — the {@code (event_id, channel_id)}
+ * unique constraint is the backstop). {@link #runDue} sends due rows with bounded backoff
+ * — {@code base * 2^(n-1)} x jitter [0.8, 1.2), capped after jitter — and at most
+ * {@code maxAttempts} (3) total attempts. The send dispatches on the channel type:
+ * webhook channels get a signed POST, SMTP channels a mail. SENT/terminal rows keep a
+ * redacted detail only; failures never create new events, so delivery cannot recurse.
+ * External payloads stay redacted unless the workspace opted in to text snippets; then a
+ * bounded snippet of the linked publication's approved revision is appended.
  */
 @Service
 public class NotificationDeliveryService {
@@ -153,7 +151,7 @@ public class NotificationDeliveryService {
 			}
 			default -> {
 				if (attempts >= this.props.maxAttempts()) {
-					state = S_FAILED; // UC-12 step 4: at most three total attempts
+					state = S_FAILED; // At most three total attempts
 					detail = detail + " (attempt budget exhausted)";
 					nextAttemptAt = null;
 				}
@@ -168,11 +166,11 @@ public class NotificationDeliveryService {
 	}
 
 	/**
-	 * UC-12 alternative flow 4 / UC-15 fifth slice: external payloads stay redacted
-	 * unless the workspace explicitly opted in via {@code notify_snippets}; then a
-	 * bounded, whitespace-collapsed snippet of the linked publication's approved revision
-	 * text is appended to the summary. A missing publication/revision never fails the
-	 * delivery — the redacted summary stays.
+	 * alternative flow 4 / fifth slice: external payloads stay redacted unless the
+	 * workspace explicitly opted in via {@code notify_snippets}; then a bounded
+	 * whitespace-collapsed snippet of the linked publication's approved revision text is
+	 * appended to the summary. A missing publication/revision never fails the delivery —
+	 * the redacted summary stays.
 	 */
 	private NotificationPayload maybeWithSnippet(Workspace workspace, NotificationEvent event,
 			NotificationPayload payload) {
@@ -209,9 +207,9 @@ public class NotificationDeliveryService {
 	}
 
 	/**
-	 * Bounded exponential backoff (UC-12 step 4): {@code base * 2^(n-1)} scaled by a
-	 * 0.8-1.2 jitter, capped at {@code cap} after jitter, floored at 1 second, where
-	 * {@code n} is the attempt count so far.
+	 * Bounded exponential backoff: {@code base * 2^(n-1)} scaled by a 0.8-1.2 jitter
+	 * capped at {@code cap} after jitter, floored at 1 second, where {@code n} is the
+	 * attempt count so far.
 	 */
 	public long backoffSeconds(long attemptCount) {
 		long n = Math.max(1L, attemptCount);

@@ -13,11 +13,11 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.stereotype.Component;
 
 /**
- * Authenticated encryption for provider secrets (ADR-007): AES-256-GCM with a unique
- * random 12-byte nonce per encryption and the versioned key ID stored alongside the
- * ciphertext. Workspace slug, platform and purpose are bound as associated data (AAD), so
- * a ciphertext cannot be replayed against another workspace or secret type. Keys come
- * from the environment, never the DB.
+ * Authenticated encryption for provider secrets: AES-256-GCM with a unique random 12-byte
+ * nonce per encryption and the versioned key ID stored alongside the ciphertext.
+ * Workspace slug, platform and purpose are bound as associated data (AAD), so a
+ * ciphertext cannot be replayed against another workspace or secret type. Keys come from
+ * the environment, never the DB.
  */
 @Component
 public class SecretCipher {

@@ -11,13 +11,13 @@ import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * One external notification channel of a workspace (UC-12 second + third slices, ADR-004,
- * ADR-007, ADR-013). {@code channelType} is {@code WEBHOOK} or {@code SMTP}.
+ * One external notification channel of a workspace. {@code channelType} is
+ * {@code WEBHOOK} or {@code SMTP}.
  *
  * <p>
  * WEBHOOK: the {@code url} is validated by the SSRF guard at save time and re-validated
- * at send time; the HMAC signing secret is stored only as a sealed ADR-007 ciphertext
- * bound to the AAD {@code "<slug>:notify-webhook:<label>"} — never in plaintext.
+ * at send time; the HMAC signing secret is stored only as a sealed ciphertext bound to
+ * the AAD {@code "<slug>:notify-webhook:<label>"} — never in plaintext.
  *
  * <p>
  * SMTP (Flyway V13): {@code url} stays NULL and the {@code smtp_*} columns carry the
@@ -27,7 +27,7 @@ import org.springframework.data.relational.core.mapping.Table;
  *
  * <p>
  * {@code categories} is a csv of event categories this channel receives; empty means all
- * categories. All access is workspace-scoped (ADR-013).
+ * categories. All access is workspace-scoped.
  */
 @Table("notification_channel")
 public record NotificationChannel(@Id @Column("id") Long id, @Column("workspace_id") Long workspaceId,

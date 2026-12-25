@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 /**
  * Registry of the available {@link OAuthFlow}s, keyed by platform — the OAuth twin of
  * {@link PlatformRegistry}. Only platforms with a verified OAuth adapter are offered in
- * the UI (ADR-006).
+ * the UI.
  */
 @Component
 public class OAuthFlowRegistry {

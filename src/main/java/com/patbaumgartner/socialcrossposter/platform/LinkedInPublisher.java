@@ -21,26 +21,26 @@ import com.patbaumgartner.socialcrossposter.notify.NotificationException;
 import com.patbaumgartner.socialcrossposter.notify.SsrfHostRules;
 
 /**
- * LinkedIn publisher (UC-05 continuation of the UC-02 sixth slice, UC-13 LinkedIn media
- * slice, ADR-001, ADR-008, ADR-015; docs/platforms/README.md). Posts the approved payload
- * as a UGC post via {@code POST {api-base}/v2/ugcPosts} on the fixed LinkedIn REST API
- * base ({@code app.platforms.linkedin-api-base}, default
- * {@code https://api.linkedin.com}) with the pasted access token only in the
- * Authorization header and {@code X-Restli-Protocol-Version: 2.0.0}. The author is the
- * destination's provider account id, which for LinkedIn is the author URN
- * ({@code urn:li:person:<member-id>} or {@code urn:li:organization:<page-id>}); anything
- * else fails closed before any remote write. The API base host is re-validated with the
- * shared SSRF rules + fresh DNS on every call via {@link LinkedInProbe#validatedBase}, so
- * the LinkedIn-scoped token is only ever sent there (arc42 section 8).
+ * LinkedIn publisher ( continuation of the sixth slice, LinkedIn media slice,;
+ * docs/platforms/README.md). Posts the approved payload as a UGC post via {@code POST
+ * {api-base}/v2/ugcPosts} on the fixed LinkedIn REST API base
+ * ({@code app.platforms.linkedin-api-base}, default {@code https://api.linkedin.com})
+ * with the pasted access token only in the Authorization header and
+ * {@code X-Restli-Protocol-Version: 2.0.0}. The author is the destination's provider
+ * account id, which for LinkedIn is the author URN ({@code urn:li:person:<member-id>} or
+ * {@code urn:li:organization:<page-id>}); anything else fails closed before any remote
+ * write. The API base host is re-validated with the shared SSRF rules + fresh DNS on
+ * every call via {@link LinkedInProbe#validatedBase}, so the LinkedIn-scoped token is
+ * only ever sent there (arc42 section 8).
  *
  * <p>
- * Media (UC-13, ADR-008): attached images are uploaded first, one by one, via the Images
- * API — {@code POST {base}/v2/images?action=registerUpload} (recipe
+ * Media: attached images are uploaded first, one by one, via the Images API — {@code POST
+ * {base}/v2/images?action=registerUpload} (recipe
  * {@code urn:li:digitalmediaRecipe:feedshare-image}, owner = author URN) returns an asset
  * URN plus a signed single-part {@code uploadUrl}, to which the private image bytes are
  * PUT (the signed upload URL is a bearer capability: no token is sent there, and its host
  * is SSRF-validated like every other host, arc42 section 8) — and then referenced in the
- * post as {@code shareMediaCategory: "IMAGE"} with {@code media: [{"media": <assetUrn>,
+ * post as {@code shareMediaCategory: "IMAGE"} with {@code media: [{"media": <assetUrn>
  * "altText": …}]} (the private, metadata-stripped derivative, never a public URL). A
  * retried upload may orphan an asset, which is harmless. Fail-closed pre-flight: at most
  * {@value #MAX_MEDIA} images, {@code image/*} only, at most {@value #MAX_MEDIA_BYTES}
@@ -49,14 +49,13 @@ import com.patbaumgartner.socialcrossposter.notify.SsrfHostRules;
  * else is UNKNOWN for review). No source-fetch import adapter.
  *
  * <p>
- * Classification (ADR-015): HTTP 4xx is a confirmed FAILED, 5xx / transport / unparseable
- * is UNKNOWN (the write may have happened); response bodies and the token never appear in
- * details (ADR-007). The UGC Posts API has no idempotency-key header, so a retried
- * UNKNOWN write may create a duplicate post — mitigated by the UC-07 LinkedIn reconciler
- * (read-only author-post check, never a blind repeat). On success the {@code x-restli-id}
- * response header carries the share URN and becomes the external ref
- * {@code linkedin:share:<urn>}. Text is bounded by {@link LinkedInTextRules} (3000 chars,
- * conservative catalog value).
+ * Classification: HTTP 4xx is a confirmed FAILED, 5xx / transport / unparseable is
+ * UNKNOWN (the write may have happened); response bodies and the token never appear in
+ * details. The UGC Posts API has no idempotency-key header, so a retried UNKNOWN write
+ * may create a duplicate post — mitigated by the LinkedIn reconciler (read-only
+ * author-post check, never a blind repeat). On success the {@code x-restli-id} response
+ * header carries the share URN and becomes the external ref {@code linkedin:share:<urn>}.
+ * Text is bounded by {@link LinkedInTextRules} (3000 chars, conservative catalog value).
  */
 @Component
 public class LinkedInPublisher implements PlatformPublisher {
@@ -138,7 +137,7 @@ public class LinkedInPublisher implements PlatformPublisher {
 		catch (NotificationException ex) {
 			return PublishResult.failed(ex.getMessage());
 		}
-		// UC-13: upload attached images first (registerUpload + PUT to the signed upload
+		// upload attached images first (registerUpload + PUT to the signed upload
 		// URL), then reference the returned asset URNs in the post
 		List<String[]> mediaEntries = new ArrayList<>(); // [assetUrn, altText]
 		for (MediaAttachment item : media) {
@@ -168,7 +167,7 @@ public class LinkedInPublisher implements PlatformPublisher {
 			return PublishResult.success("linkedin:share:" + shareUrn);
 		}
 		catch (RestClientResponseException ex) {
-			// sanitized: never the body, never the token (ADR-007)
+			// sanitized: never the body, never the token
 			int status = ex.getStatusCode().value();
 			if (status >= 400 && status < 500) {
 				return PublishResult.failed("LinkedIn rejected the post (HTTP " + status + ").");
@@ -183,7 +182,7 @@ public class LinkedInPublisher implements PlatformPublisher {
 		}
 	}
 
-	/** Fail-closed pre-flight for media payloads (UC-13); {@code null} means valid. */
+	/** Fail-closed pre-flight for media payloads; {@code null} means valid. */
 	private static String validateMedia(List<MediaAttachment> media) {
 		if (media.size() > MAX_MEDIA) {
 			return "A LinkedIn post accepts at most " + MAX_MEDIA + " images; this payload attaches " + media.size()
