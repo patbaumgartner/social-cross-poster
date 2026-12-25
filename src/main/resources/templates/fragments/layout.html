@@ -12,7 +12,7 @@
 </head>
 <body>
   <header class="topbar" th:fragment="topbar">
-    <a class="brand" href="/">Social Cross-Poster</a>
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Social Cross-Poster</a>
     <span class="workspace-badge" th:if="${workspace != null}" th:attr="data-ws=${workspace.slug}"
           th:text="${workspace.label}">Workspace</span>
     <nav class="topbar-nav" aria-label="Primary" th:if="${workspace != null}">
