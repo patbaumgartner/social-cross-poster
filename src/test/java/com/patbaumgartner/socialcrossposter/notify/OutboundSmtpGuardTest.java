@@ -9,15 +9,14 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Tests for {@link OutboundSmtpGuard} (UC-12 third slice, arc42 section 8 SSRF rules —
- * shared with the webhook guard via {@link SsrfHostRules}): the canonical port/TLS
- * mapping is enforced (25=NONE, 465=IMPLICIT_TLS, 587=STARTTLS, other ports any encrypted
- * mode); unencrypted NONE requires the deployment allow-list; userinfo-free host names
- * only; private/loopback/link-local/multicast/CGNAT ranges denied; localhost and cloud
- * metadata names/IPs hard-denied even when allow-listed; unresolvable hosts denied; the
- * allow-list overrides private ranges for intentional internal relays (tests on
- * 127.0.0.1); validating twice exercises a fresh DNS resolution each time (rebinding
- * protection).
+ * Tests for {@link OutboundSmtpGuard} ( third slice, arc42 section 8 SSRF rules — shared
+ * with the webhook guard via {@link SsrfHostRules}): the canonical port/TLS mapping is
+ * enforced (25=NONE, 465=IMPLICIT_TLS, 587=STARTTLS, other ports any encrypted mode);
+ * unencrypted NONE requires the deployment allow-list; userinfo-free host names only;
+ * private/loopback/link-local/multicast/CGNAT ranges denied; localhost and cloud metadata
+ * names/IPs hard-denied even when allow-listed; unresolvable hosts denied; the allow-list
+ * overrides private ranges for intentional internal relays (tests on 127.0.0.1);
+ * validating twice exercises a fresh DNS resolution each time (rebinding protection).
  */
 class OutboundSmtpGuardTest {
 
@@ -34,7 +33,7 @@ class OutboundSmtpGuardTest {
 		assertThat(this.strict.validate("1.1.1.1", 587, "STARTTLS")).isEqualTo("STARTTLS");
 		assertThat(this.strict.validate("1.1.1.1", 465, "IMPLICIT_TLS")).isEqualTo("IMPLICIT_TLS");
 		assertThat(this.strict.validate("8.8.8.8", 2525, "STARTTLS")).isEqualTo("STARTTLS"); // other
-																								// port,
+																								// port
 																								// any
 																								// encrypted
 																								// mode

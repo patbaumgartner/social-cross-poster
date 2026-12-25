@@ -33,13 +33,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 /**
- * Unit tests for the UC-15 step 6 archive guards and the UC-10 run-now dispatch in
- * {@link ScheduleService} (ADR-013/ADR-016): scheduling on an archived workspace fails
- * closed before any post/schedule interaction, a due PENDING schedule of an archived
- * workspace is canceled instead of dispatched, and run-now dispatches a PENDING schedule
- * immediately (bypassing the +15 min cutoff, since run-now is the renewed approval),
- * rejects non-PENDING states, marks a changed payload NEEDS_REVIEW, and resolves a worker
- * claim race to the CREATED schedule. Mocked collaborators, no Spring context.
+ * Unit tests for the step 6 archive guards and the run-now dispatch in
+ * {@link ScheduleService}: scheduling on an archived workspace fails closed before any
+ * post/schedule interaction, a due PENDING schedule of an archived workspace is canceled
+ * instead of dispatched, and run-now dispatches a PENDING schedule immediately (bypassing
+ * the +15 min cutoff, since run-now is the renewed approval), rejects non-PENDING states
+ * marks a changed payload NEEDS_REVIEW, and resolves a worker claim race to the CREATED
+ * schedule. Mocked collaborators, no Spring context.
  */
 class ScheduleServiceTest {
 
@@ -118,7 +118,7 @@ class ScheduleServiceTest {
 	@Test
 	void runNowDispatchesPendingScheduleAndBypassesTheCutoff() {
 		// scheduled 30 min ago — beyond the +15 min cutoff, but still PENDING because
-		// the worker never ticked; run-now is the owner's renewed approval (ADR-016)
+		// the worker never ticked; run-now is the owner's renewed approval
 		PublicationSchedule late = new PublicationSchedule(SCHEDULE_ID, WS, 2L, 3L, "sched-x", "hash",
 				LocalDateTime.now(), "UTC", NOW.minusMinutes(30), ScheduleService.S_PENDING, null, NOW, NOW);
 		PublicationSchedule created = new PublicationSchedule(SCHEDULE_ID, WS, 2L, 3L, "sched-x", "hash",
@@ -235,7 +235,7 @@ class ScheduleServiceTest {
 		assertThatThrownBy(() -> this.service.edit(WS, SCHEDULE_ID, "2020-01-01T10:00", "Europe/Zurich", null))
 			.isInstanceOf(ScheduleException.class)
 			.hasMessageContaining("must be in the future");
-		// DST gap is rejected, never shifted (ADR-016)
+		// DST gap is rejected, never shifted
 		assertThatThrownBy(() -> this.service.edit(WS, SCHEDULE_ID, "2030-03-31T02:30", "Europe/Zurich", null))
 			.isInstanceOf(ScheduleException.class)
 			.hasMessageContaining("DST gap");

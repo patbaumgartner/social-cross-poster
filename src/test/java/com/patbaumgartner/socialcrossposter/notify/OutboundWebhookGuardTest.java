@@ -8,12 +8,12 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Tests for {@link OutboundWebhookGuard} (UC-12 second slice, arc42 section 8 SSRF
- * rules): https required unless the host is on the deployment allow-list; userinfo
- * denied; private/ loopback/link-local/any-local/multicast/CGNAT ranges denied;
- * localhost, cloud metadata names and 169.254.169.254 hard-denied even when allow-listed;
- * unresolvable hosts denied; the allow-list overrides private ranges for intentional
- * internal targets (tests).
+ * Tests for {@link OutboundWebhookGuard} ( second slice, arc42 section 8 SSRF rules):
+ * https required unless the host is on the deployment allow-list; userinfo denied;
+ * private/ loopback/link-local/any-local/multicast/CGNAT ranges denied; localhost, cloud
+ * metadata names and 169.254.169.254 hard-denied even when allow-listed; unresolvable
+ * hosts denied; the allow-list overrides private ranges for intentional internal targets
+ * (tests).
  */
 class OutboundWebhookGuardTest {
 

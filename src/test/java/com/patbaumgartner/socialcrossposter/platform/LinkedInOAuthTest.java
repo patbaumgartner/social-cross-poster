@@ -19,8 +19,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Tests for {@link LinkedInOAuth} (UC-02 seventh slice) against a real local
- * {@link HttpServer} on 127.0.0.1: the OAuth base is pointed at the local server via
+ * Tests for {@link LinkedInOAuth} against a real local {@link HttpServer} on 127.0.0.1:
+ * the OAuth base is pointed at the local server via
  * {@code OauthProperties.Linkedin.baseUrl} (127.0.0.1 is allow-listed, so plain http is
  * used — the same mechanism as {@link LinkedInProbeTest}). LinkedIn has no dynamic client
  * registration, so {@code registerApp} returns the configured client id/secret and fails
@@ -29,10 +29,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * {@code openid profile w_member_social} scope and the state; the code exchange posts the
  * form (grant_type/code/redirect_uri/ client_id/client_secret — the secret only in the
  * body of that one call) to {@code /oauth/v2/accessToken} and returns the access token
- * without a refresh token ({@code supportsRefresh()} stays false). 4xx/transport are
- * sanitized and never leak the secret, code, token or body (ADR-007); a non-allow-listed
- * private base is rejected with zero HTTP calls (arc42 §8). The stored grant credential
- * is the bare token ({@code credentialForGrant}).
+ * without a refresh token ({@code supportsRefresh} stays false). 4xx/transport are
+ * sanitized and never leak the secret, code, token or body; a non-allow-listed private
+ * base is rejected with zero HTTP calls (arc42 §8). The stored grant credential is the
+ * bare token ({@code credentialForGrant}).
  */
 class LinkedInOAuthTest {
 

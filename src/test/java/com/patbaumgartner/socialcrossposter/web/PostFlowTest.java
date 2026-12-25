@@ -57,12 +57,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * UC-04 end-to-end (ADR-003 points 1-3, ADR-004, ADR-013, ADR-015): compose form, draft
- * creation with destination selection, immutable revision on every save, per-destination
- * previews (counter, over-limit blocker, mention resolution, no note leakage), the
- * preview fragment for unsaved text and fail-closed unknown/foreign ids.
- * Connections/destinations are seeded directly through the repositories; no probe is
- * involved.
+ * end-to-end: compose form, draft creation with destination selection, immutable revision
+ * on every save, per-destination previews (counter, over-limit blocker, mention
+ * resolution, no note leakage), the preview fragment for unsaved text and fail-closed
+ * unknown/foreign ids. Connections/destinations are seeded directly through the
+ * repositories; no probe is involved.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -138,11 +137,11 @@ class PostFlowTest {
 	@AfterEach
 	void resetState() {
 		// The H2 in-memory database is shared across tests in this context; clean in
-		// FK-safe order before and after each test so other test classes (accounts,
+		// FK-safe order before and after each test so other test classes (accounts
 		// contacts) are never affected by leftover post rows.
 		// notification_event references publication/delivery/schedule, so it goes first.
 		// notification_delivery references notification_event/notification_channel —
-		// delete outbox rows and channels first (FK-safe order, UC-12 second slice).
+		// delete outbox rows and channels first.
 		this.notificationDeliveries.deleteAll();
 		this.notificationChannels.deleteAll();
 		this.notificationEvents.deleteAll();

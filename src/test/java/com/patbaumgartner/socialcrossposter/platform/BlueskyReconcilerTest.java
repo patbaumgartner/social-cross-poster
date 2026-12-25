@@ -18,15 +18,14 @@ import org.springframework.web.client.RestClient;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Tests for {@link BlueskyReconciler} (UC-07 Bluesky slice) against a real local
- * {@link HttpServer} on 127.0.0.1 (allow-listed in test config, ATProto resolution
- * endpoints included): reconciliation replays the exact frozen payload with the SAME
- * idempotency key, so the deterministic rkey makes the PDS answer the duplicate
- * createRecord with 400 "already exists" — CONFIRMED with the {@code at://} ref (never a
- * blind retry); a 200 with a uri is CONFIRMED too, other 4xx/5xx are INCONCLUSIVE with
- * sanitized details (never the app password or a provider body), a media delivery
- * re-uploads then replays with the embed, and a hostile host is rejected by the shared
- * SSRF rules without any HTTP call.
+ * Tests for {@link BlueskyReconciler} against a real local {@link HttpServer} on
+ * 127.0.0.1 (allow-listed in test config, ATProto resolution endpoints included):
+ * reconciliation replays the exact frozen payload with the SAME idempotency key, so the
+ * deterministic rkey makes the PDS answer the duplicate createRecord with 400 "already
+ * exists" — CONFIRMED with the {@code at://} ref (never a blind retry); a 200 with a uri
+ * is CONFIRMED too, other 4xx/5xx are INCONCLUSIVE with sanitized details (never the app
+ * password or a provider body), a media delivery re-uploads then replays with the embed
+ * and a hostile host is rejected by the shared SSRF rules without any HTTP call.
  */
 class BlueskyReconcilerTest {
 

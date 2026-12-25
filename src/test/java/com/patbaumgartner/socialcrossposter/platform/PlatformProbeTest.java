@@ -8,9 +8,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * UC-14 / ADR-010: the default {@link PlatformProbe#startPairing()} fails closed — no
- * adapter ships a locally protected pairing path until a bridge has passed the ADR-010
- * feasibility probe, so no pairing endpoint or wizard is ever fabricated.
+ * /: the default {@link PlatformProbe#startPairing} fails closed — no adapter ships a
+ * locally protected pairing path until a bridge has passed the feasibility probe, so no
+ * pairing endpoint or wizard is ever fabricated.
  */
 class PlatformProbeTest {
 

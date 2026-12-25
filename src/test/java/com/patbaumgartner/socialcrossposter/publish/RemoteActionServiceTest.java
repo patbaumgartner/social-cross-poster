@@ -35,13 +35,13 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 /**
- * Unit tests for {@link RemoteActionService} (UC-08 first slice, ADR-013, ADR-015): the
- * request guards (empty text, foreign publication, non-confirmed delivery, missing
- * external ref, one-active-action rule, missing/unsupported actor, text over the platform
- * limit), the synchronous execution with a redacted append-only attempt
- * (SUCCESS/FAILED/UNKNOWN; authorize failures for disabled connections or undecryptable
- * secrets), and the ADR-015 guarantee that a remote action never modifies the original
- * delivery or publication. Mocked dependencies, no Spring context.
+ * Unit tests for {@link RemoteActionService}: the request guards (empty text, foreign
+ * publication, non-confirmed delivery, missing external ref, one-active-action rule
+ * missing/unsupported actor, text over the platform limit), the synchronous execution
+ * with a redacted append-only attempt (SUCCESS/FAILED/UNKNOWN; authorize failures for
+ * disabled connections or undecryptable secrets), and the guarantee that a remote action
+ * never modifies the original delivery or publication. Mocked dependencies, no Spring
+ * context.
  */
 class RemoteActionServiceTest {
 
@@ -225,7 +225,7 @@ class RemoteActionServiceTest {
 		assertThat(context.text()).isEqualTo("new text");
 		assertThat(context.externalRef()).isEqualTo("telegram:message:99");
 
-		// ADR-015: a remote action never modifies the original delivery or publication.
+		// a remote action never modifies the original delivery or publication.
 		verify(this.publications).requirePublication(WS, PUB);
 		verify(this.publications).requireDelivery(WS, DELIVERY);
 		verifyNoMoreInteractions(this.publications);

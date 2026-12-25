@@ -18,12 +18,11 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
 /**
- * Unit tests for {@link TelegramPublisher} (UC-13 second slice, ADR-008, ADR-011): the
- * payload routing (text vs. single photo vs. album), the fail-closed pre-flight checks
- * (album size, caption length), and the multipart form builders (file parts with
- * filename/content type, attach:// media group JSON with caption on the first item only,
- * JSON escaping). The HTTP layer is mocked at the RestClient.Builder seam; no network is
- * involved.
+ * Unit tests for {@link TelegramPublisher}: the payload routing (text vs. single photo
+ * vs. album), the fail-closed pre-flight checks (album size, caption length), and the
+ * multipart form builders (file parts with filename/content type, attach:// media group
+ * JSON with caption on the first item only, JSON escaping). The HTTP layer is mocked at
+ * the RestClient.Builder seam; no network is involved.
  */
 class TelegramPublisherTest {
 

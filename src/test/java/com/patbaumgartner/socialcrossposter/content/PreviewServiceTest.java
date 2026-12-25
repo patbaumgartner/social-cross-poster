@@ -22,11 +22,11 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
 /**
- * Unit tests for {@link PreviewService} (UC-04, ADR-003 points 1-3): override precedence
- * destination → platform → default, NULL = inherit / "" = explicit clear blocker, the
- * platform counter with an over-limit blocker (never truncated), the conservative default
- * limit for unwired platforms, mention resolution against the effective text and
- * fail-closed foreign destinations — mocked repositories, no Spring context.
+ * Unit tests for {@link PreviewService}: override precedence destination → platform →
+ * default, NULL = inherit / "" = explicit clear blocker, the platform counter with an
+ * over-limit blocker (never truncated), the conservative default limit for unwired
+ * platforms, mention resolution against the effective text and fail-closed foreign
+ * destinations — mocked repositories, no Spring context.
  */
 class PreviewServiceTest {
 

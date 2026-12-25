@@ -10,9 +10,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Tests for {@link OutgoingImageSanitizer} (UC-13 third slice, ADR-016): the outgoing
- * derivative drops GPS/EXIF/XMP/IPTC/text/comments at the container level while keeping
- * pixels, animation and color profile; malformed input is rejected fail-closed.
+ * Tests for {@link OutgoingImageSanitizer}: the outgoing derivative drops
+ * GPS/EXIF/XMP/IPTC/text/comments at the container level while keeping pixels, animation
+ * and color profile; malformed input is rejected fail-closed.
  */
 class OutgoingImageSanitizerTest {
 

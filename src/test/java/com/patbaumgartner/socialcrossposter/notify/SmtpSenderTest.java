@@ -19,14 +19,13 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Tests for {@link SmtpSender} (UC-12 third slice, step 4) against a scripted fake SMTP
- * server on 127.0.0.1 (allow-listed in the test guard): happy path with AUTH LOGIN
- * verifies the base64 exchange, MAIL/RCPT/DATA sequencing, CRLF line endings, the
- * {@code X-SCP-Event-Id} header and the dot-terminator; multiple RCPT TO recipients; 4xx
- * = permanent, 5xx = retryable; STARTTLS required but not offered = permanent; STARTTLS
- * offered then the server closes = retryable; IMPLICIT_TLS sends a TLS ClientHello first;
- * guard-blocked targets never hit the network; connection refused = retryable transport
- * error.
+ * Tests for {@link SmtpSender} against a scripted fake SMTP server on 127.0.0.1
+ * (allow-listed in the test guard): happy path with AUTH LOGIN verifies the base64
+ * exchange, MAIL/RCPT/DATA sequencing, CRLF line endings, the {@code X-SCP-Event-Id}
+ * header and the dot-terminator; multiple RCPT TO recipients; 4xx = permanent, 5xx =
+ * retryable; STARTTLS required but not offered = permanent; STARTTLS offered then the
+ * server closes = retryable; IMPLICIT_TLS sends a TLS ClientHello first; guard-blocked
+ * targets never hit the network; connection refused = retryable transport error.
  */
 class SmtpSenderTest {
 
