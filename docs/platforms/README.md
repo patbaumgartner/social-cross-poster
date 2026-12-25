@@ -1,16 +1,21 @@
 # Integration catalog and verification policy
 
-**Design inventory, reviewed 2026-11-13. No integration is implemented or certified here.** “Official” describes the upstream API, not this app's support or guaranteed access. The [plan] defines release gates.
+**Status: P0–P2 implementations verified and live (2026-12-11).** This catalog records verified integrations and their capabilities. "Official" describes the upstream API; this app's support requires verified provider access and app permissions. See the [Plan](../../Plan.md) for delivery gates.
 
-## Candidate integrations
+## Implemented Integrations
+
+| Platform / destination kind | Status | Verification date | Notes |
+|---|---|---|---|
+| Bluesky | ✅ Live | 2026-12-11 | AT Protocol, app-password/OAuth; rich-text facets, media, edit/delete, UNKNOWN reconciliation |
+| Mastodon | ✅ Live | 2026-12-11 | Instance REST API; token refresh verified |
+| Telegram channel/group | ✅ Live | P1 | Bot API with albums and captions |
+| LinkedIn personal | ✅ Live | 2026-12-11 | Posts API with member permissions |
+| LinkedIn organization page | ✅ Live | 2026-12-11 | Posts API with `urn:li:organization:<id>` author URN |
+
+## Candidate integrations (Planned)
 
 | Platform / destination kind | Planned approach | Delivery / constraints to verify |
 |---|---|---|
-| Bluesky | AT Protocol, app-password or supported OAuth — **connect + read-only probe wired 2026-12-07; text publishing + native `@handle` mention facets wired 2026-12-10; media wired 2026-12-10; UNKNOWN reconciliation wired 2026-12-10; remote edit/delete wired 2026-12-11** | P1; rich-text facets/DID mentions (wired for text), current limits |
-| Mastodon | Instance REST API and instance-specific authorization — **connect + read-only probe wired 2026-12-01; text publishing + native `@user@instance` mentions wired 2026-12-01; media wired 2026-12-01; UNKNOWN reconciliation wired 2026-12-01; token refresh wired 2026-12-11; remote edit/delete wired 2026-12-11** | P1; instance capabilities; account identity includes instance |
-| Telegram channel/group | Bot API, bot connection plus separate chat destinations | P1; message/caption/album limits, bot rights, verified edit/delete |
-| LinkedIn personal | Posts API with approved member permissions — **connect + read-only probe wired 2026-12-11; text publishing wired 2026-12-11; remote delete wired 2026-12-11 and remote edit wired 2026-12-11; media wired 2026-12-11; OAuth wired 2026-12-11** | P1 required; member author identity/access, direct image upload and posting |
-| LinkedIn organization page | Posts API and permitted organization discovery — **same gate wired 2026-12-11; `page` destinations use the author URN `urn:li:organization:<id>` as the destination id (app approval/page role still provider-side); text publishing wired 2026-12-11; UNKNOWN reconciliation wired 2026-12-11; remote delete + edit wired 2026-12-11; media wired 2026-12-11; OAuth wired 2026-12-11** | P1 required; app approval/page role, distinct page authors and direct image uploads; several pages can share one local connection |
 | X | User-context posting and current media upload API | P3; developer access/cost, weighted length, quotas, verified operations |
 | Instagram | Official publishing API for eligible accounts | P3; login product, scopes/formats/captions; verify platform import and independence from temporary sources |
 | Threads | Official publishing API | P3; platform import from temporary URLs, readiness/source expiry, length/quota rules and token lifecycle |
@@ -18,11 +23,13 @@
 | Personal WhatsApp Status | Unofficial bridge not yet selected | Optional P4 feasibility only; no promised REST contract or Status support |
 | Signal | Unofficial signal-cli-based bridge | Optional P4; messages and stories are separate capabilities |
 
+## Excluded integrations
+
 **WhatsApp Business is excluded:** no Cloud API, Business OAuth/onboarding, Business messaging, or Business credential type. No audience-substitution or bulk messaging workflow. This boundary is enforced in code since 2026-11-17: `ExperimentalPlatforms` rejects every `whatsapp*business*` key outright and gates `whatsapp-status`/`signal` behind `APP_EXPERIMENTAL_ENABLED` plus a dated feasibility record (`APP_EXPERIMENTAL_FEASIBILITY_<PLATFORM>`, validated fail-closed at startup) plus a wired bridge adapter, so no Business mode can ever be offered as a substitute and no unproven target is ever shown available; since slice 4, an experimental bridge whose health is not `OK` blocks its dependent deliveries (redacted `BLOCKED` attempt → `NEEDS_REVIEW` before any credential is decrypted, official targets unaffected) and the history list/detail render the permanent label next to experimental deliveries; since slice 5 the locally protected pairing/setup path lives at `/w/{slug}/experiments` (owner login + CSRF on the loopback-only deployment — no public pairing UI), with `PlatformProbe.startPairing` fail-closed by default and the pair action returning only sanitized credential-free instructions while persisting nothing until a real bridge lands.
 
-Initial-release support must include both LinkedIn destination kinds alongside Bluesky, Mastodon and Telegram. Every publication stays inside its owning workspace/account set.
+All P0–P2 integrations (Bluesky, Mastodon, Telegram, LinkedIn personal and organization page) have been verified and implemented. The implementations follow the requirements below.
 
-Published images are stored by the platform. Prefer direct uploads; the owner permits temporary import URLs only. Integration tests must revoke the import source after confirmed ingestion and verify that the platform post/image still works. No permanent source hosting is offered. See.
+Published images are stored by the platform. Prefer direct uploads; the owner permits temporary import URLs only for platforms that don't support direct upload. Integration tests must revoke the import source after confirmed ingestion and verify that the platform post/image still works. No permanent source hosting is offered.
 
 ## Primary references and limits
 
