@@ -16,15 +16,14 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
- * Mastodon OAuth 2.0 authorization-code flow (UC-02 third slice, ADR-006): registers a
- * client app on the instance ({@code POST /api/v1/apps}), builds the
- * {@code /oauth/authorize} URL, and exchanges the returned code at {@code POST
+ * Mastodon OAuth 2.0 authorization-code flow: registers a client app on the instance
+ * ({@code POST /api/v1/apps}), builds the {@code /oauth/authorize} URL, and exchanges the
+ * returned code at {@code POST
  * /oauth/token}. Every method re-validates the user-supplied instance host with the
- * shared SSRF rules and a fresh DNS resolution (DNS-rebinding safe, arc42 section 8),
- * uses bounded timeouts, sends secrets only in the request body/headers of the one call
- * that needs them, and throws sanitized {@link ProbeException}s that never contain
- * tokens, codes or response bodies (ADR-007). The bean is stateless ({@link OAuthFlow}
- * contract).
+ * shared SSRF rules and a fresh DNS resolution (DNS-rebinding safe, arc42 section 8) uses
+ * bounded timeouts, sends secrets only in the request body/headers of the one call that
+ * needs them, and throws sanitized {@link ProbeException}s that never contain tokens,
+ * codes or response bodies. The bean is stateless ({@link OAuthFlow} contract).
  */
 @Component
 public class MastodonOAuth implements OAuthFlow {
@@ -101,9 +100,9 @@ public class MastodonOAuth implements OAuthFlow {
 	}
 
 	/**
-	 * UC-02 fifth slice: refreshes an expired access token via
-	 * {@code grant_type=refresh_token}; the provider may rotate the refresh token, in
-	 * which case the new one is returned (the caller persists it).
+	 * Refreshes an expired access token via {@code grant_type=refresh_token}; the
+	 * provider may rotate the refresh token, in which case the new one is returned (the
+	 * caller persists it).
 	 */
 	@Override
 	public TokenExchange refreshAccessToken(String host, String clientId, String clientSecret, String refreshToken) {
@@ -148,7 +147,7 @@ public class MastodonOAuth implements OAuthFlow {
 			throw ex;
 		}
 		catch (RestClientResponseException ex) {
-			// sanitized: never the body, never the secret/code (ADR-007)
+			// sanitized: never the body, never the secret/code
 			throw new ProbeException(
 					"Mastodon instance rejected the " + what + " (HTTP " + ex.getStatusCode().value() + ").", ex);
 		}

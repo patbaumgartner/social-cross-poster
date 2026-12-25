@@ -1,5 +1,4 @@
 /**
- * Shared persistence infrastructure: JDBC configuration and Flyway migration support
- * (ADR-009).
+ * Shared persistence infrastructure: JDBC configuration and Flyway migration support.
  */
 package com.patbaumgartner.socialcrossposter.persistence;

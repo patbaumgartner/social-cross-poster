@@ -13,15 +13,14 @@ import com.patbaumgartner.socialcrossposter.content.PostRevision;
 import com.patbaumgartner.socialcrossposter.content.PostRevisionRepository;
 
 /**
- * Read-only workspace publication history (UC-06 first slice, ADR-004, ADR-013, ADR-015).
- * The list shows each publication with content summary, timestamps, aggregate state and
- * per-destination states, filterable by account, platform, aggregate state, text and date
- * range, with pagination. The detail shows the approved revision and the actual
- * per-destination payloads, provider identity, external references and redacted attempts.
- * Every lookup is workspace-scoped and fails closed for foreign ids (ADR-013) — a crafted
- * cross-workspace detail URL never returns content. Browsing is read-only;
- * retry/edit/delete are separate explicit actions (UC-07/UC-08). UNKNOWN deliveries are
- * shown with their attempts; reconciliation options land with UC-07.
+ * Read-only workspace publication history. The list shows each publication with content
+ * summary, timestamps, aggregate state and per-destination states, filterable by account
+ * platform, aggregate state, text and date range, with pagination. The detail shows the
+ * approved revision and the actual per-destination payloads, provider identity, external
+ * references and redacted attempts. Every lookup is workspace-scoped and fails closed for
+ * foreign ids — a crafted cross-workspace detail URL never returns content. Browsing is
+ * read-only; retry/edit/delete are separate explicit actions. UNKNOWN deliveries are
+ * shown with their attempts; reconciliation options land with.
  */
 @Service
 public class HistoryService {
@@ -52,8 +51,8 @@ public class HistoryService {
 	}
 
 	/**
-	 * Lists this workspace's publications newest-first, filtered and paginated (UC-06
-	 * steps 1-2). {@code page} is 0-based; {@code size} is clamped to 1..100.
+	 * Lists this workspace's publications newest-first, filtered and paginated ( steps
+	 * 1-2). {@code page} is 0-based; {@code size} is clamped to 1..100.
 	 */
 	public HistoryPage list(Long workspaceId, HistoryFilter filter, int page, int size) {
 		HistoryFilter f = filter == null ? HistoryFilter.empty() : filter;
@@ -82,8 +81,8 @@ public class HistoryService {
 	}
 
 	/**
-	 * Full detail of one publication, workspace-scoped (UC-06 step 3). Unknown or foreign
-	 * publication ids fail closed (ADR-013).
+	 * Full detail of one publication, workspace-scoped. Unknown or foreign publication
+	 * ids fail closed.
 	 */
 	public PublicationDetail detail(Long workspaceId, Long publicationId) {
 		Publication publication = this.publications.findByIdAndWorkspaceId(publicationId, workspaceId)

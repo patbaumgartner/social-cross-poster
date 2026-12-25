@@ -16,19 +16,18 @@ import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 /**
- * Bluesky publisher (UC-05 continuation of the UC-02 fourth slice, ADR-001, ADR-015;
- * docs/platforms/README.md). Posts the approved payload as an {@code app.bsky.feed.post}
- * record via {@code POST <pds>/xrpc/com.atproto.repo.createRecord} on the actor's own PDS
+ * Bluesky publisher. Posts the approved payload as an {@code app.bsky.feed.post} record
+ * via {@code POST <pds>/xrpc/com.atproto.repo.createRecord} on the actor's own PDS
  * (resolved from the pasted {@code <handle> <app-password>} credential through the shared
  * {@link BlueskyAtproto}, every host SSRF-validated, arc42 section 8). The app password
  * travels only in the Authorization header; it is never logged or included in error
- * details (ADR-007).
+ * details.
  *
  * <p>
- * Idempotency (ADR-015): the record key is derived deterministically from the
- * workspace-scoped idempotency key, so a retried UNKNOWN write hits the same rkey — the
- * PDS rejects a duplicate with HTTP 400 "already exists", which is classified as SUCCESS
- * with the existing {@code at://} URI. {@code @handle} tokens in the text become
+ * Idempotency: the record key is derived deterministically from the workspace-scoped
+ * idempotency key, so a retried UNKNOWN write hits the same rkey — the PDS rejects a
+ * duplicate with HTTP 400 "already exists", which is classified as SUCCESS with the
+ * existing {@code at://} URI. {@code @handle} tokens in the text become
  * {@code app.bsky.richtext.facet#mention} facets with the DID resolved per handle (a
  * handle that fails to resolve stays plain text — readable, never a fabricated link).
  *
@@ -36,15 +35,15 @@ import org.springframework.stereotype.Component;
  * Classification: HTTP 4xx is a confirmed FAILED (except the duplicate-rkey case), 5xx /
  * transport / unparseable responses are UNKNOWN (the write may have happened); response
  * bodies and the password never appear in details. Text is bounded by
- * {@link BlueskyTextRules} (300 chars, conservative). Attached images are uploaded first,
+ * {@link BlueskyTextRules} (300 chars, conservative). Attached images are uploaded first
  * one by one, via {@code POST <pds>/xrpc/com.atproto.repo.uploadBlob} (raw bytes with the
  * attachment content type — the private, metadata-stripped derivative, never a public
- * URL, ADR-008) and embedded as an {@code app.bsky.embed.images} block with the local alt
- * text; a retried upload may orphan a blob, which is harmless, while the post itself
- * still dedupes via the deterministic rkey. Fail-closed pre-flight (UC-13): at most
- * {@value #MAX_MEDIA} images, {@code image/*} only, at most {@value #MAX_MEDIA_BYTES}
- * bytes each (conservative catalog value). No source-fetch import adapter, so
- * import-grant payloads are still rejected before any remote write.
+ * URL, ) and embedded as an {@code app.bsky.embed.images} block with the local alt text;
+ * a retried upload may orphan a blob, which is harmless, while the post itself still
+ * dedupes via the deterministic rkey. Fail-closed pre-flight: at most {@value #MAX_MEDIA}
+ * images, {@code image/*} only, at most {@value #MAX_MEDIA_BYTES} bytes each
+ * (conservative catalog value). No source-fetch import adapter, so import-grant payloads
+ * are still rejected before any remote write.
  */
 @Component
 public class BlueskyPublisher implements PlatformPublisher {
@@ -59,7 +58,7 @@ public class BlueskyPublisher implements PlatformPublisher {
 	/** Conservative per-image blob cap (Bluesky image blobs are limited to ~1 MB). */
 	public static final long MAX_MEDIA_BYTES = 1_000_000L;
 
-	/** Matches @handle tokens in post text (domain-like, optional :port for tests). */
+	/** Matches @handle tokens in post text (domain-like, optional:port for tests). */
 	private static final Pattern MENTION = Pattern.compile(
 			"@([a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?" + "(\\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)+(:\\d{1,5})?)");
 
@@ -112,7 +111,7 @@ public class BlueskyPublisher implements PlatformPublisher {
 		if (mediaError != null) {
 			return PublishResult.failed(mediaError);
 		}
-		// UC-13: upload attached images first (uploadBlob), then embed the returned blobs
+		// upload attached images first (uploadBlob), then embed the returned blobs
 		List<Map<String, Object>> blobs = new ArrayList<>();
 		for (MediaAttachment item : media) {
 			PublishResult upload = uploadBlob(pds, appPassword, item);
@@ -182,7 +181,7 @@ public class BlueskyPublisher implements PlatformPublisher {
 		return PublishResult.unknown("Bluesky write could not be confirmed (HTTP " + response.status() + ").");
 	}
 
-	/** Fail-closed pre-flight for media payloads (UC-13); {@code null} means valid. */
+	/** Fail-closed pre-flight for media payloads; {@code null} means valid. */
 	private static String validateMedia(List<MediaAttachment> media) {
 		if (media.size() > MAX_MEDIA) {
 			return "A Bluesky post embeds at most " + MAX_MEDIA + " images; this payload attaches " + media.size()
@@ -208,7 +207,7 @@ public class BlueskyPublisher implements PlatformPublisher {
 	 * is used for the upload). On success the external ref carries the returned
 	 * {@code blob} object as JSON, which the caller embeds; 4xx = FAILED, 5xx/transport =
 	 * UNKNOWN (the blob may have been stored — an orphaned blob is harmless). Details
-	 * stay sanitized (ADR-007).
+	 * stay sanitized.
 	 */
 	private PublishResult uploadBlob(BlueskyAtproto.Pds pds, String appPassword, MediaAttachment item) {
 		BlueskyAtproto.RawResponse response;
@@ -242,14 +241,14 @@ public class BlueskyPublisher implements PlatformPublisher {
 			return false;
 		}
 		// classified internally only — the body is never included in result details
-		// (ADR-007)
+		//
 		return response.body().toLowerCase(Locale.ROOT).contains("already exists");
 	}
 
 	/**
 	 * Deterministic record key from the workspace-scoped idempotency key: first 13 hex
 	 * chars of the SHA-256 (valid rkey characters), so a replayed write dedupes
-	 * provider-side (ADR-015).
+	 * provider-side.
 	 */
 	static String rkeyOf(String idempotencyKey) {
 		try {

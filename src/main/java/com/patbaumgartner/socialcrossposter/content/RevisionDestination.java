@@ -5,9 +5,9 @@ import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * One destination (account) selected for one revision (UC-04 step 3, ADR-004). The
- * account id is validated against the workspace in the service layer before insert
- * (ADR-013); several accounts of the same platform stay separate rows.
+ * One destination (account) selected for one revision. The account id is validated
+ * against the workspace in the service layer before insert; several accounts of the same
+ * platform stay separate rows.
  */
 @Table("revision_destination")
 public record RevisionDestination(@Id @Column("id") Long id, @Column("workspace_id") Long workspaceId,

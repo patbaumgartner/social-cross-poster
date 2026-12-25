@@ -8,12 +8,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Anchor-change warnings for an AI suggestion (UC-16 step 4, ADR-014 step 3): URLs, dates
- * and mention tokens are extracted from the original and the suggestion and any
- * added/removed/changed anchor is listed, plus mention tokens in the suggestion that do
- * not resolve to a workspace contact (UNKNOWN_TOKEN keeps raw text — a person is never
- * silently dropped). Purely heuristic: it flags candidates for human review, it never
- * certifies factual correctness.
+ * Anchor-change warnings for an AI suggestion: URLs, dates and mention tokens are
+ * extracted from the original and the suggestion and any added/removed/changed anchor is
+ * listed, plus mention tokens in the suggestion that do not resolve to a workspace
+ * contact (UNKNOWN_TOKEN keeps raw text — a person is never silently dropped). Purely
+ * heuristic: it flags candidates for human review, it never certifies factual
+ * correctness.
  */
 public final class SuggestionWarnings {
 

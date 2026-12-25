@@ -7,9 +7,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Scheduled dispatch worker (UC-10 step 4, ADR-016). Polls for due one-time schedules and
- * lets {@link ScheduleService} create at most one publication per schedule when due,
- * within the scheduled-instant + 15 minutes cutoff. Disabled with
+ * Scheduled dispatch worker. Polls for due one-time schedules and lets
+ * {@link ScheduleService} create at most one publication per schedule when due, within
+ * the scheduled-instant + 15 minutes cutoff. Disabled with
  * {@code APP_WORKER_ENABLED=false} — tests drive {@link ScheduleService#runDueSchedules}
  * manually instead.
  */

@@ -13,9 +13,8 @@ import com.patbaumgartner.socialcrossposter.workspace.WorkspaceRepository;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 
 /**
- * UC-16 second slice (ADR-014 editing contract steps 1–3, ADR-016 budget policy): the
- * server-side dispatch core. Fail-closed guards, in order: unknown/blank slug; archived
- * workspace (UC-15 step 6 guard); AI not fully configured/enabled
+ * The server-side dispatch core. Fail-closed guards, in order: unknown/blank slug;
+ * archived workspace; AI not fully configured/enabled
  * ({@link AiSettingsService#isEnabled}); deployment-pinned region mismatch; unknown
  * action; blank or over-long selected text ({@link #MAX_INPUT_CHARS}); invalid language
  * tag; unknown/foreign base post; one open request per workspace (concurrency bound);
@@ -24,13 +23,13 @@ import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
  *
  * <p>
  * On success the flow is: reserve the estimated maximum cost on a new V21
- * {@code ai_request} row (RESERVED → DISPATCHED), open the sealed workspace key (ADR-007
- * AAD {@code <slug>:ai:api-key}) only for the provider call, dispatch through the
+ * {@code ai_request} row (RESERVED → DISPATCHED), open the sealed workspace key ( AAD
+ * {@code <slug>:ai:api-key}) only for the provider call, dispatch through the
  * {@link AiProvider} port, then reconcile: COMPLETED with the reported token usage
  * (conservatively against the reservation when usage is unreported), FAILED with actual 0
  * on a clear 4xx rejection, UNKNOWN (reservation kept) on timeout/5xx/unknown. The
  * original draft is never touched — acceptance into a new revision is a later slice, and
- * AI has no publishing authority (ADR-014 step 5).
+ * AI has no publishing authority.
  */
 @Service
 public class AiDispatchService {
@@ -84,7 +83,7 @@ public class AiDispatchService {
 		String normalizedSlug = slug == null ? "" : slug.trim();
 		Workspace workspace = this.workspaces.findBySlug(normalizedSlug)
 			.orElseThrow(() -> new AiException("Unknown workspace."));
-		// UC-15 step 6: an archived workspace blocks AI work, including dispatch.
+		// An archived workspace blocks AI work, including dispatch.
 		WorkspaceService.assertActive(workspace);
 		if (!AiSettingsService.isEnabled(workspace)) {
 			throw new AiException(
@@ -100,7 +99,7 @@ public class AiDispatchService {
 		}
 		Long postId = null;
 		if (basePostId != null) {
-			// fail closed on a base post of another workspace (ADR-013)
+			// fail closed on a base post of another workspace
 			postId = this.posts.findByIdAndWorkspaceId(basePostId, workspace.id())
 				.map(post -> post.id())
 				.orElseThrow(() -> new AiException("Unknown post in this workspace."));
@@ -135,7 +134,7 @@ public class AiDispatchService {
 			AiRequest done = this.aiRequests.save(new AiRequest(reserved.id(), reserved.workspaceId(),
 					reserved.action(), reserved.basePostId(), reserved.baseVersion(), reserved.promptTemplateVersion(),
 					reserved.model(), "COMPLETED", estimate, actual, reserved.createdAt(), OffsetDateTime.now()));
-			// UC-16 third slice: persist the suggestion (PENDING, TTL) for the
+			// Persist the suggestion (PENDING, TTL) for the
 			// diff/accept flow
 			AiSuggestion stored = this.suggestions.store(workspace, done.id(),
 					new AiDispatchOutcome(done.id(), action, workspace.aiModel(), action.promptTemplateVersion(),

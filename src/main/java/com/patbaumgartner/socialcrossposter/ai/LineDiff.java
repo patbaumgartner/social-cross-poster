@@ -4,9 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Small line-based diff (UC-16 step 4) for rendering a suggestion beside the original.
- * LCS over lines with a size guard: beyond {@link #MAX_LCS_LINES} per side the diff
- * degenerates to a whole-block replacement (the input is bounded to
+ * Small line-based diff for rendering a suggestion beside the original. LCS over lines
+ * with a size guard: beyond {@link #MAX_LCS_LINES} per side the diff degenerates to a
+ * whole-block replacement (the input is bounded to
  * {@link AiDispatchService#MAX_INPUT_CHARS} anyway), so memory stays bounded.
  */
 public final class LineDiff {

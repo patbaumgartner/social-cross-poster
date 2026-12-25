@@ -8,9 +8,9 @@ import java.util.TreeMap;
 import org.springframework.stereotype.Component;
 
 /**
- * Registry of the available {@link PlatformPublisher}s, keyed by platform (ADR-001). Only
- * platforms with a wired publisher can execute deliveries; the index is rebuilt on access
- * because publishers are stateless beans (including test overrides).
+ * Registry of the available {@link PlatformPublisher}s, keyed by platform. Only platforms
+ * with a wired publisher can execute deliveries; the index is rebuilt on access because
+ * publishers are stateless beans (including test overrides).
  */
 @Component
 public class PublisherRegistry {

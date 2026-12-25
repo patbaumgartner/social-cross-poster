@@ -12,9 +12,9 @@ import org.springframework.security.provisioning.UserDetailsManager;
 import org.springframework.util.StringUtils;
 
 /**
- * Single owner login (ADR-005). Credentials come from the environment only; when they are
- * missing the application fails closed at startup and there are no default credentials.
- * The stored value is an adaptive password hash (for example a {@code {bcrypt}...} hash)
+ * Single owner login. Credentials come from the environment only; when they are missing
+ * the application fails closed at startup and there are no default credentials. The
+ * stored value is an adaptive password hash (for example a {@code {bcrypt}...} hash)
  * matched through a delegating password encoder.
  */
 @Configuration

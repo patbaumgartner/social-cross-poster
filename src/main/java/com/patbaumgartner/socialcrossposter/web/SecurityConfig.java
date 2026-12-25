@@ -11,19 +11,19 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 /**
- * Security baseline (ADR-005): form login at {@code /login}, CSRF on all browser
- * mutations, session rotation at login, logout invalidation, and no long-lived
- * remember-me. Public routes are only the login page and static assets; management stays
- * on the separate loopback listener.
+ * Security baseline: form login at {@code /login}, CSRF on all browser mutations, session
+ * rotation at login, logout invalidation, and no long-lived remember-me. Public routes
+ * are only the login page and static assets; management stays on the separate loopback
+ * listener.
  */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
 	/**
-	 * Management endpoints live on the separate loopback-only listener (port 8081,
-	 * ADR-005) and are not behind the owner login; the listener is never published
-	 * publicly by the Compose baseline.
+	 * Management endpoints live on the separate loopback-only listener (port 8081, ) and
+	 * are not behind the owner login; the listener is never published publicly by the
+	 * Compose baseline.
 	 */
 	@Bean
 	@Order(1)
@@ -37,10 +37,10 @@ public class SecurityConfig {
 	SecurityFilterChain securityFilterChain(HttpSecurity http, LoginThrottleFilter loginThrottleFilter,
 			LoginAttemptService loginAttempts) throws Exception {
 		http.authorizeHttpRequests((auth) -> auth
-			// UC-13 fourth slice: the signed import-grant fetch route is the only
+			// The signed import-grant fetch route is the only
 			// permit-all endpoint besides login/assets — the expiring, revocable
-			// signed URL itself is the bearer capability (ADR-008); everything else
-			// stays behind the owner login (ADR-005).
+			// signed URL itself is the bearer capability; everything else
+			// stays behind the owner login.
 			.requestMatchers("/login", "/assets/**", "/favicon.ico", "/error", "/media/grants/**")
 			.permitAll()
 			.anyRequest()

@@ -16,17 +16,16 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
- * Mastodon remote actor (UC-08 second slice, ADR-001, ADR-015; docs/platforms/README.md):
- * verified edit/delete of an already published status through the instance API {@code PUT
- * /api/v1/statuses/{id}} (form {@code status}) and {@code DELETE /api/v1/statuses/{id}}.
- * The remote post is addressed by the delivery's confirmed external ref
- * ({@code mastodon:status:<id>}); the instance host + token are parsed from the stored
- * pasted credential and re-validated with the shared SSRF host rules on every call
- * ({@link MastodonCredentials}, arc42 §8), and the token travels only in the
+ * Mastodon remote actor: verified edit/delete of an already published status through the
+ * instance API {@code PUT /api/v1/statuses/{id}} (form {@code status}) and {@code DELETE
+ * /api/v1/statuses/{id}}. The remote post is addressed by the delivery's confirmed
+ * external ref ({@code mastodon:status:<id>}); the instance host + token are parsed from
+ * the stored pasted credential and re-validated with the shared SSRF host rules on every
+ * call ({@link MastodonCredentials}, arc42 §8), and the token travels only in the
  * Authorization header. HTTP 4xx is a confirmed FAILED, 5xx / transport is UNKNOWN (the
  * write may have happened — reconcile, never a blind repeat or a replacement
- * create-post), and response bodies and the token never appear in details (ADR-007). The
- * bean is stateless (PlatformRemoteActor contract).
+ * create-post), and response bodies and the token never appear in details. The bean is
+ * stateless (PlatformRemoteActor contract).
  */
 @Component
 public class MastodonRemoteActor implements PlatformRemoteActor {
@@ -111,7 +110,7 @@ public class MastodonRemoteActor implements PlatformRemoteActor {
 			return PublishResult.success(context.externalRef());
 		}
 		catch (RestClientResponseException ex) {
-			// sanitized: never the body, never the token (ADR-007)
+			// sanitized: never the body, never the token
 			int status = ex.getStatusCode().value();
 			String action = edit ? "edit" : "delete";
 			if (status >= 400 && status < 500) {

@@ -9,18 +9,17 @@ import java.util.Set;
 import org.springframework.stereotype.Component;
 
 /**
- * Bluesky remote actor (UC-08 second slice, ADR-001, ADR-015; docs/platforms/README.md):
- * verified edit/delete of an already published post record on the actor's own PDS,
- * resolved from the stored pasted {@code <handle> <app-password>} credential through the
- * shared {@link BlueskyAtproto} helper (every host SSRF-validated, arc42 §8). The remote
- * post is addressed by the delivery's confirmed external ref
+ * Bluesky remote actor: verified edit/delete of an already published post record on the
+ * actor's own PDS, resolved from the stored pasted {@code <handle> <app-password>}
+ * credential through the shared {@link BlueskyAtproto} helper (every host SSRF-validated
+ * arc42 §8). The remote post is addressed by the delivery's confirmed external ref
  * ({@code at://<did>/app.bsky.feed.post/<rkey>}); EDIT replaces the whole record via
  * {@code com.atproto.repo.putRecord} with the same rkey — the replacement text gets the
  * same mention facets as a fresh publish ({@link BlueskyPublisher#facetsOf}) — and DELETE
  * removes it via {@code com.atproto.repo.deleteRecord}. The app password travels only in
- * the Authorization header of the write and never in logs or details (ADR-007). HTTP 4xx
- * is a confirmed FAILED, 5xx / transport is UNKNOWN (the write may have happened —
- * reconcile, never a blind repeat or a replacement create-post). The bean is stateless
+ * the Authorization header of the write and never in logs or details. HTTP 4xx is a
+ * confirmed FAILED, 5xx / transport is UNKNOWN (the write may have happened — reconcile
+ * never a blind repeat or a replacement create-post). The bean is stateless
  * (PlatformRemoteActor contract).
  */
 @Component
@@ -115,7 +114,7 @@ public class BlueskyRemoteActor implements PlatformRemoteActor {
 	}
 
 	/**
-	 * Parses {@code at://<did>/app.bsky.feed.post/<rkey>} into {@code [did, collection,
+	 * Parses {@code at://<did>/app.bsky.feed.post/<rkey>} into {@code [did, collection
 	 * rkey]}; {@code null} when the ref is not a post uri of the expected collection.
 	 */
 	static String[] parseAtRef(String externalRef) {

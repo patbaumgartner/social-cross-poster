@@ -11,10 +11,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 /**
- * Workspace queries and lifecycle (UC-15). Callers always pass an explicit workspace;
- * missing context fails closed (ADR-013). Creating a workspace validates the slug, label,
- * color and timezone fail-closed and rejects duplicate slugs — the slug becomes part of
- * every workspace URL, so it is restricted to lowercase URL-safe characters and immutable
+ * Workspace queries and lifecycle. Callers always pass an explicit workspace; missing
+ * context fails closed. Creating a workspace validates the slug, label, color and
+ * timezone fail-closed and rejects duplicate slugs — the slug becomes part of every
+ * workspace URL, so it is restricted to lowercase URL-safe characters and immutable
  * afterwards. Updating settings validates label/color/timezone plus the profile
  * (languages, brand voice) and the protected event anchors (event facts, event links)
  * with the same rules and fails closed on an unknown slug; the notification default
@@ -64,9 +64,9 @@ public class WorkspaceService {
 	}
 
 	/**
-	 * UC-15 step 1: creates a new empty account set. Fails closed (persists nothing) on
-	 * an invalid or duplicate slug, a blank/oversized label, a malformed color or an
-	 * unknown IANA timezone.
+	 * Creates a new empty account set. Fails closed (persists nothing) on an invalid or
+	 * duplicate slug, a blank/oversized label, a malformed color or an unknown IANA
+	 * timezone.
 	 * @throws WorkspaceException with a sanitized, user-presentable message
 	 */
 	public Workspace create(String slug, String label, String color, String timezone) {
@@ -83,11 +83,11 @@ public class WorkspaceService {
 	}
 
 	/**
-	 * UC-15 step 2: updates the label, color, timezone, profile (languages csv, brand
-	 * voice) and protected event anchors (event facts text, event links csv) of an
-	 * existing workspace. The slug is immutable (it is part of every workspace URL) and
-	 * never changes here; the id and created_at of the existing row are kept. Fails
-	 * closed (persists nothing) on an unknown or blank slug and on invalid
+	 * Updates the label, color, timezone, profile (languages csv, brand voice) and
+	 * protected event anchors (event facts text, event links csv) of an existing
+	 * workspace. The slug is immutable (it is part of every workspace URL) and never
+	 * changes here; the id and created_at of the existing row are kept. Fails closed
+	 * (persists nothing) on an unknown or blank slug and on invalid
 	 * label/color/timezone/languages/brand voice/event facts/event links.
 	 * @throws WorkspaceException with a sanitized, user-presentable message
 	 */
@@ -105,10 +105,10 @@ public class WorkspaceService {
 	}
 
 	/**
-	 * UC-15 step 2 (notification defaults) / UC-12 alternative flow 4: sets the
-	 * workspace's snippet opt-in for external notification payloads. The slug is
-	 * immutable; every other field of the existing row is preserved. Fails closed
-	 * (persists nothing) on an unknown or blank slug.
+	 * step 2 (notification defaults) / alternative flow 4: sets the workspace's snippet
+	 * opt-in for external notification payloads. The slug is immutable; every other field
+	 * of the existing row is preserved. Fails closed (persists nothing) on an unknown or
+	 * blank slug.
 	 * @throws WorkspaceException with a sanitized, user-presentable message
 	 */
 	public Workspace updateNotificationDefaults(String slug, boolean notifySnippets) {
@@ -124,7 +124,7 @@ public class WorkspaceService {
 	}
 
 	/**
-	 * UC-15 step 6 (archive): sets the workspace's archived flag. Archiving records
+	 * step 6 (archive): sets the workspace's archived flag. Archiving records
 	 * {@code archived_at}; reopening clears both. Every other field of the existing row
 	 * is preserved and the slug is immutable. Fails closed (persists nothing) on an
 	 * unknown or blank slug.
@@ -143,9 +143,8 @@ public class WorkspaceService {
 	}
 
 	/**
-	 * UC-15 step 6 guard: an archived workspace blocks new publication, scheduling and AI
-	 * assistance (UC-16). History, media and settings stay readable and the export keeps
-	 * working.
+	 * step 6 guard: an archived workspace blocks new publication, scheduling and AI
+	 * assistance. History, media and settings stay readable and the export keeps working.
 	 * @throws WorkspaceException with a sanitized, user-presentable message
 	 */
 	public static void assertActive(Workspace workspace) {
@@ -228,7 +227,7 @@ public class WorkspaceService {
 	/**
 	 * Event facts are optional free text (max 2000 chars) with the workspace's factual
 	 * anchors; blank stores NULL. They are protected: only an explicit owner edit changes
-	 * them (UC-16 AI assistance anchors on them).
+	 * them.
 	 */
 	private static String validateEventFacts(String eventFacts) {
 		if (!StringUtils.hasText(eventFacts)) {

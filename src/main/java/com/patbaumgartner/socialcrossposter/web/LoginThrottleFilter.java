@@ -12,7 +12,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Rejects login POSTs while the username/IP pair is throttled, before credentials are
- * checked (ADR-005).
+ * checked.
  */
 @Component
 public class LoginThrottleFilter extends OncePerRequestFilter {

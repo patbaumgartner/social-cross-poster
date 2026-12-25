@@ -3,10 +3,10 @@ package com.patbaumgartner.socialcrossposter.notify;
 import java.time.OffsetDateTime;
 
 /**
- * The redacted notification payload (UC-12 step 3), shared by the webhook JSON body and
- * the SMTP mail body: event id/key, workspace id/label, category, redacted summary, the
- * optional publication/delivery/schedule/connection ids and the occurrence time — never
- * draft text, tokens, media or raw provider bodies.
+ * The redacted notification payload, shared by the webhook JSON body and the SMTP mail
+ * body: event id/key, workspace id/label, category, redacted summary, the optional
+ * publication/delivery/schedule/connection ids and the occurrence time — never draft
+ * text, tokens, media or raw provider bodies.
  */
 public record NotificationPayload(Long eventId, String eventKey, Long workspaceId, String workspaceLabel,
 		String category, String summary, Long publicationId, Long deliveryId, Long scheduleId, Long connectionId,

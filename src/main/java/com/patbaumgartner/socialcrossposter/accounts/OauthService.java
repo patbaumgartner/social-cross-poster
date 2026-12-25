@@ -24,17 +24,17 @@ import com.patbaumgartner.socialcrossposter.workspace.WorkspaceRepository;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 
 /**
- * Server-side OAuth 2.0 authorization-code grants (UC-02 third slice — Mastodon OAuth,
- * ADR-006/ADR-007/ADR-013). {@link #start} registers a client app on the instance and
- * persists a short-lived, single-use grant row whose workspace binding decides where the
- * credentials land (the callback never takes the workspace from the URL — a tab switch
- * cannot retarget a grant); the state token is stored only as a SHA-256 hash and the
- * client secret sealed with AAD bound to workspace + platform + state hash (ADR-007).
- * {@link #complete} claims the grant exactly once (conditional update), exchanges the
- * code, and hands the resulting {@code <host> <access-token>} pair to the regular
- * {@link ConnectionService#connect} path — so probing, encrypted storage, duplicate
- * principal handling and the disabled-on-failure audit trail are exactly the pasted
- * flow's (mode {@code oauth}). All errors are sanitized and never contain tokens.
+ * Server-side OAuth 2.0 authorization-code grants ( third slice — Mastodon OAuth, //).
+ * {@link #start} registers a client app on the instance and persists a short-lived
+ * single-use grant row whose workspace binding decides where the credentials land (the
+ * callback never takes the workspace from the URL — a tab switch cannot retarget a
+ * grant); the state token is stored only as a SHA-256 hash and the client secret sealed
+ * with AAD bound to workspace + platform + state hash. {@link #complete} claims the grant
+ * exactly once (conditional update), exchanges the code, and hands the resulting
+ * {@code <host> <access-token>} pair to the regular {@link ConnectionService#connect}
+ * path — so probing, encrypted storage, duplicate principal handling and the
+ * disabled-on-failure audit trail are exactly the pasted flow's (mode {@code oauth}). All
+ * errors are sanitized and never contain tokens.
  */
 @Service
 public class OauthService {
@@ -80,9 +80,9 @@ public class OauthService {
 	}
 
 	/**
-	 * Starts an OAuth flow for a platform + instance host: validates the host (SSRF,
-	 * fresh DNS), registers the app, persists the grant and returns the provider
-	 * authorize URL to redirect the browser to.
+	 * Starts an OAuth flow for a platform + instance host: validates the host (SSRF fresh
+	 * DNS), registers the app, persists the grant and returns the provider authorize URL
+	 * to redirect the browser to.
 	 */
 	@Transactional
 	public StartResult start(Long workspaceId, String workspaceSlug, String platform, String host) {
@@ -145,14 +145,14 @@ public class OauthService {
 		OAuthFlow.TokenExchange exchange = flow.exchangeCode(grant.host(), grant.clientId(), clientSecret, code,
 				grant.redirectUri());
 		// same credential shape as the pasted flow, so probe/storage/publishing are
-		// unchanged (UC-02 seventh slice: the flow decides the shape — LinkedIn stores
+		// unchanged ( seventh slice: the flow decides the shape — LinkedIn stores
 		// a bare access token, Mastodon '<host> <access-token>')
 		ConnectionService.ConnectResult result = this.connections.connect(grant.workspaceId(), workspace.slug(),
 				grant.platform(), "oauth", null, flow.credentialForGrant(grant.host(), exchange.accessToken()));
 		if (result.connection() == null) {
 			return new CompleteResult(workspace.slug(), null, result.error());
 		}
-		// UC-02 fifth slice: when the grant issued a refresh token, persist the refresh
+		// When the grant issued a refresh token, persist the refresh
 		// material (sealed, AAD-bound) on the connection so an expired access token can
 		// be
 		// refreshed server-side without a browser round-trip

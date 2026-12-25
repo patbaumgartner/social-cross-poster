@@ -7,10 +7,10 @@ import java.util.Locale;
 import org.springframework.stereotype.Component;
 
 /**
- * SSRF guard for outbound SMTP targets (UC-12 third slice, arc42 section 8). The same
- * host-level rules as for webhooks apply (see {@link SsrfHostRules}): validated at
- * channel-save time and re-validated — with fresh DNS resolution — immediately before
- * every send, so a DNS rebinding between save and send cannot retarget a delivery.
+ * SSRF guard for outbound SMTP targets. The same host-level rules as for webhooks apply
+ * (see {@link SsrfHostRules}): validated at channel-save time and re-validated — with
+ * fresh DNS resolution — immediately before every send, so a DNS rebinding between save
+ * and send cannot retarget a delivery.
  *
  * <ul>
  * <li>{@code tlsMode} must be {@code NONE}, {@code STARTTLS} or {@code IMPLICIT_TLS} and

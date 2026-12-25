@@ -7,9 +7,8 @@ import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * One provider authorization (principal) inside one workspace (ADR-006, ADR-013). The
- * secret is stored only as ciphertext/nonce/key-id (ADR-007) and is never exposed through
- * web models.
+ * One provider authorization (principal) inside one workspace. The secret is stored only
+ * as ciphertext/nonce/key-id and is never exposed through web models.
  */
 @Table("connection")
 public record Connection(@Id @Column("id") Long id, @Column("workspace_id") Long workspaceId,

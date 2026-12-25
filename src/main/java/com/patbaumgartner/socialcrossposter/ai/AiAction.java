@@ -1,9 +1,9 @@
 package com.patbaumgartner.socialcrossposter.ai;
 
 /**
- * UC-16 supported assistant actions (ADR-014 decision list). Each action pins the
- * prompt-template version recorded on the {@code ai_request} row, so later template
- * changes never silently rewrite the meaning of a stored request.
+ * supported assistant actions. Each action pins the prompt-template version recorded on
+ * the {@code ai_request} row, so later template changes never silently rewrite the
+ * meaning of a stored request.
  */
 public enum AiAction {
 
@@ -20,7 +20,7 @@ public enum AiAction {
 		return this.label;
 	}
 
-	/** Prompt template version for this action (ADR-014 provenance). */
+	/** Prompt template version for this action. */
 	public String promptTemplateVersion() {
 		return "v1";
 	}

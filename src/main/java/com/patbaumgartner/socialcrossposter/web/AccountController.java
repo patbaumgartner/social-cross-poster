@@ -23,12 +23,11 @@ import com.patbaumgartner.socialcrossposter.workspace.WorkspaceException;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 
 /**
- * UC-02: workspace-scoped account management. Every route carries the explicit workspace
- * slug; unknown slugs or foreign connection/destination ids fail closed back to the
- * workspace page. Secrets are accepted on POST only and never rendered back (ADR-007).
- * UC-14: experimental targets (ADR-010) are listed with their permanent label only when
- * the opt-in flag is on, and a wired probe for an unproven experimental platform is never
- * offered in the connect form.
+ * workspace-scoped account management. Every route carries the explicit workspace slug;
+ * unknown slugs or foreign connection/destination ids fail closed back to the workspace
+ * page. Secrets are accepted on POST only and never rendered back.: experimental targets
+ * are listed with their permanent label only when the opt-in flag is on, and a wired
+ * probe for an unproven experimental platform is never offered in the connect form.
  */
 @Controller
 public class AccountController {
@@ -61,15 +60,15 @@ public class AccountController {
 			model.addAttribute("platforms", this.platforms.all()
 				.entrySet()
 				.stream()
-				// UC-14 / ADR-010: never offer an experimental platform whose
+				// /: never offer an experimental platform whose
 				// feasibility probe has not passed.
 				.filter((e) -> !ExperimentalPlatforms.isExperimental(e.getKey())
 						|| this.experimentals.availability(e.getKey()).available())
 				.sorted(Comparator.comparing(Map.Entry::getKey))
 				.map((e) -> Map.entry(e.getKey(), e.getValue().supportedModes().stream().sorted().toList()))
 				.toList());
-			// UC-02 third slice: only platforms with a wired OAuth flow get the OAuth
-			// start form (ADR-006)
+			// Only platforms with a wired OAuth flow get the OAuth
+			// start form
 			model.addAttribute("oauthPlatforms",
 					this.platforms.all()
 						.entrySet()
@@ -116,10 +115,10 @@ public class AccountController {
 	}
 
 	/**
-	 * Starts an OAuth authorization-code flow (UC-02 third slice): registers a client app
-	 * on the chosen instance, persists a single-use workspace-bound grant and redirects
-	 * the browser to the provider authorize URL. The workspace is taken from the route,
-	 * never from the callback (tab-switch safe).
+	 * Starts an OAuth authorization-code flow: registers a client app on the chosen
+	 * instance, persists a single-use workspace-bound grant and redirects the browser to
+	 * the provider authorize URL. The workspace is taken from the route, never from the
+	 * callback (tab-switch safe).
 	 */
 	@PostMapping("/w/{slug}/accounts/oauth/start")
 	public String oauthStart(@PathVariable String slug, @RequestParam String platform, @RequestParam String host,
@@ -137,10 +136,9 @@ public class AccountController {
 	}
 
 	/**
-	 * OAuth provider callback (UC-02 third slice). The workspace is resolved from the
-	 * grant row (state hash), never from a URL parameter; unknown/expired/replayed states
-	 * fail closed with a sanitized error. Requires the owner login like every other route
-	 * (ADR-005).
+	 * OAuth provider callback. The workspace is resolved from the grant row (state hash)
+	 * never from a URL parameter; unknown/expired/replayed states fail closed with a
+	 * sanitized error. Requires the owner login like every other route.
 	 */
 	@GetMapping("/oauth/callback")
 	public String oauthCallback(@RequestParam String state, @RequestParam(required = false) String code,

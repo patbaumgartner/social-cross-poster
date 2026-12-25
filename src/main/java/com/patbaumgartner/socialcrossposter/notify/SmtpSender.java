@@ -22,12 +22,12 @@ import javax.net.ssl.SSLSocketFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * Sends one notification mail over a minimal hand-rolled SMTP client (UC-12 third slice,
- * step 4) — deliberately no mail dependency (keeps the Dependency Review clean). Supports
- * the three canonical modes enforced by {@link OutboundSmtpGuard}: NONE (plain,
- * allow-listed hosts only), STARTTLS (587) and IMPLICIT_TLS (465). The flow is EHLO,
- * optional STARTTLS upgrade (then re-EHLO), optional AUTH LOGIN (base64), MAIL FROM, RCPT
- * TO per recipient, DATA with a dot-stuffed CRLF body, QUIT.
+ * Sends one notification mail over a minimal hand-rolled SMTP client ( third slice, step
+ * 4) — deliberately no mail dependency (keeps the Dependency Review clean). Supports the
+ * three canonical modes enforced by {@link OutboundSmtpGuard}: NONE (plain, allow-listed
+ * hosts only), STARTTLS (587) and IMPLICIT_TLS (465). The flow is EHLO, optional STARTTLS
+ * upgrade (then re-EHLO), optional AUTH LOGIN (base64), MAIL FROM, RCPT TO per recipient
+ * DATA with a dot-stuffed CRLF body, QUIT.
  *
  * <p>
  * The target is re-validated by the SSRF guard immediately before connecting (DNS

@@ -8,10 +8,9 @@ import java.util.TreeMap;
 import org.springframework.stereotype.Component;
 
 /**
- * Registry of verified {@link MentionContract}s keyed by platform (ADR-003 point 6). A
- * platform without a contract always resolves to the visible display-name fallback — no
- * invented mention entities (ADR-003 point 6). The index is rebuilt on access so test
- * overrides are reflected.
+ * Registry of verified {@link MentionContract}s keyed by platform. A platform without a
+ * contract always resolves to the visible display-name fallback — no invented mention
+ * entities. The index is rebuilt on access so test overrides are reflected.
  */
 @Component
 public class MentionRegistry {
