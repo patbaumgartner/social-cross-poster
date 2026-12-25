@@ -6,16 +6,15 @@ import java.util.Set;
 import org.springframework.stereotype.Component;
 
 /**
- * Bluesky verification gate (UC-02 fourth slice, ADR-001/ADR-006): validates a pasted
- * {@code <handle> <app-password>} pair through documented, read-only AT Protocol calls
- * and returns the stable DID as the provider principal — well-known DID resolution → DID
- * document → PDS {@code app.bsky.actor.getProfile} with the app password as Bearer (no
- * post is ever created). All host validation (incl. the DID-doc-controlled PDS endpoint)
- * lives in the shared {@link BlueskyAtproto} (arc42 section 8); the app password travels
- * only in the Authorization header of the one getProfile call, is never logged or
- * returned, and all failures are sanitized (ADR-007). The bean is stateless
- * (PlatformProbe contract). Publishing is wired separately ({@link BlueskyPublisher},
- * UC-05 Bluesky slice).
+ * Bluesky verification gate: validates a pasted {@code <handle> <app-password>} pair
+ * through documented, read-only AT Protocol calls and returns the stable DID as the
+ * provider principal — well-known DID resolution → DID document → PDS
+ * {@code app.bsky.actor.getProfile} with the app password as Bearer (no post is ever
+ * created). All host validation (incl. the DID-doc-controlled PDS endpoint) lives in the
+ * shared {@link BlueskyAtproto} (arc42 section 8); the app password travels only in the
+ * Authorization header of the one getProfile call, is never logged or returned, and all
+ * failures are sanitized. The bean is stateless (PlatformProbe contract). Publishing is
+ * wired separately ({@link BlueskyPublisher}, Bluesky slice).
  */
 @Component
 public class BlueskyProbe implements PlatformProbe {

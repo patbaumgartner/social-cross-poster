@@ -1,9 +1,9 @@
 package com.patbaumgartner.socialcrossposter.notify;
 
 /**
- * Outcome of one external notification send attempt (UC-12 step 4), shared by the webhook
- * and SMTP senders. {@code detail} is always redacted — a status class or guard reason,
- * never a response body, banner or URL with credentials.
+ * Outcome of one external notification send attempt, shared by the webhook and SMTP
+ * senders. {@code detail} is always redacted — a status class or guard reason, never a
+ * response body, banner or URL with credentials.
  */
 public record SendResult(String outcome, String detail) {
 

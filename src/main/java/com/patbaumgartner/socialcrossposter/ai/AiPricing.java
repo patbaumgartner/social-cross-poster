@@ -3,12 +3,11 @@ package com.patbaumgartner.socialcrossposter.ai;
 import org.springframework.stereotype.Component;
 
 /**
- * UC-16 usage pricing (ADR-014/ADR-016): reserves an estimated maximum cost before
- * dispatch and reconciles reported token usage afterwards. The price assumption is
- * explicit and dated — estimates are NOT provider billing (the UI must say so):
- * conservative blended USD 0.60 per 1k tokens = 60 cents per 1k tokens, ~4 chars/token
- * (assumption date 2026-11-30, single-owner baseline; provider-side controls supplement
- * the local budget).
+ * usage pricing: reserves an estimated maximum cost before dispatch and reconciles
+ * reported token usage afterwards. The price assumption is explicit and dated — estimates
+ * are NOT provider billing (the UI must say so): conservative blended USD 0.60 per 1k
+ * tokens = 60 cents per 1k tokens, ~4 chars/token (assumption date 2026-11-30
+ * single-owner baseline; provider-side controls supplement the local budget).
  */
 @Component
 public class AiPricing {

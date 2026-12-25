@@ -18,18 +18,16 @@ import org.springframework.web.client.RestClient;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Tests for {@link BlueskyPublisher} (UC-05 Bluesky slice) against a real local
- * {@link HttpServer} on 127.0.0.1 (allow-listed via
- * {@code app.platforms.allowed-internal-hosts}, same pattern as
+ * Tests for {@link BlueskyPublisher} against a real local {@link HttpServer} on 127.0.0.1
+ * (allow-listed via {@code app.platforms.allowed-internal-hosts}, same pattern as
  * {@link BlueskyProbeTest}): the post is created via
  * {@code POST /xrpc/com.atproto.repo.createRecord} with the deterministic rkey from the
  * idempotency key (retried writes dedupe provider-side), {@code @handle} tokens become
  * mention facets with the resolved DID and UTF-8 byte offsets, the app password travels
  * only in the Authorization header of the calls, attached images are uploaded via
  * {@code com.atproto.repo.uploadBlob} and embedded as {@code app.bsky.embed.images} with
- * alt text (UC-13), import payloads and invalid media fail closed before any remote
- * write, and outcomes are classified SUCCESS / FAILED / UNKNOWN per ADR-015 with
- * sanitized details (ADR-007).
+ * alt text, import payloads and invalid media fail closed before any remote write, and
+ * outcomes are classified SUCCESS / FAILED / UNKNOWN with sanitized details.
  */
 class BlueskyPublisherTest {
 

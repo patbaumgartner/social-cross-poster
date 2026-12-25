@@ -41,9 +41,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * UC-02 end-to-end with the Telegram probe mocked: connect (probe + encrypted secret),
- * failed probe, duplicate handling, destinations, rotation, health, archive and workspace
- * isolation (ADR-006, ADR-007, ADR-013).
+ * end-to-end with the Telegram probe mocked: connect (probe + encrypted secret), failed
+ * probe, duplicate handling, destinations, rotation, health, archive and workspace
+ * isolation.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -91,17 +91,17 @@ class AccountFlowTest {
 			.willReturn(new ProbeResult("@otherbot", "@otherbot (id 43)"));
 		given(this.telegramProbe.probe("pasted", "bad-token"))
 			.willThrow(new ProbeException("Telegram rejected the bot token (HTTP 401)."));
-		// UC-02 second slice: the Mastodon probe is mocked here (real HTTP behavior,
+		// The Mastodon probe is mocked here (real HTTP behavior
 		// SSRF host rules and token handling are covered by MastodonProbeTest).
 		given(this.mastodonProbe.platform()).willReturn("mastodon");
-		// UC-02 third slice: Mastodon also offers the OAuth authorization-code flow
+		// Mastodon also offers the OAuth authorization-code flow
 		given(this.mastodonProbe.supportedModes()).willReturn(Set.of("pasted", "oauth"));
 		given(this.mastodonProbe.oauthSupported()).willReturn(true);
 		given(this.mastodonProbe.probe("pasted", "mastodon.social good-token"))
 			.willReturn(new ProbeResult("alice@mastodon.social", "alice@mastodon.social (id 7)"));
 		given(this.mastodonProbe.probe("pasted", "mastodon.social bad-token"))
 			.willThrow(new ProbeException("Mastodon instance rejected the access token (HTTP 401)."));
-		// UC-02 fourth slice: the Bluesky probe is mocked here (real AT Protocol chain,
+		// The Bluesky probe is mocked here (real AT Protocol chain
 		// SSRF host rules and password handling are covered by BlueskyProbeTest).
 		given(this.blueskyProbe.platform()).willReturn("bluesky");
 		given(this.blueskyProbe.supportedModes()).willReturn(Set.of("pasted"));
@@ -109,7 +109,7 @@ class AccountFlowTest {
 			.willReturn(new ProbeResult("did:plc:alice", "alice.bsky.social (did:plc:alice)"));
 		given(this.blueskyProbe.probe("pasted", "alice.bsky.social bad-app-password"))
 			.willThrow(new ProbeException("Bluesky profile verification was rejected (HTTP 401)."));
-		// UC-02 sixth slice: the LinkedIn probe is mocked here (real /v2/me call, SSRF
+		// The LinkedIn probe is mocked here (real /v2/me call, SSRF
 		// host rules and token handling are covered by LinkedInProbeTest).
 		given(this.linkedinProbe.platform()).willReturn("linkedin");
 		given(this.linkedinProbe.supportedModes()).willReturn(Set.of("pasted", "oauth"));
@@ -468,7 +468,7 @@ class AccountFlowTest {
 			.orElseThrow()
 			.id();
 
-		// socrates-ch must not touch private's connection: sanitized error, no 500,
+		// socrates-ch must not touch private's connection: sanitized error, no 500
 		// unchanged row.
 		this.mockMvc
 			.perform(post("/w/socrates-ch/accounts/connections/" + connectionId + "/health").with(csrf())

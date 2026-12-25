@@ -31,14 +31,14 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 /**
- * Unit tests for {@link OauthService} (UC-02 third slice — Mastodon OAuth,
- * ADR-006/007/013): start registers the app, persists a single-use workspace-bound grant
- * with the state stored only as a SHA-256 hash and the client secret sealed; complete
- * resolves the workspace from the grant (never from the URL), claims the grant exactly
- * once, exchanges the code and hands the {@code <host> <token>} pair to the regular
- * connect path (mode {@code oauth}); unknown, expired, replayed or denied grants fail
- * closed with sanitized errors. Mocked collaborators, real {@link SecretCipher} so
- * seal/open round-trips are exercised.
+ * Unit tests for {@link OauthService} ( third slice — Mastodon OAuth, /007/013): start
+ * registers the app, persists a single-use workspace-bound grant with the state stored
+ * only as a SHA-256 hash and the client secret sealed; complete resolves the workspace
+ * from the grant (never from the URL), claims the grant exactly once, exchanges the code
+ * and hands the {@code <host> <token>} pair to the regular connect path (mode
+ * {@code oauth}); unknown, expired, replayed or denied grants fail closed with sanitized
+ * errors. Mocked collaborators, real {@link SecretCipher} so seal/open round-trips are
+ * exercised.
  */
 class OauthServiceTest {
 
@@ -121,7 +121,7 @@ class OauthServiceTest {
 																		// is stored
 		assertThat(saved.clientId()).isEqualTo("cid-1");
 		assertThat(saved.secretCipher()).isNotEqualTo("csec-1"); // sealed, never
-																	// plaintext (ADR-007)
+																	// plaintext
 		assertThat(saved.redirectUri()).isEqualTo("http://localhost:8080/oauth/callback");
 		assertThat(saved.expiresAt()).isAfter(OffsetDateTime.now().plusMinutes(9));
 		assertThat(saved.usedAt()).isNull();
@@ -214,7 +214,7 @@ class OauthServiceTest {
 		assertThat(saved.platform()).isEqualTo("mastodon");
 		assertThat(saved.host()).isEqualTo("mastodon.social");
 		assertThat(saved.clientId()).isEqualTo("cid-1");
-		// sealed blob, never plaintext (ADR-007); opens with the refresh AAD to the JSON
+		// sealed blob, never plaintext; opens with the refresh AAD to the JSON
 		// holding both secrets
 		assertThat(saved.refreshCipher()).doesNotContain("rt-9").doesNotContain("csec-1");
 		String blob = this.secrets.open(

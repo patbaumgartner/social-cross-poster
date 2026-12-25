@@ -16,25 +16,25 @@ import com.patbaumgartner.socialcrossposter.workspace.WorkspaceRepository;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 
 /**
- * UC-15 step 6 (archive lifecycle, ADR-013): archiving a workspace first lists its
- * pending schedules, unclaimed jobs and active/UNKNOWN deliveries, then cancels the
- * unclaimed work (PENDING schedules and PENDING jobs — RUNNING jobs hold a lease and
- * settle through the normal worker path), acknowledges the unresolved delivery effects
- * ({@code delivery.acknowledged_at}), and sets {@code workspace.archived} so the service
- * guards block new publication, scheduling and AI assistance. History, publications,
- * deliveries, media and settings are all retained — archiving never deletes anything.
+ * Archiving a workspace first lists its pending schedules, unclaimed jobs and
+ * active/UNKNOWN deliveries, then cancels the unclaimed work (PENDING schedules and
+ * PENDING jobs — RUNNING jobs hold a lease and settle through the normal worker path)
+ * acknowledges the unresolved delivery effects ({@code delivery.acknowledged_at}), and
+ * sets {@code workspace.archived} so the service guards block new publication, scheduling
+ * and AI assistance. History, publications, deliveries, media and settings are all
+ * retained — archiving never deletes anything.
  *
  * <p>
  * Reopening clears the flag and never auto-resumes canceled work: canceled schedules and
  * jobs stay CANCELED and require a fresh owner approval. All lookups are workspace-scoped
- * and fail closed (ADR-013).
+ * and fail closed.
  */
 @Service
 public class WorkspaceArchiveService {
 
 	/**
 	 * Delivery states whose effects are unresolved at archive time and get acknowledged:
-	 * everything except the final SUCCESS/FAILED/SKIPPED/CANCELED states (ADR-015).
+	 * everything except the final SUCCESS/FAILED/SKIPPED/CANCELED states.
 	 */
 	public static final List<String> UNRESOLVED_DELIVERY_STATES = List.of(PublicationService.D_PENDING,
 			PublicationService.D_RUNNING, PublicationService.D_RETRY_WAIT, PublicationService.D_UNKNOWN,
@@ -60,9 +60,9 @@ public class WorkspaceArchiveService {
 	}
 
 	/**
-	 * The confirmation-page listing (UC-15 step 6): what archiving this workspace would
-	 * cancel and acknowledge right now. Fails closed for an unknown id and for an already
-	 * archived workspace.
+	 * The confirmation-page listing: what archiving this workspace would cancel and
+	 * acknowledge right now. Fails closed for an unknown id and for an already archived
+	 * workspace.
 	 */
 	public ArchiveReport preview(Long workspaceId) {
 		Workspace workspace = requireWorkspace(workspaceId);
@@ -79,9 +79,9 @@ public class WorkspaceArchiveService {
 	}
 
 	/**
-	 * Archives one workspace (UC-15 step 6): lists pending schedules/jobs and unresolved
-	 * deliveries, cancels every PENDING schedule and job (unclaimed work), acknowledges
-	 * every unresolved delivery, then sets {@code archived} with a timestamp. All in one
+	 * Archives one workspace: lists pending schedules/jobs and unresolved deliveries
+	 * cancels every PENDING schedule and job (unclaimed work), acknowledges every
+	 * unresolved delivery, then sets {@code archived} with a timestamp. All in one
 	 * transaction — the workspace flips only when the whole sweep succeeded. Fails closed
 	 * for an unknown id and for an already archived workspace.
 	 */

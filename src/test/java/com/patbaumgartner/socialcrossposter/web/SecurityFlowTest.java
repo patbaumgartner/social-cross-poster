@@ -21,8 +21,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * UC-01 end-to-end through the security filter chain: login, workspace picker, workspace
- * dashboard, logout, CSRF and throttling (ADR-005, ADR-013).
+ * end-to-end through the security filter chain: login, workspace picker, workspace
+ * dashboard, logout, CSRF and throttling.
  */
 @SpringBootTest
 @AutoConfigureMockMvc

@@ -5,10 +5,9 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Tests for {@link BlueskyMentionContract} (UC-05 Bluesky slice, ADR-003 point 6): a
- * Bluesky handle identity yields a NATIVE {@code @handle} mention (DID facet resolved at
- * publish time by the publisher); anything else falls back to the display name and never
- * invents an identifier.
+ * Tests for {@link BlueskyMentionContract}: a Bluesky handle identity yields a NATIVE
+ * {@code @handle} mention (DID facet resolved at publish time by the publisher); anything
+ * else falls back to the display name and never invents an identifier.
  */
 class BlueskyMentionContractTest {
 

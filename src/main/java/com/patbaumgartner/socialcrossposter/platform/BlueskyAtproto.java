@@ -22,17 +22,16 @@ import com.patbaumgartner.socialcrossposter.notify.SsrfHostRules;
 
 /**
  * Shared, stateless AT Protocol resolution + HTTP helpers for the Bluesky probe and
- * publisher (UC-02 fourth slice / UC-05 Bluesky slice, arc42 section 8). Every host is
- * user- or DID-doc-controlled input and is validated with the shared
- * {@link SsrfHostRules}: hard-denied metadata names, fresh DNS resolution before each
- * call (DNS-rebinding safe), private/loopback/link-local/CGNAT denied unless the host is
- * on the operator allow-list {@code app.platforms.allowed-internal-hosts} (plain http
- * only for allow-listed hosts; https otherwise). Resolution chain: handle →
+ * publisher. Every host is user- or DID-doc-controlled input and is validated with the
+ * shared {@link SsrfHostRules}: hard-denied metadata names, fresh DNS resolution before
+ * each call (DNS-rebinding safe), private/loopback/link-local/CGNAT denied unless the
+ * host is on the operator allow-list {@code app.platforms.allowed-internal-hosts} (plain
+ * http only for allow-listed hosts; https otherwise). Resolution chain: handle →
  * {@code /.well-known/atproto-did} → DID document ({@code did:web} →
  * {@code https://<handle>/did.json}, {@code did:plc} →
  * {@code https://plc.directory/<did>}, fixed trusted host) → PDS {@code serviceEndpoint}
  * (third-party-controlled, SSRF-checked the same way). All failures are sanitized
- * {@link ProbeException}s that never contain credentials or response bodies (ADR-007).
+ * {@link ProbeException}s that never contain credentials or response bodies.
  */
 @Component
 public class BlueskyAtproto {
@@ -183,7 +182,7 @@ public class BlueskyAtproto {
 
 	/**
 	 * POST a JSON body and return the raw response body together with the HTTP status, so
-	 * the caller can classify the outcome (ADR-015) without leaking the body (ADR-007).
+	 * the caller can classify the outcome without leaking the body.
 	 */
 	public record RawResponse(int status, String body) {
 	}
@@ -203,7 +202,7 @@ public class BlueskyAtproto {
 		}
 		catch (RestClientResponseException ex) {
 			// the body is kept for internal classification only (e.g. duplicate-rkey
-			// detection) — callers must never put it into result details (ADR-007)
+			// detection) — callers must never put it into result details
 			return new RawResponse(ex.getStatusCode().value(), ex.getResponseBodyAsString());
 		}
 		catch (ResourceAccessException ex) {

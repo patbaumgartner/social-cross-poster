@@ -13,14 +13,14 @@ import com.patbaumgartner.socialcrossposter.publish.Delivery;
 import com.patbaumgartner.socialcrossposter.scheduling.PublicationSchedule;
 
 /**
- * In-app notification events (UC-12, ADR-004, ADR-013, ADR-015). Events are durable,
- * deduplicated per workspace by {@code event_key} (step 2) and redacted — summaries carry
- * workspace/destination identity and a safe category only, never draft text, tokens, raw
- * provider bodies or signed URLs (alternative flow 4). Recording is idempotent: the same
- * event key returns the existing event. Every newly recorded event also enqueues one
- * deduplicated outbox row per enabled, category-interested webhook/SMTP channel
- * (second/third slice); in-app events remain authoritative and are shown on the workspace
- * dashboard (step 5). All access is workspace-scoped (ADR-013).
+ * In-app notification events. Events are durable, deduplicated per workspace by
+ * {@code event_key} (step 2) and redacted — summaries carry workspace/destination
+ * identity and a safe category only, never draft text, tokens, raw provider bodies or
+ * signed URLs (alternative flow 4). Recording is idempotent: the same event key returns
+ * the existing event. Every newly recorded event also enqueues one deduplicated outbox
+ * row per enabled, category-interested webhook/SMTP channel (second/third slice); in-app
+ * events remain authoritative and are shown on the workspace dashboard (step 5). All
+ * access is workspace-scoped.
  */
 @Service
 public class NotificationService {
@@ -65,11 +65,10 @@ public class NotificationService {
 
 	/**
 	 * Records an event, deduplicated by {@code (workspaceId, eventKey)}: if the event
-	 * already exists the existing row is returned and nothing is written (UC-12 step 2).
-	 * A newly recorded event also enqueues deduplicated outbox rows per enabled,
+	 * already exists the existing row is returned and nothing is written. A newly
+	 * recorded event also enqueues deduplicated outbox rows per enabled
 	 * category-interested channel (second/third slice); enqueueing is idempotent, and
-	 * delivery failures never create events, so this cannot recurse (UC-12 alternative
-	 * flow 3).
+	 * delivery failures never create events, so this cannot recurse (alternative flow 3).
 	 */
 	@Transactional
 	public NotificationEvent record(Long workspaceId, String eventKey, String category, Long publicationId,
@@ -91,7 +90,7 @@ public class NotificationService {
 	}
 
 	/**
-	 * A delivery failed but retries remain (UC-12 trigger); deduplicated per delivery.
+	 * A delivery failed but retries remain; deduplicated per delivery.
 	 */
 	public NotificationEvent notifyDeliveryFailed(Long workspaceId, Delivery delivery) {
 		return record(workspaceId, "delivery:" + delivery.id() + ":failed", C_DELIVERY_FAILED, delivery.publicationId(),
@@ -128,8 +127,8 @@ public class NotificationService {
 	}
 
 	/**
-	 * A schedule expired beyond the scheduled instant + 15 min (UC-12 trigger: overdue
-	 * schedule, ADR-016).
+	 * A schedule expired beyond the scheduled instant + 15 min ( trigger: overdue
+	 * schedule, ).
 	 */
 	public NotificationEvent notifyScheduleExpired(Long workspaceId, PublicationSchedule schedule) {
 		return record(workspaceId, "schedule:" + schedule.id() + ":expired", C_SCHEDULE_EXPIRED, null, null,
@@ -138,8 +137,8 @@ public class NotificationService {
 	}
 
 	/**
-	 * A schedule's approved payload changed since approval (UC-12 trigger: capability
-	 * review, UC-10 step 5).
+	 * A schedule's approved payload changed since approval ( trigger: capability review
+	 * step 5).
 	 */
 	public NotificationEvent notifyScheduleNeedsReview(Long workspaceId, PublicationSchedule schedule) {
 		return record(workspaceId, "schedule:" + schedule.id() + ":needs-review", C_SCHEDULE_NEEDS_REVIEW, null, null,
@@ -148,10 +147,9 @@ public class NotificationService {
 	}
 
 	/**
-	 * A connection's health check failed (UC-12 trigger list: connection/bridge failure).
-	 * Episode-sequenced key {@code connection:<id>:failed:<n>}: a repeated failure after
-	 * a recovery is a fresh event, while the unique constraint still deduplicates a
-	 * repeated transition.
+	 * A connection's health check failed. Episode-sequenced key
+	 * {@code connection:<id>:failed:<n>}: a repeated failure after a recovery is a fresh
+	 * event, while the unique constraint still deduplicates a repeated transition.
 	 */
 	public NotificationEvent notifyConnectionFailed(Long workspaceId, Connection connection) {
 		long episode = this.events.countByWorkspaceIdAndEventKeyStartingWith(workspaceId,
@@ -174,14 +172,13 @@ public class NotificationService {
 	/**
 	 * A delivery stayed UNKNOWN after reconciliation — the outage class: the provider
 	 * answered 5xx or could not be reached, so other deliveries to the same platform are
-	 * likely affected too (UC-12 alternative flow 6). Records one redacted, rate-limited
-	 * summary per workspace, platform and UTC hour: the key
-	 * {@code outage:<platform>:<hour>} lets the {@code (workspace_id, event_key)} unique
-	 * constraint allow at most one summary per bucket while every workspace keeps its own
-	 * visibility. Confirmed 4xx rejections (FAILED) are not outages and stay
-	 * per-delivery. The summary carries only the platform, the hour window and the
-	 * first-seen delivery id — never payload text or provider bodies (alternative flow
-	 * 4).
+	 * likely affected too. Records one redacted, rate-limited summary per workspace
+	 * platform and UTC hour: the key {@code outage:<platform>:<hour>} lets the
+	 * {@code (workspace_id, event_key)} unique constraint allow at most one summary per
+	 * bucket while every workspace keeps its own visibility. Confirmed 4xx rejections
+	 * (FAILED) are not outages and stay per-delivery. The summary carries only the
+	 * platform, the hour window and the first-seen delivery id — never payload text or
+	 * provider bodies (alternative flow 4).
 	 */
 	public NotificationEvent notifyProviderOutage(Long workspaceId, Delivery delivery, OffsetDateTime now) {
 		String bucket = OUTAGE_HOUR_BUCKET.format(now.toInstant());

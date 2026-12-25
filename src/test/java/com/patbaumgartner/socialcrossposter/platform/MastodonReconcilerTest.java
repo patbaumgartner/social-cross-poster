@@ -18,10 +18,10 @@ import org.springframework.web.client.RestClient;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Tests for {@link MastodonReconciler} (UC-07 Mastodon slice) against a real local
- * {@link HttpServer} on 127.0.0.1 (allow-listed in test config): reconciliation replays
- * the exact frozen payload with the SAME {@code Idempotency-Key} (Mastodon deduplicates
- * by it, so this is never a blind retry), a 200 with a status id is CONFIRMED as
+ * Tests for {@link MastodonReconciler} against a real local {@link HttpServer} on
+ * 127.0.0.1 (allow-listed in test config): reconciliation replays the exact frozen
+ * payload with the SAME {@code Idempotency-Key} (Mastodon deduplicates by it, so this is
+ * never a blind retry), a 200 with a status id is CONFIRMED as
  * {@code mastodon:status:<id>}, rejections/5xx/transport are INCONCLUSIVE with sanitized
  * details (never the token), media deliveries re-upload then replay, and a hostile
  * instance host is rejected by the shared SSRF rules without any HTTP call.

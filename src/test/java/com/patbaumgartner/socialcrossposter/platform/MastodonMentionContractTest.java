@@ -5,10 +5,9 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Tests for {@link MastodonMentionContract} (UC-05 Mastodon slice, ADR-003 point 6): a
- * full {@code user@instance} handle (or handle + host split form) is a NATIVE
- * {@code @user@instance} mention; anything else falls back to the display name with a
- * note, and no identifier is ever invented.
+ * Tests for {@link MastodonMentionContract}: a full {@code user@instance} handle (or
+ * handle + host split form) is a NATIVE {@code @user@instance} mention; anything else
+ * falls back to the display name with a note, and no identifier is ever invented.
  */
 class MastodonMentionContractTest {
 

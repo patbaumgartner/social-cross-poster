@@ -7,12 +7,11 @@ import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * One durable, deduplicated, redacted in-app notification event (UC-12, ADR-013,
- * ADR-015). {@code eventKey} is unique per workspace, so recording the same event twice
- * is a no-op. {@code summary} never contains draft text, images, prompts, tokens, raw
- * provider bodies or signed URLs (UC-12 alternative flow 4). The optional
- * publication/delivery/schedule/connection links let the dashboard link to the
- * authenticated detail view (UC-12 step 3).
+ * One durable, deduplicated, redacted in-app notification event. {@code eventKey} is
+ * unique per workspace, so recording the same event twice is a no-op. {@code summary}
+ * never contains draft text, images, prompts, tokens, raw provider bodies or signed URLs.
+ * The optional publication/delivery/schedule/connection links let the dashboard link to
+ * the authenticated detail view.
  */
 @Table("notification_event")
 public record NotificationEvent(@Id @Column("id") Long id, @Column("workspace_id") Long workspaceId,

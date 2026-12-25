@@ -12,19 +12,18 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
- * Mastodon probe (UC-02 second slice, ADR-001/ADR-006): validates a pasted
- * {@code <instance-host> <access-token>} pair through the documented read-only
- * {@code GET /api/v1/accounts/verify_credentials} endpoint of that instance and returns
- * the verified principal as the full {@code acct} ({@code user@instance}). The instance
- * host is user input, so it is validated with the shared SsrfHostRules (same policy as
- * the outbound webhook guard, arc42 section 8): no userinfo/path, hard-denied metadata
- * names, fresh DNS resolution checked before the call (DNS-rebinding safe), and
- * private/loopback/link-local/CGNAT addresses denied unless the host is on the operator
- * allow-list {@code app.platforms.allowed-internal-hosts} (https only outside it). The
- * token travels solely in the Authorization header of this one call, is never logged or
- * returned, and failures are sanitized. The bean is stateless (PlatformProbe contract).
- * Publishing/mentions for Mastodon are separate later slices — without a wired
- * {@link PlatformPublisher} a destination fails closed at publish time.
+ * Mastodon probe: validates a pasted {@code <instance-host> <access-token>} pair through
+ * the documented read-only {@code GET /api/v1/accounts/verify_credentials} endpoint of
+ * that instance and returns the verified principal as the full {@code acct}
+ * ({@code user@instance}). The instance host is user input, so it is validated with the
+ * shared SsrfHostRules (same policy as the outbound webhook guard, arc42 section 8): no
+ * userinfo/path, hard-denied metadata names, fresh DNS resolution checked before the call
+ * (DNS-rebinding safe), and private/loopback/link-local/CGNAT addresses denied unless the
+ * host is on the operator allow-list {@code app.platforms.allowed-internal-hosts} (https
+ * only outside it). The token travels solely in the Authorization header of this one
+ * call, is never logged or returned, and failures are sanitized. The bean is stateless
+ * (PlatformProbe contract). Publishing/mentions for Mastodon are separate later slices —
+ * without a wired {@link PlatformPublisher} a destination fails closed at publish time.
  */
 @Component
 public class MastodonProbe implements PlatformProbe {
@@ -60,7 +59,7 @@ public class MastodonProbe implements PlatformProbe {
 	@Override
 	public ProbeResult probe(String mode, String credential) {
 		// pasted: the owner pastes '<instance-host> <access-token>'; oauth: the same
-		// pair after the authorization-code callback completed (UC-02 third slice)
+		// pair after the authorization-code callback completed
 		if (!"pasted".equals(mode) && !"oauth".equals(mode)) {
 			throw new ProbeException("Mastodon credentials are pasted as '<instance-host> <access-token>'.");
 		}
@@ -95,7 +94,7 @@ public class MastodonProbe implements PlatformProbe {
 			throw ex;
 		}
 		catch (RestClientResponseException ex) {
-			// sanitized: never the body, never the token (ADR-007)
+			// sanitized: never the body, never the token
 			throw new ProbeException(
 					"Mastodon instance rejected the access token (HTTP " + ex.getStatusCode().value() + ").", ex);
 		}

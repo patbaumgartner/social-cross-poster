@@ -27,11 +27,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 /**
- * Unit tests for {@link MediaService} (UC-13 first slice, ADR-008, ADR-013, ADR-016).
- * Repositories and {@link PostService} are mocked; file storage uses a real temp dir.
- * Covers upload validation (empty/oversize/type allow-list), sha256 dedup, current-
- * revision-only attach/detach with mandatory alt text, and referenced-asset delete
- * protection.
+ * Unit tests for {@link MediaService}. Repositories and {@link PostService} are mocked;
+ * file storage uses a real temp dir. Covers upload validation (empty/oversize/type
+ * allow-list), sha256 dedup, current- revision-only attach/detach with mandatory alt
+ * text, and referenced-asset delete protection.
  */
 class MediaServiceTest {
 
@@ -105,7 +104,7 @@ class MediaServiceTest {
 		given(this.assets.findByWorkspaceIdAndSha256(WS, asset.sha256())).willReturn(Optional.of(asset));
 		Path dir = this.tempDir.resolve(WS.toString());
 
-		// private original keeps the metadata (ADR-008/ADR-016), derivative is stripped
+		// private original keeps the metadata, derivative is stripped
 		assertThat(Files.readAllBytes(dir.resolve(asset.sha256()))).isEqualTo(PNG);
 		assertThat(new String(PNG, StandardCharsets.ISO_8859_1)).contains("GPS: 48.1867N");
 		byte[] outgoing = this.service.outgoingBytes(WS, asset.sha256());
@@ -113,7 +112,7 @@ class MediaServiceTest {
 			.doesNotContain("tEXt");
 		assertThat(Files.readAllBytes(dir.resolve("out-" + asset.sha256()))).isEqualTo(outgoing);
 
-		// outgoingBytes is hash-validated and workspace-scoped (fail-closed, ADR-013)
+		// outgoingBytes is hash-validated and workspace-scoped
 		assertThatThrownBy(() -> this.service.outgoingBytes(WS, "not-a-hash")).isInstanceOf(MediaException.class)
 			.hasMessageContaining("hash");
 		assertThatThrownBy(() -> this.service.outgoingBytes(999L, asset.sha256())).isInstanceOf(MediaException.class)
@@ -165,7 +164,7 @@ class MediaServiceTest {
 			.isInstanceOf(MediaException.class)
 			.hasMessageContaining("alt text");
 
-		// a non-current revision fails closed (ADR-015)
+		// a non-current revision fails closed
 		given(this.posts.requireRevision(WS, POST_ID, 21L))
 			.willReturn(new PostRevision(21L, WS, POST_ID, 2, "hello", NOW));
 		assertThatThrownBy(() -> this.service.attach(WS, POST_ID, 21L, MEDIA_ID, "alt"))

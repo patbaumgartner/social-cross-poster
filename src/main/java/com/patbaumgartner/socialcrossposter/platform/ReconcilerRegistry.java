@@ -8,9 +8,9 @@ import java.util.TreeMap;
 import org.springframework.stereotype.Component;
 
 /**
- * Registry of the available {@link PlatformReconciler}s, keyed by platform (ADR-001),
- * mirroring {@link PublisherRegistry}. The index is rebuilt on access because reconcilers
- * are stateless beans (including test overrides).
+ * Registry of the available {@link PlatformReconciler}s, keyed by platform, mirroring
+ * {@link PublisherRegistry}. The index is rebuilt on access because reconcilers are
+ * stateless beans (including test overrides).
  */
 @Component
 public class ReconcilerRegistry {

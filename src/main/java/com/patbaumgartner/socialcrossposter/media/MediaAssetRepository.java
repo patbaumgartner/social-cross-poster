@@ -5,7 +5,7 @@ import java.util.Optional;
 
 import org.springframework.data.repository.CrudRepository;
 
-/** Workspace-scoped access to private media assets (ADR-013). */
+/** Workspace-scoped access to private media assets. */
 public interface MediaAssetRepository extends CrudRepository<MediaAsset, Long> {
 
 	Optional<MediaAsset> findByIdAndWorkspaceId(Long id, Long workspaceId);

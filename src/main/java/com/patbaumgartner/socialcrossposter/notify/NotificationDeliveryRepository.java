@@ -9,9 +9,9 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
 
 /**
- * Workspace-scoped access to the notification outbox (UC-12 second slice, ADR-013,
- * ADR-015). The {@code (event_id, channel_id)} unique constraint is the idempotency
- * backstop: the same event is never queued twice for the same channel.
+ * Workspace-scoped access to the notification outbox. The {@code (event_id, channel_id)}
+ * unique constraint is the idempotency backstop: the same event is never queued twice for
+ * the same channel.
  */
 public interface NotificationDeliveryRepository extends CrudRepository<NotificationDelivery, Long> {
 

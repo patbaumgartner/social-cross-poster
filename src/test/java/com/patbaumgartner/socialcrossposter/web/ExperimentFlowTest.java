@@ -32,12 +32,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * UC-14 fifth slice end-to-end with the opt-in flag ON and a feasibility record for
+ * fifth slice end-to-end with the opt-in flag ON and a feasibility record for
  * {@code signal} but no wired bridge adapter: the protected setup page at
  * {@code /w/{slug}/experiments} requires the owner login, lists every experimental target
  * with the permanent label and its precise unavailability reason, renders no pairing
- * form, and the pair action fails closed without persisting anything (UC-14 alternative
- * flow 1 — no pairing endpoint or wizard is fabricated).
+ * form, and the pair action fails closed without persisting anything (alternative flow 1
+ * — no pairing endpoint or wizard is fabricated).
  */
 @SpringBootTest
 @AutoConfigureMockMvc

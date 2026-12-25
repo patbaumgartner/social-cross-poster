@@ -19,19 +19,19 @@ import com.patbaumgartner.socialcrossposter.notify.NotificationException;
 import com.patbaumgartner.socialcrossposter.notify.SsrfHostRules;
 
 /**
- * LinkedIn verification gate (UC-02 sixth slice, ADR-001/ADR-006): validates a pasted
- * LinkedIn access token through the documented read-only {@code GET /v2/me} on the fixed
- * LinkedIn REST API base and returns the stable member id as the provider principal — no
- * post is ever created. Because the token is LinkedIn-scoped, it is only ever sent to the
- * configured API base; that host is validated with the shared {@link SsrfHostRules}
- * (fresh DNS per call, metadata/private/loopback denied unless allow-listed via
- * {@code app.platforms.allowed-internal-hosts} — plain http only for allow-listed hosts,
+ * LinkedIn verification gate: validates a pasted LinkedIn access token through the
+ * documented read-only {@code GET /v2/me} on the fixed LinkedIn REST API base and returns
+ * the stable member id as the provider principal — no post is ever created. Because the
+ * token is LinkedIn-scoped, it is only ever sent to the configured API base; that host is
+ * validated with the shared {@link SsrfHostRules} (fresh DNS per call
+ * metadata/private/loopback denied unless allow-listed via
+ * {@code app.platforms.allowed-internal-hosts} — plain http only for allow-listed hosts
  * which is how tests point the probe at a local server; arc42 section 8). The token
  * travels only in the Authorization header of the one read call, is never logged or
- * returned, and all failures are sanitized {@link ProbeException}s (ADR-007). The bean is
- * stateless (PlatformProbe contract). Publishing is wired by {@link LinkedInPublisher}
- * (UC-05 continuation), which reuses the {@link #validatedBase} SSRF validation so the
- * LinkedIn-scoped token is only ever sent to the configured API base.
+ * returned, and all failures are sanitized {@link ProbeException}s. The bean is stateless
+ * (PlatformProbe contract). Publishing is wired by {@link LinkedInPublisher}, which
+ * reuses the {@link #validatedBase} SSRF validation so the LinkedIn-scoped token is only
+ * ever sent to the configured API base.
  */
 @Component
 public class LinkedInProbe implements PlatformProbe {
@@ -57,7 +57,7 @@ public class LinkedInProbe implements PlatformProbe {
 	@Override
 	public Set<String> supportedModes() {
 		// pasted: the owner pastes '<access-token>'; oauth: the bare access token after
-		// the authorization-code callback completed (UC-02 seventh slice) — same
+		// the authorization-code callback completed — same
 		// verification, because the LinkedIn credential shape is always a single token
 		return Set.of("pasted", "oauth");
 	}

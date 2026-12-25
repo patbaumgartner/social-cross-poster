@@ -70,16 +70,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * UC-08 first slice end-to-end (ADR-013, ADR-015): on a confirmed (SUCCESS + external
- * ref) delivery the edit form opens the last confirmed payload, applying a replacement
- * queues a SEPARATE remote action whose redacted attempt is appended while the original
- * delivery stays untouched (ADR-015), the delete page asks for explicit confirmation
- * showing destination and external identity, over-limit replacement text fails closed
- * without creating an action, non-confirmed deliveries are not editable, a second active
- * action is blocked, foreign workspaces and unknown slugs fail closed, and actions the
- * platform actor does not support stay disabled with an explanation. Both the telegram
- * publisher and the telegram remote actor are mocked; the stored secret is really
- * sealed/opened through {@link SecretCipher}.
+ * On a confirmed (SUCCESS + external ref) delivery the edit form opens the last confirmed
+ * payload, applying a replacement queues a SEPARATE remote action whose redacted attempt
+ * is appended while the original delivery stays untouched the delete page asks for
+ * explicit confirmation showing destination and external identity, over-limit replacement
+ * text fails closed without creating an action non-confirmed deliveries are not editable,
+ * a second active action is blocked, foreign workspaces and unknown slugs fail closed,
+ * and actions the platform actor does not support stay disabled with an explanation. Both
+ * the telegram publisher and the telegram remote actor are mocked; the stored secret is
+ * really sealed/opened through {@link SecretCipher}.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -165,7 +164,7 @@ class RemoteActionFlowTest {
 	void resetState() {
 		// notification_event references publication/delivery/schedule, so it goes first.
 		// notification_delivery references notification_event/notification_channel —
-		// delete outbox rows and channels first (FK-safe order, UC-12 second slice).
+		// delete outbox rows and channels first.
 		this.notificationDeliveries.deleteAll();
 		this.notificationChannels.deleteAll();
 		this.notificationEvents.deleteAll();
@@ -243,7 +242,7 @@ class RemoteActionFlowTest {
 		assertThat(actionAttempts.get(0).stage()).isEqualTo("edit");
 		assertThat(actionAttempts.get(0).outcome()).isEqualTo("SUCCESS");
 
-		// ADR-015: the original delivery is preserved untouched.
+		// the original delivery is preserved untouched.
 		Delivery delivery = this.deliveries.findByIdAndWorkspaceId(seeded.deliveryId(), workspaceId).orElseThrow();
 		assertThat(delivery.state()).isEqualTo("SUCCESS");
 		assertThat(delivery.payloadText()).isEqualTo("hello");
@@ -348,7 +347,7 @@ class RemoteActionFlowTest {
 		assertThat(actionAttempts).hasSize(1);
 		assertThat(actionAttempts.get(0).stage()).isEqualTo("delete");
 
-		// ADR-015: the confirmed delivery is NOT turned into FAILED by the remote delete.
+		// the confirmed delivery is NOT turned into FAILED by the remote delete.
 		Delivery delivery = this.deliveries.findByIdAndWorkspaceId(seeded.deliveryId(), workspaceId).orElseThrow();
 		assertThat(delivery.state()).isEqualTo("SUCCESS");
 		assertThat(delivery.payloadText()).isEqualTo("hello");

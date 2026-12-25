@@ -40,20 +40,19 @@ import com.patbaumgartner.socialcrossposter.workspace.Workspace;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 
 /**
- * UC-06 first slice + UC-07 owner actions: {@code GET /w/{slug}/history} lists
- * publications with content summary, timestamps, aggregate state and per-destination
- * states, filterable by account, platform, state, text and date range with pagination
- * (UC-06 steps 1-2). {@code GET /w/{slug}/history/{id}} shows the approved revision and
- * the actual per-destination payloads, provider identity, external references, redacted
- * attempts, the durable job state (step 3) and the remote actions of each delivery (UC-08
- * step 5). {@code POST .../deliveries/{deliveryId}/retry} and {@code .../reconcile} are
- * the explicit UC-07 owner actions. {@code GET|POST .../deliveries/{deliveryId}/edit} and
- * {@code .../delete} are the UC-08 verified remote edit/delete actions: the edit form
- * opens the last confirmed payload, the delete page asks for explicit confirmation
- * showing destination and external identity (steps 2-3), and execution queues a separate
- * remote action that never rewrites the original delivery (step 4, ADR-015). Every route
- * carries the explicit workspace slug; unknown slugs or foreign ids fail closed
- * (ADR-013). Duplicate-into-draft lands with UC-11.
+ * {@code GET /w/{slug}/history} lists publications with content summary, timestamps,
+ * aggregate state and per-destination states, filterable by account, platform, state,
+ * text and date range with pagination. {@code GET /w/{slug}/history/{id}} shows the
+ * approved revision and the actual per-destination payloads, provider identity, external
+ * references, redacted attempts, the durable job state (step 3) and the remote actions of
+ * each delivery ( step 5). {@code POST.../deliveries/{deliveryId}/retry} and
+ * {@code.../reconcile} are the explicit owner actions.
+ * {@code GET|POST.../deliveries/{deliveryId}/edit} and {@code.../delete} are the verified
+ * remote edit/delete actions: the edit form opens the last confirmed payload, the delete
+ * page asks for explicit confirmation showing destination and external identity (steps
+ * 2-3), and execution queues a separate remote action that never rewrites the original
+ * delivery. Every route carries the explicit workspace slug; unknown slugs or foreign ids
+ * fail closed. Duplicate-into-draft lands with.
  */
 @Controller
 public class HistoryController {
@@ -89,7 +88,7 @@ public class HistoryController {
 		this.remoteActions = remoteActions;
 	}
 
-	/** History list with filters + pagination (UC-06 steps 1-2). */
+	/** History list with filters + pagination. */
 	@GetMapping("/w/{slug}/history")
 	public String list(@PathVariable String slug, @RequestParam(required = false) Long account,
 			@RequestParam(required = false) String platform, @RequestParam(required = false) String state,
@@ -105,7 +104,7 @@ public class HistoryController {
 			model.addAttribute("accounts", this.connections.listDestinations(workspace.id()));
 			model.addAttribute("platforms", this.history.platformsOf(workspace.id()));
 			model.addAttribute("states", STATES);
-			// UC-14: permanent experimental label for whatsapp-status/signal deliveries
+			// permanent experimental label for whatsapp-status/signal deliveries
 			model.addAttribute("experimentalPlatforms", ExperimentalPlatforms.experimentalKeys());
 			model.addAttribute("experimentalLabel", ExperimentalPlatforms.LABEL);
 			model.addAttribute("account", account);
@@ -119,9 +118,8 @@ public class HistoryController {
 	}
 
 	/**
-	 * Publication detail (UC-06 step 3 + UC-07 job state + UC-08 remote actions). A
-	 * foreign/cross-workspace id fails closed back to the history list with an error
-	 * (ADR-013) — no content is returned.
+	 * Publication detail. A foreign/cross-workspace id fails closed back to the history
+	 * list with an error — no content is returned.
 	 */
 	@GetMapping("/w/{slug}/history/{id}")
 	public String detail(@PathVariable String slug, @PathVariable Long id, Model model, RedirectAttributes redirect) {
@@ -151,7 +149,7 @@ public class HistoryController {
 				model.addAttribute("actionsByDelivery", actionsByDelivery);
 				model.addAttribute("canEditByDelivery", canEditByDelivery);
 				model.addAttribute("canDeleteByDelivery", canDeleteByDelivery);
-				// UC-14: permanent experimental label for whatsapp-status/signal
+				// permanent experimental label for whatsapp-status/signal
 				// deliveries
 				model.addAttribute("experimentalPlatforms", ExperimentalPlatforms.experimentalKeys());
 				model.addAttribute("experimentalLabel", ExperimentalPlatforms.LABEL);
@@ -165,9 +163,9 @@ public class HistoryController {
 	}
 
 	/**
-	 * Owner retry action (UC-07 step 1): schedules a durable retry of one retryable
-	 * delivery now (RETRY_WAIT + PENDING job). Guards — non-retryable state, exhausted
-	 * attempt budget, live worker lease — surface as an error flash (ADR-013).
+	 * Owner retry action: schedules a durable retry of one retryable delivery now
+	 * (RETRY_WAIT + PENDING job). Guards — non-retryable state, exhausted attempt budget
+	 * live worker lease — surface as an error flash.
 	 */
 	@PostMapping("/w/{slug}/history/{publicationId}/deliveries/{deliveryId}/retry")
 	public String retry(@PathVariable String slug, @PathVariable Long publicationId, @PathVariable Long deliveryId,
@@ -186,8 +184,8 @@ public class HistoryController {
 	}
 
 	/**
-	 * Owner reconcile action (UC-07 step 2): resolves an UNKNOWN/NEEDS_ATTENTION delivery
-	 * through the platform's verified read-back (never a blind retry).
+	 * Owner reconcile action: resolves an UNKNOWN/NEEDS_ATTENTION delivery through the
+	 * platform's verified read-back (never a blind retry).
 	 */
 	@PostMapping("/w/{slug}/history/{publicationId}/deliveries/{deliveryId}/reconcile")
 	public String reconcile(@PathVariable String slug, @PathVariable Long publicationId, @PathVariable Long deliveryId,
@@ -206,9 +204,9 @@ public class HistoryController {
 	}
 
 	/**
-	 * Remote edit form (UC-08 step 2): opens the last confirmed payload of a confirmed
-	 * delivery for an action-specific replacement. Only reachable when the platform actor
-	 * supports EDIT for this delivery; anything else fails closed to the detail.
+	 * Remote edit form: opens the last confirmed payload of a confirmed delivery for an
+	 * action-specific replacement. Only reachable when the platform actor supports EDIT
+	 * for this delivery; anything else fails closed to the detail.
 	 */
 	@GetMapping("/w/{slug}/history/{publicationId}/deliveries/{deliveryId}/edit")
 	public String editForm(@PathVariable String slug, @PathVariable Long publicationId, @PathVariable Long deliveryId,
@@ -235,9 +233,9 @@ public class HistoryController {
 	}
 
 	/**
-	 * Owner remote edit action (UC-08 steps 2 + 4): validates the exact replacement
-	 * against the platform text rules and executes a separate remote action
-	 * synchronously. The original delivery is preserved (ADR-015).
+	 * Owner remote edit action: validates the exact replacement against the platform text
+	 * rules and executes a separate remote action synchronously. The original delivery is
+	 * preserved.
 	 */
 	@PostMapping("/w/{slug}/history/{publicationId}/deliveries/{deliveryId}/edit")
 	public String edit(@PathVariable String slug, @PathVariable Long publicationId, @PathVariable Long deliveryId,
@@ -257,8 +255,8 @@ public class HistoryController {
 	}
 
 	/**
-	 * Remote delete confirmation (UC-08 step 3): shows the destination and the external
-	 * post identity and asks for explicit confirmation before any remote write.
+	 * Remote delete confirmation: shows the destination and the external post identity
+	 * and asks for explicit confirmation before any remote write.
 	 */
 	@GetMapping("/w/{slug}/history/{publicationId}/deliveries/{deliveryId}/delete")
 	public String deleteForm(@PathVariable String slug, @PathVariable Long publicationId, @PathVariable Long deliveryId,
@@ -284,8 +282,8 @@ public class HistoryController {
 	}
 
 	/**
-	 * Owner remote delete action (UC-08 steps 3 + 4): executes a separate remote action
-	 * synchronously; a provider rejection never changes the formerly SUCCESS delivery.
+	 * Owner remote delete action: executes a separate remote action synchronously; a
+	 * provider rejection never changes the formerly SUCCESS delivery.
 	 */
 	@PostMapping("/w/{slug}/history/{publicationId}/deliveries/{deliveryId}/delete")
 	public String delete(@PathVariable String slug, @PathVariable Long publicationId, @PathVariable Long deliveryId,

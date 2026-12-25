@@ -6,13 +6,13 @@ spring:
     username: ${DB_USER:socialcrossposter}
     password: ${DB_PASSWORD:}
     hikari:
-      # Conservative pooling on a single NAS instance (ADR-009).
+      # Conservative pooling on a single NAS instance.
       maximum-pool-size: 5
   flyway:
     enabled: true
   servlet:
     multipart:
-      # UC-13 media uploads: capped at the app.media.max-bytes limit (10 MB default).
+      # media uploads: capped at the app.media.max-bytes limit (10 MB default).
       max-file-size: 10MB
       max-request-size: 12MB
     session:
@@ -23,11 +23,11 @@ spring:
 server:
   port: 8080
   # Forwarded headers are accepted only from configured trusted proxies
-  # (ADR-005); the baseline deployment terminates TLS in front without forwarding.
+  # The baseline deployment terminates TLS in front without forwarding.
   forward-headers-strategy: none
 
 management:
-  # Management/Actuator stays on a separate internal/loopback listener (ADR-005).
+  # Management/Actuator stays on a separate internal/loopback listener.
   server:
     port: 8081
   endpoints:
@@ -36,16 +36,16 @@ management:
         include: health
 
 app:
-  # Public origin of this installation, used for provider callbacks (ADR-008).
+  # Public origin of this installation, used for provider callbacks.
   base-url: ${APP_BASE_URL:http://localhost:8080}
   # APP_USER / APP_PASSWORD_HASH are intentionally not defaulted here: missing
-  # owner credentials fail startup closed (ADR-005).
+  # owner credentials fail startup closed.
   # APP_SECRETS_KEY (base64, 32 bytes, AES-256) and APP_SECRETS_KEY_ID (default
   # "v1") likewise have no default: workspace secrets cannot be encrypted or
   # decrypted without an externally supplied versioned key, so startup fails
-  # closed without them (ADR-007). The key is supplied via the protected
+  # closed without them. The key is supplied via the protected
   # environment/secret files, never stored in the database or this file.
-  # Durable retry worker (UC-07, ADR-015): APP_WORKER_ENABLED=false disables the
+  # Durable retry worker: APP_WORKER_ENABLED=false disables the
   # scheduled worker (tests drive DeliveryJobService.runDueJobs manually).
   worker:
     enabled: ${APP_WORKER_ENABLED:true}
@@ -57,15 +57,15 @@ app:
     backoff-cap-seconds: ${APP_WORKER_BACKOFF_CAP_SECONDS:3600}
     instance-id: ${APP_WORKER_INSTANCE_ID:}
   media:
-    # Private source media only (ADR-008, UC-13): local disk, authenticated download,
+    # Private source media only: local disk, authenticated download
     # never a permanent public URL. In the baseline compose deployment this is a
     # dedicated volume (/data/media).
     dir: ${APP_MEDIA_DIR:data/media}
     max-bytes: ${APP_MEDIA_MAX_BYTES:10485760}
   import-grants:
-    # UC-13 fourth slice: short-lived revocable import grants (ADR-008 step 3).
+    # Short-lived revocable import grants.
     # Signed grant URLs are generated from the configured origin and signed with the
-    # versioned secrets key (ADR-007) — never hard-coded; a missing key fails startup
+    # versioned secrets key — never hard-coded; a missing key fails startup
     # closed. TTL is bounded; fetches per grant are rate-limited.
     base-url: ${app.base-url}
     signing-key: ${APP_SECRETS_KEY:}
@@ -74,25 +74,25 @@ app:
     max-fetches-per-window: ${APP_IMPORT_GRANTS_MAX_FETCHES_PER_WINDOW:10}
     window-seconds: ${APP_IMPORT_GRANTS_WINDOW_SECONDS:600}
   ai:
-    # UC-16 second slice: AI provider dispatch (ADR-014). The endpoint is
+    # AI provider dispatch. The endpoint is
     # operator-configured ONLY (never user/workspace input — arc42 section 8), so no
     # SSRF surface is introduced; APP_AI_REGION pins the provider's data-residency
-    # region and a workspace configured for a different region fails closed (ADR-016).
+    # region and a workspace configured for a different region fails closed.
     endpoint: ${APP_AI_ENDPOINT:https://api.openai.com}
     region: ${APP_AI_REGION:}
     timeout-ms: ${APP_AI_TIMEOUT_MS:30000}
     max-output-tokens: ${APP_AI_MAX_OUTPUT_TOKENS:4096}
-    # UC-16 third slice: unaccepted AI suggestions expire after this TTL (ADR-014 default 7 days).
+    # Unaccepted AI suggestions expire after this TTL.
     suggestion-ttl-days: ${APP_AI_SUGGESTION_TTL_DAYS:7}
   notify:
-    # UC-12 second + third slices: external webhook and SMTP notification channels
+    # External webhook and SMTP notification channels
     # (arc42 section 8 SSRF rules apply to both). APP_NOTIFY_WORKER_ENABLED=false
     # disables the scheduled outbox worker (tests drive
     # NotificationDeliveryService.runDue manually).
     worker-enabled: ${APP_NOTIFY_WORKER_ENABLED:true}
     poll-interval-ms: ${APP_NOTIFY_POLL_INTERVAL_MS:5000}
     initial-delay-ms: ${APP_NOTIFY_INITIAL_DELAY_MS:2000}
-    # UC-12 step 4: at most three total delivery attempts per (event, channel).
+    # At most three total delivery attempts per (event, channel).
     max-attempts: ${APP_NOTIFY_MAX_ATTEMPTS:3}
     backoff-base-seconds: ${APP_NOTIFY_BACKOFF_BASE_SECONDS:60}
     backoff-cap-seconds: ${APP_NOTIFY_BACKOFF_CAP_SECONDS:3600}
@@ -107,18 +107,18 @@ app:
     # for allow-listed hosts.
     allowed-internal-hosts: ${APP_NOTIFY_ALLOWED_INTERNAL_HOSTS:}
   platforms:
-    # UC-02 second slice: operator allow-list for instance-based platform probes
+    # Operator allow-list for instance-based platform probes
     # (Mastodon). Plain http instance hosts are accepted only for these; every other
     # host must be https and is checked against the shared SSRF host rules (arc42 §8).
     allowed-internal-hosts: ${APP_PLATFORMS_ALLOWED_INTERNAL_HOSTS:}
     probe-timeout-ms: ${APP_PLATFORMS_PROBE_TIMEOUT_MS:15000}
   oauth:
-    # UC-02 third slice: public base URL of this deployment (browser + provider reachable);
+    # Public base URL of this deployment (browser + provider reachable);
     # the OAuth redirect URI is <public-base-url>/oauth/callback. Grant lifetime bounds how
     # long a started OAuth flow stays valid.
     public-base-url: ${APP_OAUTH_PUBLIC_BASE_URL:http://localhost:8080}
     grant-ttl: ${APP_OAUTH_GRANT_TTL:10m}
-    # UC-02 seventh slice: LinkedIn has no dynamic client registration — register one app
+    # LinkedIn has no dynamic client registration — register one app
     # in the LinkedIn Developer Portal with redirect URL <public-base-url>/oauth/callback
     # and put its credentials here; without them the LinkedIn OAuth start fails closed.
     # base-url is the fixed OAuth host (SSRF-validated like every other host, arc42 §8).
@@ -127,16 +127,16 @@ app:
       client-secret: ${APP_OAUTH_LINKEDIN_CLIENT_SECRET:}
       base-url: ${APP_OAUTH_LINKEDIN_BASE_URL:https://www.linkedin.com}
   experimental:
-    # UC-14 / ADR-010: personal WhatsApp Status and Signal are feasibility-gated
+    # /: personal WhatsApp Status and Signal are feasibility-gated
     # experiments, off by default — the core release has no bridge dependency.
     # When enabled they are listed with a permanent "experimental / unofficial"
-    # label but stay unavailable until a bridge passes the ADR-010 feasibility
+    # label but stay unavailable until a bridge passes the feasibility
     # probe. WhatsApp Business is permanently excluded and never offered.
     # The locally protected pairing/setup path lives at /w/{slug}/experiments
     # (owner login + CSRF on the loopback-only deployment — no public pairing
     # UI); it stays closed until flag + record + wired bridge adapter all hold.
     enabled: ${APP_EXPERIMENTAL_ENABLED:false}
-    # Dated ADR-010 feasibility records, one entry per experimental platform key,
+    # Dated feasibility records, one entry per experimental platform key
     # e.g. APP_EXPERIMENTAL_FEASIBILITY_SIGNAL="2026-11-17 local probe record …".
     # Empty by default (no bridge has passed the probe). Excluded, non-experimental
     # or blank entries fail startup closed. A record alone does not open the gate:

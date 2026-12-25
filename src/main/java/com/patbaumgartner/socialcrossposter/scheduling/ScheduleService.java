@@ -36,29 +36,29 @@ import com.patbaumgartner.socialcrossposter.workspace.WorkspaceRepository;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 
 /**
- * One-time publication schedules (UC-10, ADR-004, ADR-009, ADR-013, ADR-016).
+ * One-time publication schedules.
  *
  * <p>
  * Approval (steps 1-3) freezes the current revision, its semantic payload hash and the
  * owner's explicit time choice: a local date/time plus an IANA timezone, resolved to a
  * UTC instant. DST is resolved before approval with an explicit owner choice — a gap is
  * rejected (never shifted automatically) and an overlap requires picking one of the two
- * valid offsets (never the earlier one automatically, ADR-016). The chosen local time,
- * timezone, offset-implied instant and a workspace-scoped submission key are persisted as
- * one PENDING {@link PublicationSchedule}.
+ * valid offsets. The chosen local time, timezone, offset-implied instant and a
+ * workspace-scoped submission key are persisted as one PENDING
+ * {@link PublicationSchedule}.
  *
  * <p>
  * Dispatch (step 4) happens in {@link #runDueSchedules}: when the UTC instant is due, at
  * most one publication is created for the schedule — the conditional claim (PENDING →
- * CREATED) lets exactly one worker win — and every delivery is executed through the
- * UC-05/UC-07 path without invoking AI. ADR-016: remote post-create is allowed only until
- * the scheduled instant + {@link #DISPATCH_CUTOFF} (15 minutes, inclusive); beyond it the
- * schedule becomes EXPIRED and renewed time approval is required — never an automatic
- * resend. If the semantic payload hash changed since approval (step 5), the schedule
- * becomes NEEDS_REVIEW instead of dispatching.
+ * CREATED) lets exactly one worker win — and every delivery is executed through the /
+ * path without invoking AI.: remote post-create is allowed only until the scheduled
+ * instant + {@link #DISPATCH_CUTOFF} (15 minutes, inclusive); beyond it the schedule
+ * becomes EXPIRED and renewed time approval is required — never an automatic resend. If
+ * the semantic payload hash changed since approval (step 5), the schedule becomes
+ * NEEDS_REVIEW instead of dispatching.
  *
  * <p>
- * All lookups are workspace-scoped and fail closed for foreign ids (ADR-013). Like
+ * All lookups are workspace-scoped and fail closed for foreign ids. Like
  * {@link DeliveryJobService#runDueJobs}, the worker loop commits each step separately —
  * no wrapping transaction across schedules — so one bad schedule cannot block the rest.
  */
@@ -77,8 +77,8 @@ public class ScheduleService {
 	public static final String S_NEEDS_REVIEW = "NEEDS_REVIEW";
 
 	/**
-	 * ADR-016: an approved one-time schedule permits remote post creation until the
-	 * scheduled UTC instant plus 15 minutes, inclusive.
+	 * an approved one-time schedule permits remote post creation until the scheduled UTC
+	 * instant plus 15 minutes, inclusive.
 	 */
 	public static final Duration DISPATCH_CUTOFF = Duration.ofMinutes(15);
 
@@ -114,16 +114,16 @@ public class ScheduleService {
 	}
 
 	/**
-	 * Approves and persists a one-time schedule (UC-10 steps 1-3) for the post's current
-	 * revision. The time must be a future local date/time in the given IANA timezone; DST
-	 * gaps are rejected and overlaps need an explicit {@code offsetChoice} (e.g.
-	 * {@code +02:00}) — never chosen automatically (ADR-016). Blocking previews and
-	 * missing destinations fail before anything is persisted.
+	 * Approves and persists a one-time schedule for the post's current revision. The time
+	 * must be a future local date/time in the given IANA timezone; DST gaps are rejected
+	 * and overlaps need an explicit {@code offsetChoice} (e.g. {@code +02:00}) — never
+	 * chosen automatically. Blocking previews and missing destinations fail before
+	 * anything is persisted.
 	 */
 	@Transactional
 	public PublicationSchedule schedule(Long workspaceId, Long postId, String localDateTime, String timezone,
 			String offsetChoice) {
-		// UC-15 step 6: an archived workspace blocks new scheduling (assertActive throws
+		// An archived workspace blocks new scheduling (assertActive throws
 		// a sanitized WorkspaceException the web layer flashes).
 		WorkspaceService.assertActive(
 				this.workspaces.findById(workspaceId).orElseThrow(() -> new ScheduleException("Unknown workspace.")));
@@ -164,17 +164,17 @@ public class ScheduleService {
 	}
 
 	/**
-	 * All schedules of one workspace, newest scheduled instant first (UC-10 step 6 view).
+	 * All schedules of one workspace, newest scheduled instant first.
 	 */
 	public List<PublicationSchedule> schedulesOfWorkspace(Long workspaceId) {
 		return this.schedules.findAllByWorkspaceIdOrderByScheduledAtDesc(workspaceId);
 	}
 
 	/**
-	 * Edits the time of a PENDING schedule (UC-10 alternative flow 2 — renewed approval:
-	 * the owner resubmits an explicit local time + IANA timezone, DST resolved exactly as
-	 * at approval; content/targets are never editable here, a changed revision changes
-	 * the payload hash and turns the schedule NEEDS_REVIEW at dispatch). The conditional
+	 * Edits the time of a PENDING schedule (alternative flow 2 — renewed approval: the
+	 * owner resubmits an explicit local time + IANA timezone, DST resolved exactly as at
+	 * approval; content/targets are never editable here, a changed revision changes the
+	 * payload hash and turns the schedule NEEDS_REVIEW at dispatch). The conditional
 	 * update is guarded by state = PENDING, so a schedule the worker already claimed is
 	 * never moved — the race reports "already dispatched" and the publication stays in
 	 * history. The new time must be in the future.
@@ -182,7 +182,7 @@ public class ScheduleService {
 	@Transactional
 	public PublicationSchedule edit(Long workspaceId, Long scheduleId, String localDateTime, String timezone,
 			String offsetChoice) {
-		// UC-15 step 6: an archived workspace blocks scheduling changes too
+		// An archived workspace blocks scheduling changes too
 		WorkspaceService.assertActive(
 				this.workspaces.findById(workspaceId).orElseThrow(() -> new ScheduleException("Unknown workspace.")));
 		PublicationSchedule schedule = requireSchedule(workspaceId, scheduleId);
@@ -206,9 +206,9 @@ public class ScheduleService {
 	}
 
 	/**
-	 * Cancels a PENDING schedule (UC-10 alternative flow 1): the conditional transition
-	 * guarantees an unclaimed schedule is canceled atomically; a schedule that already
-	 * created its publication stays in history and is rejected.
+	 * Cancels a PENDING schedule: the conditional transition guarantees an unclaimed
+	 * schedule is canceled atomically; a schedule that already created its publication
+	 * stays in history and is rejected.
 	 */
 	public PublicationSchedule cancel(Long workspaceId, Long scheduleId) {
 		PublicationSchedule schedule = requireSchedule(workspaceId, scheduleId);
@@ -221,11 +221,11 @@ public class ScheduleService {
 	}
 
 	/**
-	 * Run-now (UC-10 alternative flow 1): the owner explicitly dispatches a PENDING
-	 * schedule immediately. Run-now IS the renewed time approval ADR-016 requires, so the
+	 * Run-now: the owner explicitly dispatches a PENDING schedule immediately. Run-now IS
+	 * the renewed time approval requires, so the
 	 * scheduled-instant-plus-{@link #DISPATCH_CUTOFF} cutoff is NOT enforced here (it
 	 * still applies to automatic worker dispatch). Only PENDING schedules can run now —
-	 * CANCELED/EXPIRED need a new schedule, CREATED already published (stays in history),
+	 * CANCELED/EXPIRED need a new schedule, CREATED already published (stays in history)
 	 * NEEDS_REVIEW needs owner review. The conditional claim in {@link #processDue}
 	 * resolves races with the worker: if the worker claimed first, the reloaded CREATED
 	 * schedule is returned instead of throwing.
@@ -251,9 +251,9 @@ public class ScheduleService {
 	}
 
 	/**
-	 * One worker tick (UC-10 step 4): processes every PENDING schedule whose UTC instant
-	 * has been reached. A schedule that throws is logged and skipped so one bad schedule
-	 * cannot block the queue.
+	 * One worker tick: processes every PENDING schedule whose UTC instant has been
+	 * reached. A schedule that throws is logged and skipped so one bad schedule cannot
+	 * block the queue.
 	 */
 	public void runDueSchedules(OffsetDateTime now) {
 		for (PublicationSchedule schedule : this.schedules.findDuePending(now)) {
@@ -267,24 +267,23 @@ public class ScheduleService {
 	}
 
 	/**
-	 * Dispatches one due schedule. ADR-016 cutoff first (automatic dispatch only —
+	 * Dispatches one due schedule. cutoff first (automatic dispatch only —
 	 * {@code enforceCutoff}): beyond scheduled instant + {@link #DISPATCH_CUTOFF} the
 	 * schedule becomes EXPIRED (renewed approval required, never an automatic resend).
-	 * Then UC-10 step 5: if the recomputed semantic payload hash differs from the
-	 * approved one, the schedule becomes NEEDS_REVIEW. Otherwise the frozen revision is
-	 * published via the UC-05 path under the schedule's submission key (idempotent), the
-	 * conditional claim links the publication, and every delivery is executed and settled
-	 * through UC-07.
+	 * Then step 5: if the recomputed semantic payload hash differs from the approved one
+	 * the schedule becomes NEEDS_REVIEW. Otherwise the frozen revision is published via
+	 * the path under the schedule's submission key (idempotent), the conditional claim
+	 * links the publication, and every delivery is executed and settled through.
 	 */
 	public void processDue(PublicationSchedule schedule, OffsetDateTime now) {
 		processDue(schedule, now, true);
 	}
 
 	/**
-	 * UC-10 step 5 capability revalidation: rights/capabilities of every approved
-	 * destination of the frozen revision — destination present, enabled, not archived,
-	 * and its connection present, enabled and healthy. Returns sanitized blocker strings
-	 * (never credentials); empty means all capabilities intact.
+	 * step 5 capability revalidation: rights/capabilities of every approved destination
+	 * of the frozen revision — destination present, enabled, not archived, and its
+	 * connection present, enabled and healthy. Returns sanitized blocker strings (never
+	 * credentials); empty means all capabilities intact.
 	 */
 	private List<String> capabilityBlockersOf(Long workspaceId, Long revisionId) {
 		List<String> blockers = new ArrayList<>();
@@ -324,7 +323,7 @@ public class ScheduleService {
 			return;
 		}
 		Workspace workspace = this.workspaces.findById(current.workspaceId()).orElseThrow();
-		// UC-15 step 6: an archived workspace must not dispatch — cancel the due PENDING
+		// An archived workspace must not dispatch — cancel the due PENDING
 		// schedule instead of publishing (history stays readable, nothing is dispatched).
 		if (workspace.archived()) {
 			this.schedules.transition(current.id(), current.workspaceId(), S_PENDING, S_CANCELED, now);
@@ -335,7 +334,7 @@ public class ScheduleService {
 			markNeedsReview(current, now);
 			return;
 		}
-		// UC-10 step 5 capability revalidation: every approved destination must still be
+		// step 5 capability revalidation: every approved destination must still be
 		// usable — destination enabled and not archived, its connection enabled and
 		// healthy. If rights/capabilities changed since approval, the dispatch outcome
 		// would differ from the approved one → NEEDS_REVIEW, never a silent dispatch.
@@ -358,7 +357,7 @@ public class ScheduleService {
 	/**
 	 * Resolves an explicit local time + IANA zone to a UTC-normalized instant: DST gaps
 	 * are rejected and overlaps require the explicit {@code offsetChoice} — the time is
-	 * never shifted and the offset never picked automatically (ADR-016).
+	 * never shifted and the offset never picked automatically.
 	 */
 	private OffsetDateTime resolveInstant(LocalDateTime local, ZoneId zone, String offsetChoice) {
 		List<ZoneOffset> validOffsets = zone.getRules().getValidOffsets(local);

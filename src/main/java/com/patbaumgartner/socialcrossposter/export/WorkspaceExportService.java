@@ -26,20 +26,19 @@ import org.springframework.transaction.annotation.Transactional;
 import com.patbaumgartner.socialcrossposter.media.MediaService;
 
 /**
- * Secret-free workspace content export (UC-15 step 5, ADR-007, ADR-013): builds one
- * in-memory ZIP archive containing a JSON file per whitelisted workspace-scoped table,
- * the workspace's private media files (originals and outgoing derivatives) and a
- * {@code manifest.json} with a per-entry SHA-256 checksum, an aggregate checksum and the
- * Flyway schema version.
+ * Secret-free workspace content export: builds one in-memory ZIP archive containing a
+ * JSON file per whitelisted workspace-scoped table, the workspace's private media files
+ * (originals and outgoing derivatives) and a {@code manifest.json} with a per-entry
+ * SHA-256 checksum, an aggregate checksum and the Flyway schema version.
  *
  * <p>
  * Only the workspace row (by id) and rows with this {@code workspace_id} are read — other
- * workspaces' rows are never queried (ADR-013). Every column whose name contains
+ * workspaces' rows are never queried. Every column whose name contains
  * {@link #REDACTED_SUBSTRINGS} (cipher/nonce/key_id/secret/password/token — the sealed
- * credential material of ADR-007 lives in exactly those columns) is replaced with
+ * credential material of lives in exactly those columns) is replaced with
  * {@link #REDACTED} in memory before anything is written, so secret values never appear
  * anywhere in the archive. The export excludes credentials by construction and is not a
- * recovery backup (docs/operations/README.md backup contract).
+ * recovery backup.
  */
 @Service
 public class WorkspaceExportService {
@@ -54,7 +53,7 @@ public class WorkspaceExportService {
 			"oauth_grant", "oauth_refresh", "post", "post_revision", "publication", "publication_schedule",
 			"remote_action", "remote_action_attempt", "revision_destination", "revision_media", "revision_override");
 
-	/** Lowercase column-name substrings whose values are never exported (ADR-007). */
+	/** Lowercase column-name substrings whose values are never exported. */
 	static final List<String> REDACTED_SUBSTRINGS = List.of("cipher", "nonce", "key_id", "secret", "password", "token");
 
 	/** Replacement value written for every redacted column. */

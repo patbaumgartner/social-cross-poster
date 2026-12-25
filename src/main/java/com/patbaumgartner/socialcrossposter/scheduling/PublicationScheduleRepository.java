@@ -17,18 +17,18 @@ public interface PublicationScheduleRepository extends CrudRepository<Publicatio
 	List<PublicationSchedule> findAllByWorkspaceIdAndPostIdOrderByScheduledAtAsc(Long workspaceId, Long postId);
 
 	/**
-	 * Schedules of one workspace in one state (UC-15 step 6 archive: all PENDING
-	 * schedules are listed before they are canceled).
+	 * Schedules of one workspace in one state (step 6 archive: all PENDING schedules are
+	 * listed before they are canceled).
 	 */
 	List<PublicationSchedule> findAllByWorkspaceIdAndStateOrderByScheduledAtAsc(Long workspaceId, String state);
 
 	/**
-	 * All schedules of one workspace, newest scheduled instant first (UC-10 step 6 view).
+	 * All schedules of one workspace, newest scheduled instant first.
 	 */
 	List<PublicationSchedule> findAllByWorkspaceIdOrderByScheduledAtDesc(Long workspaceId);
 
 	/**
-	 * Schedules due now (UC-10 step 4): PENDING with the resolved UTC instant reached.
+	 * Schedules due now: PENDING with the resolved UTC instant reached.
 	 */
 	@Query("SELECT * FROM publication_schedule WHERE state = 'PENDING' AND scheduled_at <= :now "
 			+ "ORDER BY scheduled_at ASC")
@@ -46,9 +46,9 @@ public interface PublicationScheduleRepository extends CrudRepository<Publicatio
 			@Param("to") String to, @Param("now") OffsetDateTime now);
 
 	/**
-	 * Claims a PENDING schedule for dispatch (UC-10 step 4): PENDING → CREATED with the
-	 * created publication linked. Returns 1 for exactly one winner — at most one
-	 * publication per schedule, even across concurrent workers (ADR-015).
+	 * Claims a PENDING schedule for dispatch: PENDING → CREATED with the created
+	 * publication linked. Returns 1 for exactly one winner — at most one publication per
+	 * schedule, even across concurrent workers.
 	 */
 	@Transactional
 	@Modifying
@@ -58,9 +58,9 @@ public interface PublicationScheduleRepository extends CrudRepository<Publicatio
 			@Param("now") OffsetDateTime now);
 
 	/**
-	 * Edits the time of a PENDING schedule (UC-10 alternative flow 2, renewed approval):
-	 * guarded by the current state, so a schedule the worker already claimed is never
-	 * moved. Returns 1 when the update matched, 0 when another actor won the race.
+	 * Edits the time of a PENDING schedule: guarded by the current state, so a schedule
+	 * the worker already claimed is never moved. Returns 1 when the update matched, 0
+	 * when another actor won the race.
 	 */
 	@Transactional
 	@Modifying

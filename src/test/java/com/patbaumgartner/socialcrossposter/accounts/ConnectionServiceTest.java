@@ -33,12 +33,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 /**
- * Unit tests for {@link ConnectionService#checkHealth} (UC-02 step 6, UC-12
- * connection/bridge-failure trigger, ADR-013): the re-probe always persists the new
- * health state, but a redacted notification event is emitted only on a transition —
- * OK&rarr;ERROR records CONNECTION_FAILED, ERROR&rarr;OK records CONNECTION_RECOVERED,
- * and steady states stay silent. Unknown/foreign ids fail closed without saving. Mocked
- * repositories/services, no Spring context.
+ * Unit tests for {@link ConnectionService#checkHealth} (step 6, connection/bridge-failure
+ * trigger, ): the re-probe always persists the new health state, but a redacted
+ * notification event is emitted only on a transition — OK&rarr;ERROR records
+ * CONNECTION_FAILED, ERROR&rarr;OK records CONNECTION_RECOVERED, and steady states stay
+ * silent. Unknown/foreign ids fail closed without saving. Mocked repositories/services no
+ * Spring context.
  */
 class ConnectionServiceTest {
 
@@ -74,7 +74,7 @@ class ConnectionServiceTest {
 		this.flows = mock(OAuthFlowRegistry.class);
 		this.refreshes = mock(OAuthRefreshRepository.class);
 		this.probe = mock(PlatformProbe.class);
-		// UC-14: the gate uses the real component with the opt-in flag off (default)
+		// the gate uses the real component with the opt-in flag off (default)
 		// and an empty registry (no experimental bridge adapter is wired in tests).
 		this.service = new ConnectionService(this.connections, this.accounts, this.secrets, this.platforms,
 				this.notifications,
@@ -221,7 +221,7 @@ class ConnectionServiceTest {
 				"key-1", "OK", NOW, true, NOW, NOW);
 		given(this.connections.findByIdAndWorkspaceId(7L, WS)).willReturn(Optional.of(signal));
 
-		// UC-14 alternative flow 3: story is a separate capability; with the gate
+		// alternative flow 3: story is a separate capability; with the gate
 		// closed the whole target fails closed — never a message fallback.
 		assertThatThrownBy(() -> this.service.addDestination(WS, 7L, "story", "acct-1", null, "My story"))
 			.isInstanceOf(ProbeException.class);

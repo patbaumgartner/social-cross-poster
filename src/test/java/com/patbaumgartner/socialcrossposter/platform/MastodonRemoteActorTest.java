@@ -18,15 +18,14 @@ import org.springframework.web.client.RestClient;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Tests for {@link MastodonRemoteActor} (UC-08 second slice) against a real local
- * {@link HttpServer} on 127.0.0.1 acting as the instance (allow-listed, plain http — same
- * pattern as {@link MastodonPublisherTest}): EDIT is {@code PUT /api/v1/statuses/{id}}
- * with form {@code status} and DELETE is {@code DELETE /api/v1/statuses/{id}}, both with
- * the token only in the Authorization header; the external ref
- * {@code mastodon:status:<id>} addresses the post. 4xx = FAILED, 5xx/transport = UNKNOWN,
- * and neither the token nor the response body ever appears in details (ADR-007).
- * Fail-closed without any HTTP call: malformed credential, a non-status external ref,
- * empty replacement text.
+ * Tests for {@link MastodonRemoteActor} against a real local {@link HttpServer} on
+ * 127.0.0.1 acting as the instance (allow-listed, plain http — same pattern as
+ * {@link MastodonPublisherTest}): EDIT is {@code PUT /api/v1/statuses/{id}} with form
+ * {@code status} and DELETE is {@code DELETE /api/v1/statuses/{id}}, both with the token
+ * only in the Authorization header; the external ref {@code mastodon:status:<id>}
+ * addresses the post. 4xx = FAILED, 5xx/transport = UNKNOWN, and neither the token nor
+ * the response body ever appears in details. Fail-closed without any HTTP call: malformed
+ * credential, a non-status external ref, empty replacement text.
  */
 class MastodonRemoteActorTest {
 

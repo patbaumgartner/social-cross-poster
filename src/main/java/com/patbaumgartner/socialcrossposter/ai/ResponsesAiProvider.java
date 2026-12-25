@@ -15,16 +15,16 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
 /**
- * Initial {@link AiProvider} implementation (ADR-014): OpenAI Responses API, foreground
- * stateless requests with {@code store: false} (not a zero-retention promise — provider
+ * Initial {@link AiProvider} implementation: OpenAI Responses API, foreground stateless
+ * requests with {@code store: false} (not a zero-retention promise — provider
  * abuse-monitoring and model policies still apply). The endpoint is deployment-configured
- * only ({@link AiProperties#endpoint()}, arc42 section 8 — never user input), the API key
+ * only ({@link AiProperties#endpoint}, arc42 section 8 — never user input), the API key
  * travels solely in the Authorization header of this one call and never appears in
  * exceptions or logs, and input/output size plus duration are bounded
- * ({@link AiDispatchService#MAX_INPUT_CHARS}, {@link AiProperties#maxOutputTokens()},
- * {@link AiProperties#timeoutMs()}). JSON is hand-rolled for the request and parsed via
+ * ({@link AiDispatchService#MAX_INPUT_CHARS}, {@link AiProperties#maxOutputTokens}
+ * {@link AiProperties#timeoutMs}). JSON is hand-rolled for the request and parsed via
  * spring-boot's dependency-free BasicJsonParser — the app deliberately carries no JSON
- * library (same pattern as the webhook payloads). HTTP 4xx is a clear rejection (FAILED,
+ * library (same pattern as the webhook payloads). HTTP 4xx is a clear rejection (FAILED
  * no charge assumed); timeouts/5xx/unparseable responses are UNKNOWN and keep the
  * reservation.
  */
@@ -79,8 +79,8 @@ public class ResponsesAiProvider implements AiProvider {
 	}
 
 	/**
-	 * Prompt template v1 (ADR-014 editing contract step 2): only selected content plus
-	 * minimal workspace context; never secrets, connection metadata or other workspaces.
+	 * Prompt template v1: only selected content plus minimal workspace context; never
+	 * secrets, connection metadata or other workspaces.
 	 */
 	private static String systemInstructions(AiCall call) {
 		StringBuilder sb = new StringBuilder();

@@ -11,7 +11,7 @@ These are acceptance criteria to test during implementation, not measured result
 | E2 | AI unavailable, over budget, or disabled | No draft loss; manual publishing remains possible; bounded calls and conservative uncertain usage |
 | P1 | Duplicate browser submit or scheduler poll | One publication per submission/schedule locally; no additional deliveries for the same action key |
 | P2 | Provider publishes but response is lost; worker dies mid-call | UNKNOWN and reconciliation; no blind automatic resend; unrelated targets proceed |
-| P3 | Some targets fail/skip or need review | Aggregate follows ADR-015; each destination remains visible; retries use frozen approved content |
+| P3 | Some targets fail/skip or need review | The aggregate follows the publication lifecycle; each destination remains visible; retries use frozen approved content |
 | P4 | Over-limit text or incompatible image | Block or offer an explicit reviewed change; never silent truncation/media loss |
 | S1 | Anonymous protected route or forged callback/webhook/media request | Deny; test explicit public-route contracts, state replay and signatures |
 | S2 | Database-only dump or provider error includes token/bearer URL | Secret ciphertext remains unreadable without keys; no secret appears in logs/UI/alerts |

@@ -22,19 +22,18 @@ import com.patbaumgartner.socialcrossposter.workspace.WorkspaceRepository;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 
 /**
- * UC-16 third slice (ADR-014 editing contract steps 4–5): persists, previews and decides
- * AI suggestions. A completed dispatch stores one PENDING {@code ai_suggestion} (V22)
- * that expires after the configured TTL (default 7 days, applied lazily on access).
- * {@link #preview} renders the suggestion beside the original base-revision text with a
- * line diff and anchor-change warnings (URLs, dates, mention tokens — heuristics for
- * human review, never a factual certification). {@link #accept} is the ONLY way a
- * suggestion changes a draft: explicit, human, and guarded by the stored base version — a
- * stale base (another tab saved meanwhile) is rejected and nothing is applied; the
- * accepted text becomes a NEW immutable revision via the existing optimistic
- * {@link PostService#saveRevisionIfVersion} (destinations/overrides inherited from the
- * current revision, mention-token validation included). Reject leaves the draft intact.
- * Archived workspaces are blocked throughout (UC-15 step 6). AI never publishes or
- * schedules — that stays a separate human confirmation (UC-05/UC-10).
+ * Persists, previews and decides AI suggestions. A completed dispatch stores one PENDING
+ * {@code ai_suggestion} (V22) that expires after the configured TTL (default 7 days,
+ * applied lazily on access). {@link #preview} renders the suggestion beside the original
+ * base-revision text with a line diff and anchor-change warnings (URLs, dates mention
+ * tokens — heuristics for human review, never a factual certification). {@link #accept}
+ * is the ONLY way a suggestion changes a draft: explicit, human, and guarded by the
+ * stored base version — a stale base (another tab saved meanwhile) is rejected and
+ * nothing is applied; the accepted text becomes a NEW immutable revision via the existing
+ * optimistic {@link PostService#saveRevisionIfVersion} (destinations/overrides inherited
+ * from the current revision, mention-token validation included). Reject leaves the draft
+ * intact. Archived workspaces are blocked throughout. AI never publishes or schedules —
+ * that stays a separate human confirmation.
  */
 @Service
 public class AiSuggestionService {
@@ -126,11 +125,11 @@ public class AiSuggestionService {
 	}
 
 	/**
-	 * Accepts a suggestion into a NEW immutable revision of its base post (UC-16 step 5).
-	 * Fail-closed: unknown slug/suggestion, archived workspace, already-decided or
-	 * expired suggestion, no base draft, and the stale-base guard — when the post's
-	 * current version no longer equals the stored base version, nothing is applied and
-	 * the caller must offer a fresh comparison (never silently overwrite). The optimistic
+	 * Accepts a suggestion into a NEW immutable revision of its base post. Fail-closed:
+	 * unknown slug/suggestion, archived workspace, already-decided or expired suggestion
+	 * no base draft, and the stale-base guard — when the post's current version no longer
+	 * equals the stored base version, nothing is applied and the caller must offer a
+	 * fresh comparison (never silently overwrite). The optimistic
 	 * {@link PostService#saveRevisionIfVersion} re-checks the version atomically, so a
 	 * race between the check here and the save is rejected too.
 	 * @return the updated (ACCEPTED) suggestion with {@code newRevisionId}
@@ -204,7 +203,7 @@ public class AiSuggestionService {
 		String normalizedSlug = slug == null ? "" : slug.trim();
 		Workspace workspace = this.workspaces.findBySlug(normalizedSlug)
 			.orElseThrow(() -> new AiException("Unknown workspace."));
-		// UC-15 step 6: an archived workspace blocks AI work, including accepting
+		// An archived workspace blocks AI work, including accepting
 		// suggestions.
 		WorkspaceService.assertActive(workspace);
 		return workspace;

@@ -1,5 +1,5 @@
 # Test configuration: H2 in PostgreSQL compatibility mode stands in for the
-# private PostgreSQL sidecar (ADR-009); the V1 migration runs unchanged.
+# private PostgreSQL sidecar; the V1 migration runs unchanged.
 spring:
   application:
     name: social-cross-poster
@@ -20,29 +20,29 @@ management:
 
 app:
   user: owner
-  # Adaptive bcrypt hash of the test password "test-password" (ADR-005).
+  # Adaptive bcrypt hash of the test password "test-password".
   password-hash: "{bcrypt}$2a$10$NrJkt.2xf9UUXu./c2TPsueOS0IHRiyB3JR62nmS3MNua3sNa9FG6"
   base-url: http://localhost:8080
   secrets:
-    # Test-only AES-256 key (32 bytes, base64) for the ADR-007 cipher. Never
+    # Test-only AES-256 key (32 bytes, base64) for the cipher. Never
     # used outside tests.
     key: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
     key-id: test-v1
-  # The scheduled worker is off in tests (UC-07); tests drive
+  # The scheduled worker is off in tests; tests drive
   # DeliveryJobService.runDueJobs(now) manually.
   worker:
     enabled: false
-  # UC-13 media library writes to a temp dir in tests.
+  # media library writes to a temp dir in tests.
   media:
     dir: ${java.io.tmpdir}/scp-test-media
-  # UC-13 fourth slice: import grants sign with the test secrets key; the fetch
+  # Import grants sign with the test secrets key; the fetch
   # rate limit uses a small cap so the 429 behavior is testable cheaply.
   import-grants:
     base-url: ${app.base-url}
     signing-key: ${app.secrets.key}
     signing-key-id: ${app.secrets.key-id}
     max-fetches-per-window: 3
-  # UC-16 second slice: the AI provider endpoint is never called in the Spring
+  # The AI provider endpoint is never called in the Spring
   # context tests (AiProvider is @MockitoBean); the values keep the real
   # ResponsesAiProvider bean constructible and the estimate math predictable.
   ai:
@@ -51,7 +51,7 @@ app:
     timeout-ms: 2000
     max-output-tokens: 512
     suggestion-ttl-days: 7
-  # UC-12 second slice: the webhook outbox worker is off in tests (runDue is
+  # The webhook outbox worker is off in tests (runDue is
   # driven manually), and 127.0.0.1 is allow-listed so tests can run a local
   # HttpServer as a webhook receiver (plain http only for allow-listed hosts).
   notify:
@@ -63,7 +63,7 @@ app:
     read-timeout-ms: 2000
     allowed-internal-hosts: ["127.0.0.1"]
   platforms:
-    # UC-02 second slice: tests run a local HttpServer as a Mastodon instance.
+    # Tests run a local HttpServer as a Mastodon instance.
     allowed-internal-hosts: ["127.0.0.1"]
     probe-timeout-ms: 2000
   oauth:

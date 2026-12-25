@@ -7,22 +7,22 @@
 ## Type of change
 
 - [ ] Documentation fix (typo, broken link, unclear wording)
-- [ ] Documentation addition (new use case, ADR, arc42 section)
-- [ ] Architecture decision change (amends an ADR — describe the amendment)
+- [ ] Documentation addition (new arc42 section, integration-catalog entry)
+- [ ] Architecture change (describe the decision and its scope)
 - [ ] Repository tooling (CI, hooks, templates)
-- [ ] Code (P0 scaffolding + UC-01 + UC-02 first slice + UC-03 + UC-04 first slice + UC-05 first slice + UC-06 first slice + UC-07 first slice + UC-08 first slice + UC-09 first slice + UC-10 first slice + UC-11 first slice + UC-12 first slice + UC-13 first slice are in; the rest of UC-02…UC-16 follows the plan)
+- [ ] Code (the P0–P2 feature set is implemented and tested; later platforms follow the plan)
 
 ## Affected documents
 
-<!-- List files, e.g. docs/usecases/UC-10-schedule-post.md, docs/adr/ADR-016-*.md -->
+<!-- List files, e.g. docs/arc42/06-runtime-view.md, docs/platforms/README.md -->
 
 ## Consistency checks
 
-- [ ] `python3 scripts/check-docs.py` passes (links, anchors, ADR/UC references)
+- [ ] `python3 scripts/check-docs.py` passes (links, anchors)
 - [ ] `npx markdownlint-cli2 "**/*.md"` passes
 - [ ] `./mvnw clean verify` passes (Java build, formatting, tests)
-- [ ] Related use cases / ADRs / arc42 sections were updated where behavior changed
-- [ ] Implemented-behavior claims match reality (as of 2026-11-15: scaffolding + UC-01 + UC-02 first slice + UC-03 + UC-04 first slice + UC-05 first slice + UC-06 first slice + UC-07 first slice + UC-08 first slice + UC-09 first slice + UC-10 first slice + UC-11 first slice + UC-12 first slice + UC-13 first slice only)
+- [ ] Related arc42 sections / integration catalog were updated where behavior changed
+- [ ] Implemented-behavior claims match reality (as of 2026-12-25: the full P0–P2 feature set is implemented; P3/P4 remain planned)
 
 ## License
 

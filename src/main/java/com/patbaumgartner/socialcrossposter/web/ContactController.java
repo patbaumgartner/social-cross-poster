@@ -21,7 +21,7 @@ import com.patbaumgartner.socialcrossposter.workspace.Workspace;
 import com.patbaumgartner.socialcrossposter.workspace.WorkspaceService;
 
 /**
- * UC-03: workspace-scoped contacts, handles and mention autocomplete/preview. Every route
+ * workspace-scoped contacts, handles and mention autocomplete/preview. Every route
  * carries the explicit workspace slug; unknown slugs or foreign contact/handle ids fail
  * closed back to the workspace page. Search results and mention previews never contain
  * private notes.
@@ -119,9 +119,9 @@ public class ContactController {
 	}
 
 	/**
-	 * Mention autocomplete (UC-03 step 3): HTMX fragment for the composer. The query is
-	 * the text after the last {@code @} when present, otherwise the raw input. Results
-	 * are workspace-scoped and exclude archived contacts and private notes.
+	 * Mention autocomplete: HTMX fragment for the composer. The query is the text after
+	 * the last {@code @} when present, otherwise the raw input. Results are
+	 * workspace-scoped and exclude archived contacts and private notes.
 	 */
 	@GetMapping("/w/{slug}/contacts/search")
 	public String search(@PathVariable String slug, @RequestParam(required = false) String q, Model model) {
@@ -137,9 +137,9 @@ public class ContactController {
 	}
 
 	/**
-	 * Mention preview (UC-03 step 4): resolves the contact's token (or an explicit
-	 * {@code text}) for one platform through the verified mention contract and shows
-	 * whether it is a native mention or a visible display-name fallback.
+	 * Mention preview: resolves the contact's token (or an explicit {@code text}) for one
+	 * platform through the verified mention contract and shows whether it is a native
+	 * mention or a visible display-name fallback.
 	 */
 	@GetMapping("/w/{slug}/contacts/{id}/mentions")
 	public String mentionPreview(@PathVariable String slug, @PathVariable Long id,

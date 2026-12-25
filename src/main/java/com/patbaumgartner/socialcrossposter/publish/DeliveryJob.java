@@ -7,11 +7,11 @@ import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 /**
- * One durable retry/reconcile job for a delivery (UC-07, ADR-015). Exactly one job per
- * delivery ({@code delivery_id} is UNIQUE). The worker claims due jobs by setting
- * {@code RUNNING} with a {@code leaseOwner}/{@code leaseUntil}; a crashed worker's jobs
- * are reclaimed once the lease expires. {@code nextRunAt} implements the bounded backoff
- * schedule. {@code state} is one of PENDING, RUNNING, SUCCEEDED, EXHAUSTED, CANCELED.
+ * One durable retry/reconcile job for a delivery. Exactly one job per delivery
+ * ({@code delivery_id} is UNIQUE). The worker claims due jobs by setting {@code RUNNING}
+ * with a {@code leaseOwner}/{@code leaseUntil}; a crashed worker's jobs are reclaimed
+ * once the lease expires. {@code nextRunAt} implements the bounded backoff schedule.
+ * {@code state} is one of PENDING, RUNNING, SUCCEEDED, EXHAUSTED, CANCELED.
  */
 @Table("delivery_job")
 public record DeliveryJob(@Id @Column("id") Long id, @Column("workspace_id") Long workspaceId,

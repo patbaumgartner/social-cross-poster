@@ -8,11 +8,10 @@ import java.util.TreeMap;
 import org.springframework.stereotype.Component;
 
 /**
- * Registry of the available {@link PlatformRemoteActor}s, keyed by platform (ADR-001),
- * mirroring {@link PublisherRegistry}. Platforms without a wired actor expose no
- * supported actions, so edit/delete stay disabled with an explanation (UC-08 step 1). The
- * index is rebuilt on access because actors are stateless beans (including test
- * overrides).
+ * Registry of the available {@link PlatformRemoteActor}s, keyed by platform, mirroring
+ * {@link PublisherRegistry}. Platforms without a wired actor expose no supported actions
+ * so edit/delete stay disabled with an explanation. The index is rebuilt on access
+ * because actors are stateless beans (including test overrides).
  */
 @Component
 public class RemoteActorRegistry {

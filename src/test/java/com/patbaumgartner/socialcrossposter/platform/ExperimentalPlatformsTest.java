@@ -12,11 +12,11 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
 /**
- * Unit tests for the UC-14 experimental gate (ADR-010): WhatsApp Business is permanently
- * excluded in every spelling, the experimental candidates are exactly personal WhatsApp
- * Status and Signal, and a target only becomes available when the opt-in flag is on, a
- * dated feasibility record is configured <em>and</em> a bridge adapter is wired — no
- * record or no adapter means unavailable, even with the flag on. No Spring context.
+ * Unit tests for the experimental gate: WhatsApp Business is permanently excluded in
+ * every spelling, the experimental candidates are exactly personal WhatsApp Status and
+ * Signal, and a target only becomes available when the opt-in flag is on, a dated
+ * feasibility record is configured <em>and</em> a bridge adapter is wired — no record or
+ * no adapter means unavailable, even with the flag on. No Spring context.
  */
 class ExperimentalPlatformsTest {
 

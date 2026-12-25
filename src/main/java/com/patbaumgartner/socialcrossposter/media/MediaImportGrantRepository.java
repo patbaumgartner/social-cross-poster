@@ -5,7 +5,7 @@ import java.util.Optional;
 
 import org.springframework.data.repository.CrudRepository;
 
-/** Access to revocable media import grants (UC-13 fourth slice, ADR-008). */
+/** Access to revocable media import grants. */
 public interface MediaImportGrantRepository extends CrudRepository<MediaImportGrant, Long> {
 
 	Optional<MediaImportGrant> findByIdAndWorkspaceId(Long id, Long workspaceId);

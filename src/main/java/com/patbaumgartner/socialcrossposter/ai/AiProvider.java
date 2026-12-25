@@ -1,10 +1,10 @@
 package com.patbaumgartner.socialcrossposter.ai;
 
 /**
- * UC-16 provider port (ADR-014): provider abstraction with an initial OpenAI Responses
- * API implementation ({@link ResponsesAiProvider}); further providers plug in here.
- * Implementations must be stateless ({@code store: false}), foreground, bounded, and must
- * never leak the API key or bodies into exceptions or logs.
+ * provider port: provider abstraction with an initial OpenAI Responses API implementation
+ * ({@link ResponsesAiProvider}); further providers plug in here. Implementations must be
+ * stateless ({@code store: false}), foreground, bounded, and must never leak the API key
+ * or bodies into exceptions or logs.
  */
 public interface AiProvider {
 
