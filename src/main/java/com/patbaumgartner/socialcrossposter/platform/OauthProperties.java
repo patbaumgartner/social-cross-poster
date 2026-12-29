@@ -21,7 +21,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * (arc42 §8).
  */
 @ConfigurationProperties(prefix = "app.oauth")
-public record OauthProperties(String publicBaseUrl, Duration grantTtl, Linkedin linkedin) {
+public record OauthProperties(String publicBaseUrl, Duration grantTtl, Linkedin linkedin, X x) {
 
 	/**
 	 * Pre-registered LinkedIn app credentials + fixed OAuth base.
@@ -31,6 +31,19 @@ public record OauthProperties(String publicBaseUrl, Duration grantTtl, Linkedin 
 		public Linkedin {
 			if (baseUrl == null || baseUrl.isBlank()) {
 				baseUrl = "https://www.linkedin.com";
+			}
+		}
+
+	}
+
+	/**
+	 * Pre-registered X (Twitter) app credentials + fixed OAuth base.
+	 */
+	public record X(String clientId, String clientSecret, String baseUrl) {
+
+		public X {
+			if (baseUrl == null || baseUrl.isBlank()) {
+				baseUrl = "https://twitter.com";
 			}
 		}
 
@@ -46,6 +59,16 @@ public record OauthProperties(String publicBaseUrl, Duration grantTtl, Linkedin 
 		if (linkedin == null) {
 			linkedin = new Linkedin(null, null, null);
 		}
+		if (x == null) {
+			x = new X(null, null, null);
+		}
+	}
+
+	/**
+	 * Legacy constructor for backward compatibility without X support.
+	 */
+	public OauthProperties(String publicBaseUrl, Duration grantTtl, Linkedin linkedin) {
+		this(publicBaseUrl, grantTtl, linkedin, new X(null, null, null));
 	}
 
 }

@@ -78,8 +78,8 @@ class OauthServiceTest {
 		ExperimentalPlatforms experimentals = mock(ExperimentalPlatforms.class);
 		this.refreshes = mock(OAuthRefreshRepository.class);
 		this.service = new OauthService(this.grants, this.secrets, this.workspaces, this.platforms, this.flows,
-				this.connections, this.refreshes, experimentals,
-				new OauthProperties("http://localhost:8080", Duration.ofMinutes(10), null));
+				this.connections, this.refreshes, experimentals, new OauthProperties("http://localhost:8080",
+						Duration.ofMinutes(10), null, new OauthProperties.X(null, null, null)));
 		this.flow = mock(OAuthFlow.class);
 		this.probe = mock(PlatformProbe.class);
 	}
