@@ -19,9 +19,24 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * Without them the LinkedIn OAuth start fails closed. {@code baseUrl} is the fixed OAuth
  * host (default {@code https://www.linkedin.com}), SSRF-validated like every other host
  * (arc42 §8).
+ *
+ * <p>
+ * {@code x} holds the pre-registered X (Twitter) app credentials: X has no dynamic client
+ * registration, so the owner registers one app in the X Developer Portal (redirect URL
+ * {@code <publicBaseUrl>/oauth/callback}) and configures its client id and secret here.
+ * Without them the X OAuth start fails closed. {@code baseUrl} is the fixed OAuth host
+ * (default {@code https://twitter.com}), SSRF-validated like every other host.
+ *
+ * <p>
+ * {@code threads} holds the pre-registered Threads app credentials: Threads uses Meta's
+ * Graph API which requires a Meta Developer app with Threads product access. The owner
+ * registers one app in the Meta Developer Portal (redirect URL
+ * {@code <publicBaseUrl>/oauth/callback}) and configures its client id and secret.
+ * Without them the Threads OAuth start fails closed. {@code baseUrl} is the fixed OAuth
+ * host (default {@code https://graph.facebook.com}).
  */
 @ConfigurationProperties(prefix = "app.oauth")
-public record OauthProperties(String publicBaseUrl, Duration grantTtl, Linkedin linkedin, X x) {
+public record OauthProperties(String publicBaseUrl, Duration grantTtl, Linkedin linkedin, X x, Threads threads) {
 
 	/**
 	 * Pre-registered LinkedIn app credentials + fixed OAuth base.
@@ -49,6 +64,19 @@ public record OauthProperties(String publicBaseUrl, Duration grantTtl, Linkedin 
 
 	}
 
+	/**
+	 * Pre-registered Threads app credentials + fixed OAuth base.
+	 */
+	public record Threads(String clientId, String clientSecret, String baseUrl) {
+
+		public Threads {
+			if (baseUrl == null || baseUrl.isBlank()) {
+				baseUrl = "https://graph.facebook.com";
+			}
+		}
+
+	}
+
 	public OauthProperties {
 		if (publicBaseUrl == null || publicBaseUrl.isBlank()) {
 			publicBaseUrl = "http://localhost:8080";
@@ -62,13 +90,16 @@ public record OauthProperties(String publicBaseUrl, Duration grantTtl, Linkedin 
 		if (x == null) {
 			x = new X(null, null, null);
 		}
+		if (threads == null) {
+			threads = new Threads(null, null, null);
+		}
 	}
 
 	/**
-	 * Legacy constructor for backward compatibility without X support.
+	 * Legacy constructor for backward compatibility without X and Threads support.
 	 */
 	public OauthProperties(String publicBaseUrl, Duration grantTtl, Linkedin linkedin) {
-		this(publicBaseUrl, grantTtl, linkedin, new X(null, null, null));
+		this(publicBaseUrl, grantTtl, linkedin, new X(null, null, null), new Threads(null, null, null));
 	}
 
 }
