@@ -60,8 +60,8 @@ class LinkedInRemoteActorTest {
 		});
 		this.server.start();
 		this.port = this.server.getAddress().getPort();
-		this.actor = new LinkedInRemoteActor(RestClient.builder(),
-				new PlatformProperties(List.of("127.0.0.1"), 3000, "http://127.0.0.1:" + this.port));
+		this.actor = new LinkedInRemoteActor(RestClient.builder(), new PlatformProperties(List.of("127.0.0.1"), 3000,
+				"http://127.0.0.1:" + this.port, "https://api.twitter.com"));
 	}
 
 	@AfterEach
@@ -193,7 +193,7 @@ class LinkedInRemoteActorTest {
 	@Test
 	void nonAllowListedPrivateApiBaseIsRejectedWithoutHttpCall() {
 		LinkedInRemoteActor hostile = new LinkedInRemoteActor(RestClient.builder(),
-				new PlatformProperties(List.of("127.0.0.1"), 3000, "http://10.0.0.5"));
+				new PlatformProperties(List.of("127.0.0.1"), 3000, "http://10.0.0.5", "https://api.twitter.com"));
 
 		PublishResult result = hostile.execute(deleteContext("linkedin:share:urn:li:share:123"));
 

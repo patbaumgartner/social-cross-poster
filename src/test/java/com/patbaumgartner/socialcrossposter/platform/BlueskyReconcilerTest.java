@@ -88,8 +88,8 @@ class BlueskyReconcilerTest {
 		this.server.start();
 		this.port = this.server.getAddress().getPort();
 		this.did = "did:web:127.0.0.1:" + this.port;
-		BlueskyAtproto atproto = new BlueskyAtproto(RestClient.builder(),
-				new PlatformProperties(List.of("127.0.0.1"), 3000, "https://api.linkedin.com"));
+		BlueskyAtproto atproto = new BlueskyAtproto(RestClient.builder(), new PlatformProperties(List.of("127.0.0.1"),
+				3000, "https://api.linkedin.com", "https://api.twitter.com"));
 		this.reconciler = new BlueskyReconciler(new BlueskyPublisher(atproto));
 	}
 

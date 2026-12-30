@@ -61,8 +61,8 @@ class LinkedInProbeTest {
 		});
 		this.server.start();
 		this.port = this.server.getAddress().getPort();
-		this.probe = new LinkedInProbe(RestClient.builder(),
-				new PlatformProperties(List.of("127.0.0.1"), 3000, "http://127.0.0.1:" + this.port));
+		this.probe = new LinkedInProbe(RestClient.builder(), new PlatformProperties(List.of("127.0.0.1"), 3000,
+				"http://127.0.0.1:" + this.port, "https://api.twitter.com"));
 	}
 
 	@AfterEach
@@ -119,7 +119,7 @@ class LinkedInProbeTest {
 	@Test
 	void nonAllowListedPrivateApiBaseIsRejectedWithoutHttpCall() {
 		LinkedInProbe hostile = new LinkedInProbe(RestClient.builder(),
-				new PlatformProperties(List.of("127.0.0.1"), 3000, "http://10.0.0.5"));
+				new PlatformProperties(List.of("127.0.0.1"), 3000, "http://10.0.0.5", "https://api.twitter.com"));
 
 		assertThatThrownBy(() -> hostile.probe("pasted", "li-token-123")).isInstanceOf(ProbeException.class)
 			.satisfies((ex) -> assertThat(ex.getMessage()).doesNotContain("li-token-123"));

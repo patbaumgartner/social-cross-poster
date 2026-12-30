@@ -54,7 +54,8 @@ class LinkedInOAuthTest {
 
 	private OauthProperties properties() {
 		return new OauthProperties("http://localhost:8080", Duration.ofMinutes(10),
-				new OauthProperties.Linkedin("li-client-id", "li-client-secret", "http://127.0.0.1:" + this.port));
+				new OauthProperties.Linkedin("li-client-id", "li-client-secret", "http://127.0.0.1:" + this.port), null,
+				null);
 	}
 
 	@BeforeEach
@@ -72,8 +73,8 @@ class LinkedInOAuthTest {
 		});
 		this.server.start();
 		this.port = this.server.getAddress().getPort();
-		this.flow = new LinkedInOAuth(RestClient.builder(),
-				new PlatformProperties(List.of("127.0.0.1"), 3000, "http://127.0.0.1:" + this.port), properties());
+		this.flow = new LinkedInOAuth(RestClient.builder(), new PlatformProperties(List.of("127.0.0.1"), 3000,
+				"http://127.0.0.1:" + this.port, "https://api.twitter.com"), properties());
 	}
 
 	@AfterEach
@@ -100,9 +101,10 @@ class LinkedInOAuthTest {
 			.hasMessageContaining("fixed host");
 
 		LinkedInOAuth unconfigured = new LinkedInOAuth(RestClient.builder(),
-				new PlatformProperties(List.of("127.0.0.1"), 3000, "http://127.0.0.1:" + this.port),
+				new PlatformProperties(List.of("127.0.0.1"), 3000, "http://127.0.0.1:" + this.port,
+						"https://api.twitter.com"),
 				new OauthProperties("http://localhost:8080", Duration.ofMinutes(10),
-						new OauthProperties.Linkedin(null, null, "http://127.0.0.1:" + this.port)));
+						new OauthProperties.Linkedin(null, null, "http://127.0.0.1:" + this.port), null, null));
 		assertThatThrownBy(() -> unconfigured.registerApp("", "http://localhost:8080/oauth/callback"))
 			.isInstanceOf(ProbeException.class)
 			.hasMessageContaining("app.oauth.linkedin.client-id");
@@ -167,9 +169,11 @@ class LinkedInOAuthTest {
 	@Test
 	void nonAllowListedPrivateOauthBaseIsRejectedWithoutHttpCall() {
 		LinkedInOAuth hostile = new LinkedInOAuth(RestClient.builder(),
-				new PlatformProperties(List.of("127.0.0.1"), 3000, "http://127.0.0.1:" + this.port),
+				new PlatformProperties(List.of("127.0.0.1"), 3000, "http://127.0.0.1:" + this.port,
+						"https://api.twitter.com"),
 				new OauthProperties("http://localhost:8080", Duration.ofMinutes(10),
-						new OauthProperties.Linkedin("li-client-id", "li-client-secret", "http://10.0.0.5")));
+						new OauthProperties.Linkedin("li-client-id", "li-client-secret", "http://10.0.0.5"), null,
+						null));
 
 		assertThatThrownBy(() -> hostile.authorizeUrl("", "li-client-id", "http://x/cb", "s"))
 			.isInstanceOf(ProbeException.class)

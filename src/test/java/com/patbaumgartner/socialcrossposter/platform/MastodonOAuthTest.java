@@ -62,9 +62,10 @@ class MastodonOAuthTest {
 		this.server.start();
 		this.port = this.server.getAddress().getPort();
 		this.oauth = new MastodonOAuth(RestClient.builder(),
-				new PlatformProperties(List.of("127.0.0.1"), 3000, "https://api.linkedin.com"),
+				new PlatformProperties(List.of("127.0.0.1"), 3000, "https://api.linkedin.com",
+						"https://api.twitter.com"),
 				new OauthProperties("http://localhost:8080", Duration.ofMinutes(10), null,
-						new OauthProperties.X(null, null, null)));
+						new OauthProperties.X(null, null, null), null));
 	}
 
 	@AfterEach

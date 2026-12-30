@@ -99,8 +99,8 @@ class LinkedInPublisherTest {
 		this.registerBody.set("{\"value\":{\"asset\":\"urn:li:digitalmediaAsset:A1\","
 				+ "\"uploadMechanism\":\"MULTIPART_UPLOAD\",\"uploadInstructions\":[{\"uploadUrl\":\"http://127.0.0.1:"
 				+ this.port + "/upload/xyz\",\"firstByte\":0,\"lastByte\":2}]}}");
-		this.publisher = new LinkedInPublisher(RestClient.builder(),
-				new PlatformProperties(List.of("127.0.0.1"), 3000, "http://127.0.0.1:" + this.port));
+		this.publisher = new LinkedInPublisher(RestClient.builder(), new PlatformProperties(List.of("127.0.0.1"), 3000,
+				"http://127.0.0.1:" + this.port, "https://api.twitter.com"));
 	}
 
 	@AfterEach
@@ -318,7 +318,7 @@ class LinkedInPublisherTest {
 	@Test
 	void nonAllowListedPrivateApiBaseIsRejectedWithoutHttpCall() {
 		LinkedInPublisher hostile = new LinkedInPublisher(RestClient.builder(),
-				new PlatformProperties(List.of("127.0.0.1"), 3000, "http://10.0.0.5"));
+				new PlatformProperties(List.of("127.0.0.1"), 3000, "http://10.0.0.5", "https://api.twitter.com"));
 
 		PublishResult result = hostile.publish(context("li-secret-token", "urn:li:person:abc123", "hi"));
 

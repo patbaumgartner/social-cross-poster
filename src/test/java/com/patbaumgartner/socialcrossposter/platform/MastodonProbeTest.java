@@ -61,8 +61,8 @@ class MastodonProbeTest {
 		});
 		this.server.start();
 		this.port = this.server.getAddress().getPort();
-		this.probe = new MastodonProbe(RestClient.builder(),
-				new PlatformProperties(List.of("127.0.0.1"), 3000, "https://api.linkedin.com"));
+		this.probe = new MastodonProbe(RestClient.builder(), new PlatformProperties(List.of("127.0.0.1"), 3000,
+				"https://api.linkedin.com", "https://api.twitter.com"));
 	}
 
 	@AfterEach
@@ -154,8 +154,8 @@ class MastodonProbeTest {
 	@Test
 	void unreachableInstanceIsASanitizedTimeoutOrConnectionError() {
 		// allow-listed but nothing listens on this port
-		MastodonProbe dead = new MastodonProbe(RestClient.builder(),
-				new PlatformProperties(List.of("127.0.0.1"), 500, "https://api.linkedin.com"));
+		MastodonProbe dead = new MastodonProbe(RestClient.builder(), new PlatformProperties(List.of("127.0.0.1"), 500,
+				"https://api.linkedin.com", "https://api.twitter.com"));
 
 		assertThatThrownBy(() -> dead.probe("pasted", "127.0.0.1:1 tok")).isInstanceOf(ProbeException.class)
 			.hasMessageContaining("unreachable")

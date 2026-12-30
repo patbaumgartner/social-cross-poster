@@ -95,11 +95,4 @@ public record OauthProperties(String publicBaseUrl, Duration grantTtl, Linkedin 
 		}
 	}
 
-	/**
-	 * Legacy constructor for backward compatibility without X and Threads support.
-	 */
-	public OauthProperties(String publicBaseUrl, Duration grantTtl, Linkedin linkedin) {
-		this(publicBaseUrl, grantTtl, linkedin, new X(null, null, null), new Threads(null, null, null));
-	}
-
 }

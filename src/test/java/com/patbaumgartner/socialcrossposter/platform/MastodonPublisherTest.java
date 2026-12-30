@@ -75,8 +75,8 @@ class MastodonPublisherTest {
 		});
 		this.server.start();
 		this.port = this.server.getAddress().getPort();
-		this.publisher = new MastodonPublisher(RestClient.builder(),
-				new PlatformProperties(List.of("127.0.0.1"), 3000, "https://api.linkedin.com"));
+		this.publisher = new MastodonPublisher(RestClient.builder(), new PlatformProperties(List.of("127.0.0.1"), 3000,
+				"https://api.linkedin.com", "https://api.twitter.com"));
 	}
 
 	@AfterEach
@@ -126,8 +126,8 @@ class MastodonPublisherTest {
 
 	@Test
 	void unreachableInstanceIsUnknown() {
-		MastodonPublisher dead = new MastodonPublisher(RestClient.builder(),
-				new PlatformProperties(List.of("127.0.0.1"), 500, "https://api.linkedin.com"));
+		MastodonPublisher dead = new MastodonPublisher(RestClient.builder(), new PlatformProperties(
+				List.of("127.0.0.1"), 500, "https://api.linkedin.com", "https://api.twitter.com"));
 		PublishResult result = dead.publish(new PublishContext("127.0.0.1:1 tok", "a@b", "hi", "k"));
 		assertThat(result.outcome()).isEqualTo(PublishOutcome.UNKNOWN);
 		assertThat(result.detail()).doesNotContain("tok");

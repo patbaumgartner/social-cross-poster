@@ -69,8 +69,8 @@ class LinkedInReconcilerTest {
 		});
 		this.server.start();
 		this.port = this.server.getAddress().getPort();
-		this.reconciler = new LinkedInReconciler(RestClient.builder(),
-				new PlatformProperties(List.of("127.0.0.1"), 3000, "http://127.0.0.1:" + this.port));
+		this.reconciler = new LinkedInReconciler(RestClient.builder(), new PlatformProperties(List.of("127.0.0.1"),
+				3000, "http://127.0.0.1:" + this.port, "https://api.twitter.com"));
 	}
 
 	@AfterEach
@@ -186,7 +186,7 @@ class LinkedInReconcilerTest {
 	@Test
 	void nonAllowListedPrivateApiBaseIsRejectedWithoutHttpCall() {
 		LinkedInReconciler hostile = new LinkedInReconciler(RestClient.builder(),
-				new PlatformProperties(List.of("127.0.0.1"), 3000, "http://10.0.0.5"));
+				new PlatformProperties(List.of("127.0.0.1"), 3000, "http://10.0.0.5", "https://api.twitter.com"));
 
 		ReconcileResult result = hostile.reconcile(context("hello world"));
 

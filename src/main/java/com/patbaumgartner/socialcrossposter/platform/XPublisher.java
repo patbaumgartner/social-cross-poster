@@ -14,7 +14,6 @@ import java.util.regex.Pattern;
 import org.springframework.boot.json.JsonParser;
 import org.springframework.boot.json.JsonParserFactory;
 import org.springframework.core.io.ByteArrayResource;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -141,13 +140,15 @@ public class XPublisher implements PlatformPublisher {
 
 	/**
 	 * Uploads one image via POST /2/media/upload; success ref is x:media:<media_id>.
+	 * Package-private for direct integration testing.
 	 */
-	private PublishResult uploadMedia(String token, MediaAttachment item) {
+	PublishResult uploadMedia(String token, MediaAttachment item) {
 		try {
 			String json = this.restClientBuilder.clone()
+				.requestFactory(requestFactory())
 				.build()
 				.post()
-				.uri("https://api.twitter.com/2/media/upload")
+				.uri(this.properties.xApiBase() + "/2/media/upload")
 				.header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
 				.contentType(MediaType.MULTIPART_FORM_DATA)
 				.body(buildMediaBody(item))
@@ -176,9 +177,9 @@ public class XPublisher implements PlatformPublisher {
 	}
 
 	/**
-	 * Build multipart media upload body.
+	 * Build multipart media upload form.
 	 */
-	private HttpEntity<MultiValueMap<String, Object>> buildMediaBody(MediaAttachment media) {
+	private MultiValueMap<String, Object> buildMediaBody(MediaAttachment media) {
 		MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
 		form.add("media", new ByteArrayResource(media.bytes()) {
 			@Override
@@ -186,7 +187,7 @@ public class XPublisher implements PlatformPublisher {
 				return media.filename();
 			}
 		});
-		return new HttpEntity<>(form);
+		return form;
 	}
 
 	/**
@@ -196,9 +197,10 @@ public class XPublisher implements PlatformPublisher {
 		String jsonBody = buildTweetJson(text, mediaIds);
 		try {
 			String json = this.restClientBuilder.clone()
+				.requestFactory(requestFactory())
 				.build()
 				.post()
-				.uri("https://api.twitter.com/2/tweets")
+				.uri(this.properties.xApiBase() + "/2/tweets")
 				.header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(jsonBody)
@@ -278,6 +280,13 @@ public class XPublisher implements PlatformPublisher {
 		catch (NoSuchAlgorithmException ex) {
 			throw new IllegalStateException(ex);
 		}
+	}
+
+	private org.springframework.http.client.ClientHttpRequestFactory requestFactory() {
+		SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+		factory.setConnectTimeout(this.properties.probeTimeoutMs());
+		factory.setReadTimeout(this.properties.probeTimeoutMs());
+		return factory;
 	}
 
 }

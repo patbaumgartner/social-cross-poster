@@ -12,10 +12,12 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * {@code SsrfHostRules} — the same policy as the outbound webhook guard (arc42 section
  * 8). Used by tests with 127.0.0.1. {@code linkedinApiBase} is the fixed LinkedIn REST
  * API base (a LinkedIn-scoped token must only ever be sent there); tests override it to a
- * local allow-listed server.
+ * local allow-listed server. {@code xApiBase} is the fixed X REST API base; tests
+ * override it to a local allow-listed server.
  */
 @ConfigurationProperties(prefix = "app.platforms")
 public record PlatformProperties(List<String> allowedInternalHosts, int probeTimeoutMs,
-		@DefaultValue("https://api.linkedin.com") String linkedinApiBase) {
+		@DefaultValue("https://api.linkedin.com") String linkedinApiBase,
+		@DefaultValue("https://api.twitter.com") String xApiBase) {
 
 }

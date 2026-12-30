@@ -61,8 +61,8 @@ class MastodonReconcilerTest {
 		});
 		this.server.start();
 		this.port = this.server.getAddress().getPort();
-		MastodonPublisher publisher = new MastodonPublisher(RestClient.builder(),
-				new PlatformProperties(List.of("127.0.0.1"), 3000, "https://api.linkedin.com"));
+		MastodonPublisher publisher = new MastodonPublisher(RestClient.builder(), new PlatformProperties(
+				List.of("127.0.0.1"), 3000, "https://api.linkedin.com", "https://api.twitter.com"));
 		this.reconciler = new MastodonReconciler(publisher);
 	}
 
@@ -125,8 +125,9 @@ class MastodonReconcilerTest {
 
 	@Test
 	void unreachableInstanceAndHostileHostAreInconclusiveWithoutLeakingTheToken() {
-		MastodonReconciler dead = new MastodonReconciler(new MastodonPublisher(RestClient.builder(),
-				new PlatformProperties(List.of("127.0.0.1"), 500, "https://api.linkedin.com")));
+		MastodonReconciler dead = new MastodonReconciler(
+				new MastodonPublisher(RestClient.builder(), new PlatformProperties(List.of("127.0.0.1"), 500,
+						"https://api.linkedin.com", "https://api.twitter.com")));
 		ReconcileResult unreachable = dead.reconcile(new ReconcileContext("127.0.0.1:1 tok", "a@b", "hi", "k"));
 		assertThat(unreachable.outcome()).isEqualTo(ReconcileOutcome.INCONCLUSIVE);
 		assertThat(unreachable.detail()).doesNotContain("tok");

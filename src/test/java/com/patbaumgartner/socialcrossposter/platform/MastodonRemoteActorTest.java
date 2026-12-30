@@ -57,8 +57,8 @@ class MastodonRemoteActorTest {
 		});
 		this.server.start();
 		this.port = this.server.getAddress().getPort();
-		this.actor = new MastodonRemoteActor(RestClient.builder(),
-				new PlatformProperties(List.of("127.0.0.1"), 3000, "https://api.linkedin.com"));
+		this.actor = new MastodonRemoteActor(RestClient.builder(), new PlatformProperties(List.of("127.0.0.1"), 3000,
+				"https://api.linkedin.com", "https://api.twitter.com"));
 	}
 
 	@AfterEach
